@@ -1,0 +1,115 @@
+# Three readers share a phrase. Empty clips and rests do not trigger voices.
+wait 200
+tap SEQ
+tap SEQ
+tap SEQ
+tapkey 7
+tap PLAY
+expect orbit_running 1
+expect active_voices 0
+tap PLAY
+turn SELECT -1
+tap SEQ
+tap SEL
+tap SEQ
+expect pattern_page 5
+press OCT-
+spin K1 -12
+release OCT-
+expect orbit_length 4
+tapkey 7
+tapkey 12
+expect orbit_cursor 2
+turn SELECT 1
+tapkey 19
+expect orbit_cursor 0
+expect orbit_note 8
+turn SELECT 1
+tap SEL
+expect orbit_note 0
+tapkey 12
+expect orbit_note 0
+tap PLAY
+expect orbit_running 1
+expect orbit_step 0
+expect play_kind 7
+expect orbit_stride 11888
+wait 100
+expect orbit_step 1
+expect orbit_stride >15000
+expect peak_db_min -45
+shot seq-orbit.png
+turn PRESET 1
+expect orbit_direction 1
+expect orbit_step 2
+expect play_kind 7
+turn PRESET 1
+expect orbit_direction 2
+expect orbit_step 1
+tap GLO
+expect orbit_running 1
+tap SEQ
+tap PLAY
+tap HOME
+expect pattern 0
+expect active_voices 0
+
+# Bounce reverses at the end and reads the motif on its way back.
+tap SEQ
+tap SEQ
+tap SEQ
+spin K1 4
+tap PLAY
+expect orbit_step 1
+wait 175
+expect orbit_step 3
+wait 60
+expect orbit_step 2
+tap PLAY
+
+# Particle starts inside the grid. It remains silent until the first wall.
+turn K2 1
+press OCT-
+turn K3 10
+turn K4 1
+wait 100
+shot seq-orbit-options.png
+release OCT-
+tap PLAY
+expect orbit_step 1
+expect play_kind 0
+wait 35
+expect orbit_step 2
+expect play_kind 0
+wait 60
+expect orbit_step 3
+expect play_kind 7
+expect orbit_age <2500
+tap PLAY
+expect active_voices 0
+turn K4 -1
+expect orbit_enabled 0
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect orbit_running 0
+expect take_frames 16000
+expect orbit_length 4
+expect orbit_swing 10
+expect orbit_rate 4
+expect orbit_direction 3
+expect orbit_transpose -12
+expect orbit_offset 1
+expect orbit_enabled 0
+expect orbit_note 8
+tap SEQ
+tap SEQ
+tap SEQ
+turn SELECT 1
+expect orbit_note 13
+tap SEQ
+expect pattern_page 0
+tap PLAY
+expect pattern 1
+expect orbit_running 0

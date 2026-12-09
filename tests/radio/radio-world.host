@@ -1,0 +1,72 @@
+# The device reads an independent catalog from its extended flash area.
+catalog_fixture live-catalog.bin 0
+expect live_count >480
+catalog_fixture live-catalog.bin 1
+expect live_count >480
+reboot
+wait 300
+turn ALGO -1
+expect live_count >480
+expect play_led 0
+expect rec_led 0
+expect transport_glow 0
+expect radio_source 0
+expect slot 0
+turn PRESET 1
+expect live_genre 1
+expect radio_focus 5
+expect slot 0
+turn SELECT 1
+expect radio_focus 6
+shot home-live-genre.png
+
+# Country changes the station list while preserving the capture track.
+turn ALGO 2
+expect radio_source 4
+expect world_country 0
+turn SELECT 32
+expect radio_focus >5
+turn PRESET 1
+expect world_country 1
+expect radio_focus 1
+turn SELECT 1
+expect radio_focus >5
+expect slot 0
+shot home-world-country.png
+press OCT-
+tap SAVE
+release OCT-
+turn ALGO 1
+expect radio_source 3
+expect favorites 1
+wait 2200
+reboot
+wait 200
+expect radio_source 3
+expect favorites 1
+
+# Reeling in the Soundscapes index leaves the transport off. PLAY starts
+# the displayed file, and SELECT then skips to the next catalog entry.
+turn ALGO -2
+expect radio_source 1
+expect radio_focus 0
+expect radio_catalog_item 0
+expect play_led 0
+tap PLAY
+expect radio_catalog_item 1
+wait 6000
+expect play_led 1
+turn SELECT 1
+expect radio_focus 1
+expect radio_catalog_item 2
+wait 6000
+expect play_led 1
+tap REC
+expect rec_led 1
+expect play_led 0
+wait 2200
+expect rec_led 0
+expect play_led 1
+tap PLAY
+expect play_led 0
+expect transport_glow 0

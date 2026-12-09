@@ -1,0 +1,26 @@
+# Radio's build settings (fm1-base's tools/build.py: ./build.sh)
+name = "RADIO"                 # the build's files: radio.fwsc
+id_prefix = "FM-1_81"
+usb_manufacturer = "FM-1"
+usb_product = "FM-1 Radio"
+wifi = true                    # WiFi (fm1-base's); no Bluetooth in the same build
+usb_audio_in = true            # the FM-1 as a USB sound card: the computer records Radio over the cable
+usb_audio_out = true           # computer/phone USB playback available to the sampler
+words = "words.tsv"
+# MP3 only: reclaimed the AAC arena for streaming reserve.
+o2 = []
+font_pad = 1                   # same visible glyphs; omit a transparent border to save flash
+vendored = ["third_party/"]           # BearSSL and minimp3: the register check skips them (x86 / POWER8 code off)
+device_include = ["third_party/compat"]   # minimp3's <string.h> / <stdlib.h>: the toolchain has no C library headers
+# the stream and Radio Garden (net/radio_net.c), with BearSSL for https, built as the SDK builds code that talks lwIP
+net = ["net/radio_net.c", "third_party/bearssl/src/**/*.c"]
+net_include = ["third_party/bearssl/inc", "third_party/bearssl/src"]
+# BearSSL on a bare 32-bit chip: no OS randomness or clock (the app seeds it), no x86 / POWER8 code, no unaligned access
+net_cflags = ["-DBR_USE_UNIX_TIME=0", "-DBR_USE_WIN32_TIME=0", "-DBR_USE_URANDOM=0", "-DBR_USE_GETENTROPY=0",
+              "-DBR_USE_WIN32_RAND=0", "-DBR_RDRAND=0", "-DBR_AES_X86NI=0", "-DBR_SSE2=0", "-DBR_POWER8=0",
+              "-DBR_64=0", "-DBR_INT128=0", "-DBR_UMUL128=0", "-DBR_LE_UNALIGNED=0", "-DBR_BE_UNALIGNED=0"]
+# the site (fm1-base tools/make_site.py, tools/publish_site.sh)
+tagline = "granular radio and three-track sampler for the FM-1"
+repo = "https://github.com/MatiasBrunacci/radio-to-drone"
+licence = "MPL-2.0"
+credits = "Built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments); Recordings by Radio Aporee contributors."

@@ -1,0 +1,64 @@
+# Changing tuning preserves the playing lane, source position and ratio.
+wait 500
+tap PLAY
+wait 6000
+expect ap_playing 1
+tap REC
+wait 2200
+expect take_frames 32000
+expect monitor 0
+tap PLAY
+expect play_kind 0
+tap EDIT
+tap EDIT
+expect stretch_notes 0
+expect stretch_cents 0
+tap PLAY
+wait 1000
+expect play_kind 6
+expect stretch_frames >5000
+wav pitch-flat.wav
+wait 1500
+wavstop
+spin K3 12
+wait 700
+expect stretch_notes 12
+expect stretch_pitch_live 1200
+expect play_kind 6
+expect stretch_frames >20000
+wav pitch-octave.wav
+wait 1500
+wavstop
+spin K4 50
+wait 700
+expect stretch_cents 50
+expect stretch_pitch_live 1250
+expect stretch_frames >35000
+wav pitch-fine.wav
+wait 1500
+wavstop
+spin K3 -24
+spin K4 -75
+wait 700
+expect stretch_notes -12
+expect stretch_cents -25
+expect stretch_pitch_live -1225
+expect stretch_frames >48000
+expect stretch_underruns 0
+wav pitch-down.wav
+wait 1500
+wavstop
+shot stretch-pitch.png
+turn PRESET 1
+expect stretch_notes 0
+expect stretch_cents 0
+turn PRESET -1
+expect stretch_notes -12
+expect stretch_cents -25
+tap SAVE
+tap SEL
+reboot
+wait 200
+tap EDIT
+expect stretch_notes -12
+expect stretch_cents -25

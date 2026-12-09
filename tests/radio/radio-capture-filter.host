@@ -1,0 +1,26 @@
+# Same continuous fixture, alternate the two capture paths.
+wait 500
+tap SEL
+wait 6000
+expect ap_playing 1
+capture_filter 0
+tap REC
+wait 2220
+expect take_frames 32000
+expect monitor 0
+expect play_kind 1
+wav capture-box.wav
+wait 1000
+wavstop
+tap HOME
+tap PLAY
+expect monitor 1
+capture_filter 1
+tap REC
+wait 2220
+expect take_frames 32000
+expect monitor 0
+expect play_kind 1
+wav capture-fir.wav
+wait 1000
+wavstop

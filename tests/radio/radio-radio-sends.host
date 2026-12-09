@@ -1,0 +1,135 @@
+# RADIO sends follow its fader. SEL toggles FX while retaining the send values.
+wait 200
+demo_source
+tap SEL
+tap GLO
+spin K4 -100
+expect radio_level 0
+tap FX
+turn PRESET -1
+expect fx_channel 3
+tap FX
+expect fx_page 1
+expect radio_delay_send 0
+expect radio_reverb_send 0
+expect echo_return 0
+expect plate_active 0
+spin K1 70
+wait 1000
+expect radio_delay_send 70
+expect radio_delay_live 0
+expect echo_return 0
+expect plate_active 0
+expect radio_audible 0
+tap FX
+spin K1 75
+wait 650
+expect radio_reverb_send 75
+expect radio_reverb_live 0
+expect plate_active 0
+expect active_voices 0
+shot radio-sends.png
+tap GLO
+spin K4 50
+wait 650
+expect radio_delay_live 35
+expect radio_reverb_live 38
+expect echo_return >0
+expect plate_return >0
+tap GLO
+tap GLO
+expect mix_page 2
+tap SEL
+expect mix_fx_bypass 8
+wait 100
+expect radio_delay_live 0
+expect radio_reverb_live 0
+tap SEL
+expect mix_fx_bypass 0
+expect mix_page 2
+spin K4 -100
+wait 100
+expect radio_delay_live 0
+expect radio_reverb_live 0
+spin K4 100
+press OCT-
+turn K4 -1
+release OCT-
+wait 100
+expect radio_mute 1
+expect radio_delay_live 0
+expect radio_reverb_live 0
+press OCT-
+turn K4 1
+expect radio_mute 0
+turn K4 1
+expect solo_mask 8
+tap SEL
+expect solo_mask 0
+release OCT-
+wait 100
+expect radio_mute 0
+expect radio_delay_live 35
+expect radio_reverb_live 38
+
+# The same stream segment is captured with and without processing on RADIO.
+tap GLO
+spin K4 -100
+tap FX
+expect fx_channel 3
+tap FX
+spin K1 -100
+tap FX
+spin K1 -100
+tap HOME
+expect slot 0
+tap SEL
+wait 360
+restart_demo_at_capture
+tap REC
+wait 2200
+expect take_frames 32000
+tap HOME
+turn PRESET 1
+tap FX
+turn PRESET 2
+expect fx_channel 3
+turn K1 1
+spin K2 -20
+expect radio_filter 1
+tap FX
+spin K1 70
+tap FX
+spin K1 75
+tap FX
+expect fx_page 0
+tap LFO
+expect fx_channel 3
+expect radio_morph_mask 0
+press OCT-
+turn SELECT 1
+turn K2 2
+turn K3 1
+release OCT-
+expect radio_morph_mask 32
+tap PLAY
+expect pattern 0
+shot radio-morph.png
+tap HOME
+turn PRESET -1
+expect slot 1
+tap SEL
+wait 360
+restart_demo_at_capture
+tap REC
+wait 2200
+expect take_frames 32000
+expect chop_same_take 1
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect radio_delay_send 70
+expect radio_reverb_send 75
+expect radio_level 0
+expect radio_morph_mask 32

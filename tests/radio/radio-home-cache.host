@@ -1,0 +1,44 @@
+# Coastlines reuse the shared strip cache, and the on-air target stays static.
+home_draw 0
+home_cache 1
+wait 350
+expect home_projections 1
+expect home_cache_hits >0
+expect home_coastlines >0
+expect home_coastlines <650
+shot home-geometry-cached.png
+tap EDIT
+wait 150
+tap HOME
+wait 250
+expect home_projections 2
+shot home-geometry-return.png
+home_draw 2
+wait 50
+turn SELECT 1
+wait 25
+expect home_projections 3
+wait 800
+expect home_projections 3
+home_draw 0
+wait 650
+expect home_projections 3
+expect home_cache_hits >2
+shot home-geometry-moved.png
+home_cache 0
+wait 450
+expect home_cache_hits 0
+expect home_projections >1
+home_cache 1
+home_draw 1
+demo_source
+wait 250
+shot home-standby.png
+tap SEL
+wait 250
+shot home-on-air.png
+wait 1000
+shot home-on-air-steady.png
+tap PLAY
+wait 250
+shot home-stopped.png

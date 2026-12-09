@@ -1,0 +1,1455 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+#include "rtd_globe.h"
+#include "rtd_globe_rim.h"
+
+#define HUD_BLACK RGB(0,0,0)
+#define HUD_PANEL RGB(14,14,14)
+#define HUD_GRID RGB(42,42,42)
+#define HUD_DIM RGB(120,120,120)
+#define HUD_WHITE RGB(240,240,240)
+#define HUD_RED RGB(224,88,64)
+#define HUD_DARK_RED RGB(152,56,40)
+
+typedef struct {int origin, x;} Hud;
+static void hud_line(Hud h,int x,int y,int a,int b,uint16_t color) {cv_line(x-h.x,y-h.origin,a-h.x,b-h.origin,color);}
+static void hud_rect(Hud h,int x,int y,int w,int height,uint16_t color) {cv_rect(x-h.x,y-h.origin,w,height,color);}
+static void hud_pixel(Hud h,int x,int y,uint16_t color) {cv_pset(x,y-h.origin,color);}
+static __attribute__((noinline)) int hud_fit_text(char *out,unsigned size,const felucca_font_t *font,const char *value,int width)
+{
+    w_cpy(out,value,size);
+    unsigned n=(unsigned)strlen(out);
+    int used=text_w(font,out);
+    while(n && used>width) {
+        out[--n]=0;
+        used=text_w(font,out);
+    }
+    return used;
+}
+static void hud_text(Hud h,int x,int y,const felucca_font_t *font,const char *value,int width,uint16_t color)
+{
+    char short_text[66];
+    if(y+font->h<=h.origin || y>=h.origin+(int)cv_h) return;
+    hud_fit_text(short_text,sizeof short_text,font,value,width);
+    cv_text(x,y-h.origin,font,short_text,color);
+}
+static void hud_frame(Hud h,int x,int y,int w,int height,int corner,uint16_t c)
+{
+    int right=x+w-1,bottom=y+height-1;
+    if(y>=h.origin+(int)cv_h || bottom<h.origin) return;
+    hud_line(h,x+corner,y,right-corner,y,c);
+    hud_line(h,right-corner,y,right,y+corner,c);
+    hud_line(h,right,y+corner,right,bottom-corner,c);
+    hud_line(h,right,bottom-corner,right-corner,bottom,c);
+    hud_line(h,right-corner,bottom,x+corner,bottom,c);
+    hud_line(h,x+corner,bottom,x,bottom-corner,c);
+    hud_line(h,x,bottom-corner,x,y+corner,c);
+    hud_line(h,x,y+corner,x+corner,y,c);
+}
+static int8_t home_drawn_battery;
+
+static void hud_head(Hud h,const char *title,unsigned page,unsigned count)
+{
+    if(h.origin) return;
+    int width=text_w(&FONT_S,title)+12;
+    int battery=plat_battery();
+    int hint_edge=UI_BATTERY_LEFT-6;
+    int y=(17-FONT_S.h)/2;
+    hud_rect(h,0,0,240,18,HUD_BLACK);
+    hud_line(h,0,17,239,17,HUD_GRID);
+    hud_rect(h,0,0,width,17,HUD_WHITE);
+    hud_text(h,6,y,&FONT_S,title,width-12,HUD_BLACK);
+    ui_battery(battery);
+
+    if(ui_page==PG_HOME || ui_page==PG_REGION) {
+        const char *net=wifi_st==WS_OFF?"WI-FI OFF":"WI-FI ON";
+        home_drawn_battery=(int8_t)battery;
+        hud_text(h,hint_edge-text_w(&FONT_T,net),(17-FONT_T.h)/2,&FONT_T,net,70,HUD_DIM);
+        return;
+    }
+
+    char tag[24];
+    unsigned slot=mosaic.slot;
+    int playing=mosaic_track_playing(slot);
+    int highlighted=radio_recording || playing;
+    if(mosaic_surface_channel()==RADIO_INPUT) {
+        int muted=mosaic_radio_muted();
+        highlighted=mosaic_receiving() && !muted;
+        snprintf(tag,sizeof tag,"RADIO / %s",muted?"MUTE":highlighted?"LIVE":"OFF");
+    } else {
+        const char *state=radio_recording?"REC":playing?"PLAY":takes[slot].frames?"STOP":"READY";
+        snprintf(tag,sizeof tag,"TRACK %u / %s",slot+1u,state);
+    }
+
+    unsigned columns=count>8u?(count+1u)/2u:count;
+    int right=hint_edge-(int)columns*6;
+    int left=width+5;
+    const felucca_font_t *tag_font=text_w(&FONT_S,tag)<=right-left?&FONT_S:&FONT_T;
+    int tag_width=text_w(tag_font,tag);
+    int x=mosaic_limit((240-tag_width)/2,left,right-tag_width);
+    hud_text(h,x,(17-tag_font->h)/2,tag_font,tag,right-x,highlighted?HUD_RED:HUD_WHITE);
+    for(unsigned i=0;i<count;i++) {
+        int dot=right+2+(int)(i%columns)*6;
+        int dot_y=count>8u?3+(int)(i/columns)*7:7;
+        if(i==page) hud_rect(h,dot,dot_y,4,4,HUD_WHITE);
+        else hud_frame(h,dot,dot_y,4,4,0,HUD_DIM);
+    }
+}
+static void hud_footer(Hud h,const char *left,const char *right)
+{
+    int note=(int32_t)(mosaic_notice_until-plat_ms())>0;
+    hud_rect(h,0,226,240,14,HUD_BLACK);
+    hud_line(h,0,226,239,226,HUD_GRID);
+    int width=text_w(&FONT_T,right);
+    hud_text(h,7,226+(14-FONT_T.h)/2,&FONT_T,note?mosaic_notice_text:left,note?224:218-width,note?HUD_RED:HUD_DIM);
+    if(!note) hud_text(h,233-width,226+(14-FONT_T.h)/2,&FONT_T,right,width,HUD_DIM);
+}
+enum { HUD_KNOB_LEFT=7, HUD_KNOB_STRIDE=58, HUD_KNOB_WIDTH=53, HUD_KNOB_TOP=187, HUD_KNOB_SCALE=219 };
+
+static int hud_column(Hud h,unsigned i,const char *label,const char *value,int adjustable)
+{
+    char key[3]={'K',(char)('1'+i),0};
+    int x=HUD_KNOB_LEFT+(int)i*HUD_KNOB_STRIDE;
+    if(h.origin>=226 || h.origin+(int)cv_h<=HUD_KNOB_TOP) return 0;
+    hud_line(h,x,HUD_KNOB_TOP,x+HUD_KNOB_WIDTH-1,HUD_KNOB_TOP,HUD_GRID);
+    int label_width=HUD_KNOB_WIDTH;
+    if(adjustable) {
+        int key_width=text_w(&FONT_T,"K1");
+        hud_text(h,x+HUD_KNOB_WIDTH-key_width,189,&FONT_T,key,key_width,HUD_RED);
+        label_width-=key_width+3;
+    }
+    hud_text(h,x,189,&FONT_T,label,label_width,HUD_DIM);
+    const felucca_font_t *font=text_w(&FONT_S,value)<=HUD_KNOB_WIDTH?&FONT_S:&FONT_T;
+    int margin=HUD_KNOB_WIDTH-text_w(font,value);
+    hud_text(h,x+(margin>0?margin/2:0),203,font,value,HUD_KNOB_WIDTH,!strcmp(value,"-")?HUD_DIM:HUD_WHITE);
+    return x;
+}
+
+static void hud_choice(Hud h,unsigned i,const char *label,const char *value)
+{
+    hud_column(h,i,label,value,1);
+}
+
+static void hud_scale(Hud h,int x,int value,int min,int max)
+{
+    if(!x || min>=max) return;
+    int position=mosaic_limit((value-min)*(HUD_KNOB_WIDTH-1)/(max-min),0,HUD_KNOB_WIDTH-1);
+    int bipolar=min<0 && max>0;
+    int zero=bipolar?-min*(HUD_KNOB_WIDTH-1)/(max-min):0;
+    int left=position<zero?position:zero, right=position>zero?position:zero;
+    hud_rect(h,x,HUD_KNOB_SCALE,HUD_KNOB_WIDTH,2,HUD_GRID);
+    if(right>left) hud_rect(h,x+left,HUD_KNOB_SCALE,right-left+1,2,HUD_WHITE);
+    if(bipolar) hud_rect(h,x+zero,HUD_KNOB_SCALE-1,1,4,HUD_DIM);
+}
+
+static void hud_number(Hud h,unsigned i,const char *label,int value,const char *suffix,int min,int max)
+{
+    char display[16];
+    snprintf(display,sizeof display,min<0 && max>0 && value>0?"+%d%s":"%d%s",value,suffix);
+    hud_scale(h,hud_column(h,i,label,display,1),value,min,max);
+}
+
+static void hud_none(Hud h,unsigned i)
+{
+    hud_choice(h,i,"","-");
+}
+static void hud_time(char *value,unsigned size,unsigned samples,unsigned rate)
+{
+    unsigned centis=samples*100u/rate;
+    snprintf(value,size,"%u.%02u S",centis/100u,centis%100u);
+}
+
+/* Coastline segments are projected only when the globe center moves. HOME
+ * keeps those segments in the unused tail of the shared strip canvas. */
+enum { GLOBE_X=120,GLOBE_Y=123,GLOBE_R=80,HOME_ROWS=CV_HOME_ROWS };
+enum { GLOBE_VERTICES=sizeof globe_vertices/sizeof *globe_vertices };
+enum { COAST_SEGMENT_BYTES=4, LAND_GRID=GLOBE_R, LAND_ROW_BYTES=LAND_GRID/8 };
+_Static_assert(LAND_GRID%8==0,"HOME land mask byte alignment");
+_Static_assert(CV_MAX*sizeof *cv_px>=CV_HOME_PIXELS*sizeof *cv_px+GLOBE_VERTICES*COAST_SEGMENT_BYTES+
+               LAND_GRID*LAND_ROW_BYTES,"HOME coastlines and land mask exceed the LCD canvas");
+static uint8_t *const globe_coast=(uint8_t *)&cv_px[CV_HOME_PIXELS];
+static uint8_t *const globe_land=(uint8_t *)&cv_px[CV_HOME_PIXELS]+GLOBE_VERTICES*COAST_SEGMENT_BYTES;
+static uint8_t globe_cache_enabled=1;
+static int32_t globe_cache_lat,globe_cache_lon;
+static unsigned globe_cache_segments;
+static uint32_t globe_cache_hits,globe_cache_builds;
+
+enum { HOME_DRAW_FULL, HOME_DRAW_SLOW, HOME_DRAW_PAUSED };
+static uint8_t home_draw_mode=HOME_DRAW_SLOW;
+static uint32_t home_drawn_state;
+
+static int hud_wifi_prompt(void)
+{
+    unsigned state=wifi_st;
+    return state==WS_FAILED || (state<=WS_IDLE && !plat_wifi_saved(0,0));
+}
+
+static uint32_t hud_home_state(void)
+{
+    uint32_t state=(unsigned)radio_st;
+    if(radio_monitor) state|=1u<<3;
+    if(radio_demo_on) state|=1u<<4;
+    if(radio_want) state|=1u<<5;
+    if(radio_recording) state|=1u<<6;
+    if((int32_t)(mosaic_notice_until-plat_ms())>0) state|=1u<<7;
+    if(hud_wifi_prompt()) state|=1u<<8;
+    if(wifi_st!=WS_OFF) state|=1u<<10;
+    if(wifi_st==WS_CONNECTED) state|=1u<<9;
+    if(mosaic_radio_muted()) state|=1u<<14;
+    if(ap_fetching && ap_indexing)
+        state|=(1u<<11) | ((uint32_t)ap_indexing<<12) | ((ap_bytes/1024u)<<16);
+    return state;
+}
+
+static uint8_t sampler_draw_reserve=1;
+
+static int hud_draw_due(uint32_t elapsed)
+{
+    if(ui_page==PG_FILTER || (ui_page==PG_PATTERN && radio_memory && mosaic_patpage==PAT_MIX))
+        return ui_dirty || elapsed>=(plat_cpu_pct()>=64u?250u:100u);
+    if(mosaic_sampler_page(ui_page) && radio_memory && !radio_recording && radio_want &&
+       plat_cpu_pct()>=64u) {
+        if(ui_dirty) return 1;
+        if(elapsed<250u) return 0;
+        if(!sampler_draw_reserve || elapsed>=600u || radio_mode!=0) return 1;
+        int radio_low=radio_st==RS_BUFFERING ||
+            (radio_st==RS_PLAYING && radio_net_state==RN_STREAMING &&
+             (radio_wr-radio_rd<radio_buffer_target()*3u/4u || pcm_w-pcm_r<3u*1152u));
+        return !radio_low && !mosaic_stretch_low_reserve();
+    }
+    if(ui_page!=PG_HOME && ui_page!=PG_REGION) return elapsed>=100u;
+    if(ui_dirty) return 1;
+    if(!radio_memory || home_draw_mode==HOME_DRAW_PAUSED) return 0;
+    if(home_draw_mode==HOME_DRAW_FULL) return elapsed>=(ui_page==PG_HOME?76u:100u);
+    return elapsed>=200u &&
+        (home_drawn_state!=hud_home_state() || home_drawn_battery!=plat_battery());
+}
+
+typedef struct {
+    int32_t center_lat,center_lon;
+    int32_t sin_lat,cos_lat,sin_lon,cos_lon;
+    unsigned segments;
+    int active,selected,target_x,target_y;
+    RadioStation focus;
+} GlobeFrame;
+
+typedef struct { int x,y,depth; } GlobePoint;
+
+static GlobePoint hud_project(const GlobeFrame *g,int x,int y,int z)
+{
+    int forward=(z*g->cos_lon+x*g->sin_lon)/16384;
+    int east=(x*g->cos_lon-z*g->sin_lon)/16384;
+    return (GlobePoint){
+        GLOBE_X+east*GLOBE_R/124,
+        GLOBE_Y-(g->cos_lat*y-g->sin_lat*forward)*GLOBE_R/(16384*124),
+        (g->sin_lat*y+g->cos_lat*forward)/16384
+    };
+}
+
+static float hud_rad(int32_t coord) {return (float)coord*(FM_PI/1800000.0f);}
+
+static void hud_globe_prepare(GlobeFrame *g)
+{
+    mosaic_station(mosaic_source,mosaic_focus[mosaic_source],&g->focus);
+    if(g->focus.center) {
+        globe_center_lat=g->focus.lat;
+        globe_center_lon=g->focus.lon;
+    }
+    int32_t lat=g->center_lat=globe_center_lat,lon=g->center_lon=globe_center_lon;
+    g->sin_lat=(int32_t)(fm_sinf(hud_rad(lat))*16384);
+    g->cos_lat=(int32_t)(fm_cosf(hud_rad(lat))*16384);
+    g->sin_lon=(int32_t)(fm_sinf(hud_rad(lon))*16384);
+    g->cos_lon=(int32_t)(fm_cosf(hud_rad(lon))*16384);
+    g->active=mosaic_receiving() && !mosaic_radio_muted();
+    g->selected=mosaic_is_selected();
+    g->target_x=GLOBE_X;g->target_y=GLOBE_Y;
+    if(g->active && !g->selected) {
+        float tune_lat=hud_rad(mosaic_tune_lat),tune_lon=hud_rad(mosaic_tune_lon);
+        float c=fm_cosf(tune_lat);
+        GlobePoint target=hud_project(g,(int)(124*c*fm_sinf(tune_lon)),
+            (int)(124*fm_sinf(tune_lat)),(int)(124*c*fm_cosf(tune_lon)));
+        if(target.depth>=0 && target.y>=50 && target.y<=157 &&
+           target.x>=26 && target.x<=214) {
+            g->target_x=target.x;g->target_y=target.y;
+        } else {
+            g->target_x=212;g->target_y=56;
+        }
+    }
+}
+
+/* Clip the short projected chord to the front of the sphere. */
+static GlobePoint hud_horizon(GlobePoint back,GlobePoint front)
+{
+    int depth=front.depth-back.depth;
+    return (GlobePoint){
+        front.x+(back.x-front.x)*front.depth/depth,
+        front.y+(back.y-front.y)*front.depth/depth,0
+    };
+}
+
+static int hud_land_texel(int x,int y,int z)
+{
+    int ax=x<0?-x:x,ay=y<0?-y:y,az=z<0?-z:z;
+    unsigned face;
+    int major,u,v;
+    if(ax>=ay && ax>=az) {
+        face=x<0;major=ax;u=y;v=z;
+    } else if(ay>=az) {
+        face=2u+(y<0);major=ay;u=x;v=z;
+    } else {
+        face=4u+(z<0);major=az;u=x;v=y;
+    }
+    unsigned col=(unsigned)((u+major)*(GLOBE_CUBE_SIDE/2)/major);
+    unsigned row=(unsigned)((v+major)*(GLOBE_CUBE_SIDE/2)/major);
+    if(col==GLOBE_CUBE_SIDE) col--;
+    if(row==GLOBE_CUBE_SIDE) row--;
+    return (globe_land_cube[face][row][col/8u]>>(col%8u))&1u;
+}
+
+static void hud_globe_land(const GlobeFrame *g)
+{
+    memset(globe_land,0,LAND_GRID*LAND_ROW_BYTES);
+    for(unsigned row=0;row<LAND_GRID;row++) {
+        int north=GLOBE_R-1-(int)row*2;
+        int depth=GLOBE_R;
+        uint8_t *mask=globe_land+row*LAND_ROW_BYTES;
+        /* Both halves use the same depth. Walk outwards so the integer
+         * square root only needs the difference from the previous one. */
+        for(int east=1;east<GLOBE_R;east+=2) {
+            int remain=GLOBE_R*GLOBE_R-north*north-east*east;
+            if(remain<0) break;
+            while(depth*depth>remain) depth--;
+            int y=(g->cos_lat*north+g->sin_lat*depth)/128;
+            int forward=(g->cos_lat*depth-g->sin_lat*north)/128;
+            int center_x=g->sin_lon*forward,center_z=g->cos_lon*forward;
+            int dx=g->cos_lon*east*128,dz=g->sin_lon*east*128;
+            unsigned right=(unsigned)(GLOBE_R+east)/2u,left=LAND_GRID-right-1u;
+            if(hud_land_texel((center_x+dx)/16384,y,(center_z-dz)/16384))
+                mask[right/8u]|=(uint8_t)(1u<<(right%8u));
+            if(hud_land_texel((center_x-dx)/16384,y,(center_z+dz)/16384))
+                mask[left/8u]|=(uint8_t)(1u<<(left%8u));
+        }
+        if((row&7u)==7u && stretch_between_strips) mosaic_stretch_service();
+    }
+}
+
+static void hud_land_fill(Hud h)
+{
+    int top=GLOBE_Y-GLOBE_R;
+    unsigned first=(unsigned)(h.origin>top?(h.origin-top)/2:0);
+    for(unsigned row=first;row<LAND_GRID;row++) {
+        int y=top+(int)row*2;
+        if(y>=h.origin+(int)cv_h) break;
+        const uint8_t *mask=globe_land+row*LAND_ROW_BYTES;
+        unsigned col=0;
+        while(col<LAND_GRID) {
+            /* Ocean spans usually cover several complete mask bytes. */
+            if(!(col%8u) && !mask[col/8u]) {col+=8u;continue;}
+            if(!(mask[col/8u]&(1u<<(col%8u)))) {col++;continue;}
+            unsigned start=col++;
+            while(col<LAND_GRID && (mask[col/8u]&(1u<<(col%8u)))) col++;
+            hud_rect(h,GLOBE_X-GLOBE_R+(int)start*2,y,(int)(col-start)*2,2,RGB(16,16,16));
+        }
+    }
+}
+
+static void hud_globe_project(GlobeFrame *g)
+{
+    if(globe_cache_enabled && cv_home_geometry_valid &&
+       globe_cache_lat==g->center_lat && globe_cache_lon==g->center_lon) {
+        g->segments=globe_cache_segments;
+        globe_cache_hits++;
+        return;
+    }
+    unsigned index=0;
+    g->segments=0;
+    for(unsigned path=0;path<sizeof globe_paths;path++) {
+        const int8_t *start=globe_vertices[index];
+        GlobePoint first=hud_project(g,start[0],start[1],start[2]), prev=first;
+        for(unsigned i=1;i<=globe_paths[path];i++) {
+            GlobePoint next=first;
+            if(i<globe_paths[path]) {
+                const int8_t *p=globe_vertices[index+i];
+                next=hud_project(g,p[0],p[1],p[2]);
+            }
+            if(prev.depth>=0 || next.depth>=0) {
+                GlobePoint a=prev,b=next;
+                if(a.depth<0) a=hud_horizon(a,b);
+                if(b.depth<0) b=hud_horizon(b,a);
+                if((a.x!=b.x || a.y!=b.y) && (a.y<193 || b.y<193)) {
+                    uint8_t *line=globe_coast+COAST_SEGMENT_BYTES*g->segments++;
+                    line[0]=(uint8_t)a.x;line[1]=(uint8_t)a.y;
+                    line[2]=(uint8_t)b.x;line[3]=(uint8_t)b.y;
+                }
+            }
+            prev=next;
+            if(((index+i)&127u)==0 && stretch_between_strips) mosaic_stretch_service();
+        }
+        index+=globe_paths[path];
+    }
+    hud_globe_land(g);
+    globe_cache_lat=g->center_lat;globe_cache_lon=g->center_lon;
+    globe_cache_segments=g->segments;globe_cache_builds++;
+    cv_home_geometry_valid=1;
+}
+
+static void hud_globe_line(Hud h,int x,int y,int a,int b,uint16_t color)
+{
+    int bottom=h.origin+(int)cv_h;
+    if((y<h.origin && b<h.origin) || (y>=bottom && b>=bottom)) return;
+    hud_line(h,x,y,a,b,color);
+}
+
+static void intro_globe_prepare(unsigned frame)
+{
+    GlobeFrame globe={0};
+    globe.center_lat=180000;
+    globe.center_lon=((int)(frame/4u)*4-30)*10000;
+    float lon=hud_rad(globe.center_lon);
+    globe.sin_lat=5063;
+    globe.cos_lat=15582;
+    globe.sin_lon=(int32_t)(fm_sinf(lon)*16384);
+    globe.cos_lon=(int32_t)(fm_cosf(lon)*16384);
+    lcd_sync();
+    uint8_t run_stretch=stretch_between_strips;
+    stretch_between_strips=0;
+    hud_globe_project(&globe);
+    stretch_between_strips=run_stretch;
+}
+
+static void intro_globe_draw(int top,uint16_t coast,uint16_t rim)
+{
+    Hud h={top+GLOBE_Y-INTRO_CENTER_Y,0};
+    for(unsigned i=0;i<globe_cache_segments;i++) {
+        const uint8_t *line=globe_coast+COAST_SEGMENT_BYTES*i;
+        hud_globe_line(h,line[0],line[1],line[2],line[3],coast);
+    }
+    for(unsigned i=0;i<96;i++)
+        hud_globe_line(h,globe_rim[i][0],globe_rim[i][1],globe_rim[i+1u][0],globe_rim[i+1u][1],rim);
+}
+
+static void hud_globe_target(Hud h,int x,int y,int active)
+{
+    if(!active) {
+        hud_frame(h,x-4,y-4,9,9,1,HUD_DIM);
+        hud_line(h,x-8,y,x+8,y,HUD_WHITE);
+        hud_line(h,x,y-8,x,y+8,HUD_WHITE);
+        return;
+    }
+    hud_frame(h,x-14,y-14,29,29,5,HUD_RED);
+    hud_frame(h,x-7,y-7,15,15,4,HUD_DARK_RED);
+    hud_rect(h,x-1,y-1,3,3,HUD_WHITE);
+    hud_rect(h,x-20,y-1,8,2,HUD_RED);
+    hud_rect(h,x+13,y-1,8,2,HUD_RED);
+    hud_rect(h,x-1,y-20,2,8,HUD_RED);
+    hud_rect(h,x-1,y+13,2,8,HUD_RED);
+}
+
+static void hud_globe(Hud h,const GlobeFrame *g)
+{
+    hud_land_fill(h);
+    for(unsigned i=0;i<g->segments;i++) {
+        const uint8_t *line=globe_coast+COAST_SEGMENT_BYTES*i;
+        hud_globe_line(h,line[0],line[1],line[2],line[3],HUD_DIM);
+    }
+    for(unsigned i=0;i<96;i++) {
+        const uint8_t *a=globe_rim[i],*b=globe_rim[i+1u];
+        hud_globe_line(h,a[0],a[1],b[0],b[1],HUD_GRID);
+        if(i%4u==0) {
+            const uint8_t *tick=globe_ticks[i/4u];
+            hud_globe_line(h,tick[0],tick[1],tick[2],tick[3],HUD_DIM);
+        }
+    }
+    if(!g->active || !g->selected) hud_globe_target(h,GLOBE_X,GLOBE_Y,0);
+    if(g->active) hud_globe_target(h,g->target_x,g->target_y,1);
+}
+static void hud_radio(Hud h,const GlobeFrame *g)
+{
+    enum { STATION_TOP=18, STATION_END=63, ALGO_TOP=194 };
+    int bottom=h.origin+(int)cv_h;
+    if(h.origin<226 && bottom>STATION_TOP) hud_globe(h,g);
+    hud_head(h,"RADIO",0,0);
+    int unavailable=mosaic_source==SOURCE_APOREE && radio_memory->quality.unavailable;
+    if(h.origin<STATION_END && bottom>STATION_TOP) {
+        char status[48], fitted[48], quality[20], coords[28];
+        int receiving=mosaic_receiving(), audible=receiving && !mosaic_radio_muted();
+        const RadioStation *station=&g->focus;
+        unsigned kbps=station->kbps;
+        if(mosaic_is_selected() && receiving && radio_kbps) kbps=radio_kbps;
+        if(kbps) snprintf(quality,sizeof quality,"%u KBPS",kbps);
+        else w_cpy(quality,"-- KBPS",sizeof quality);
+        int quality_width=text_w(&FONT_T,quality);
+        hud_text(h,232-quality_width,22,&FONT_T,quality,quality_width,HUD_DIM);
+        int name_width=216-quality_width;
+        hud_text(h,8,19,&FONT_S,unavailable?"NO SOUNDSCAPE READY":station->name,name_width,HUD_WHITE);
+        const char *state="OFF";
+        if(unavailable || (mosaic_is_selected() && radio_st==RS_ERROR)) state="OFFLINE";
+        else if(mosaic_is_selected() && (radio_want || radio_demo_on)) {
+            if(receiving) state=audible?"ON":"MON OFF";
+            else if(radio_st==RS_BUFFERING) state="BUFFERING";
+            else state="CONNECTING";
+        } else if(receiving && mosaic_source==SOURCE_FAVORITES && !mosaic_fav_count) {
+            state=audible?"ON AIR":"MON OFF";
+        } else if(receiving) {
+            snprintf(status,sizeof status,"%s %.30s",audible?"ON:":"MON OFF:",mosaic_on_air());
+            state=status;
+        }
+        int width=hud_fit_text(fitted,sizeof fitted,&FONT_T,state,100);
+        const char *place=unavailable?"APOREE":station->place;
+        int available=218-width;
+        if(station->located && !unavailable) {
+            unsigned lat=(unsigned)(station->lat<0?-station->lat:station->lat)/100u;
+            unsigned lon=(unsigned)(station->lon<0?-station->lon:station->lon)/100u;
+            snprintf(coords,sizeof coords,"%u.%02u%c %u.%02u%c",lat/100u,lat%100u,station->lat<0?'S':'N',
+                lon/100u,lon%100u,station->lon<0?'W':'E');
+            hud_text(h,8,48,&FONT_T,coords,200,HUD_DIM);
+        }
+        hud_text(h,8,35,&FONT_T,place,available,HUD_DIM);
+        hud_text(h,232-width,35,&FONT_T,fitted,width,audible?HUD_RED:HUD_DIM);
+    }
+    if(bottom>ALGO_TOP) {
+        const char *algo=mosaic_sources[mosaic_source];
+        int width=text_w(&FONT_S,algo);
+        hud_text(h,232-text_w(&FONT_S,"ALGO"),ALGO_TOP,&FONT_S,"ALGO",100,HUD_DIM);
+        hud_text(h,232-width,ALGO_TOP+15,&FONT_S,algo,width,HUD_WHITE);
+        if(mosaic_source==SOURCE_LIVE || mosaic_source==SOURCE_WORLD) {
+            int world=mosaic_source==SOURCE_WORLD;
+            const char *value=world?live_country_name(radio_memory->live_country):live_genres[radio_memory->live_genre];
+            hud_text(h,8,ALGO_TOP,&FONT_S,world?"COUNTRY":"GENRE",200,HUD_DIM);
+            hud_text(h,8,ALGO_TOP+15,&FONT_S,value,216-width,HUD_WHITE);
+        }
+        if(bottom>226) {
+            const char *shift=mosaic_shift_hint();
+            const char *action=unavailable?"SEL RETRY":mosaic_source==SOURCE_APOREE?"SELECT FILE   SEL RANDOM":"SEL TUNE";
+            hud_footer(h,action,*shift?shift:mosaic_receiving()?"REC CAPTURE":"OCT- GLO WIFI");
+        }
+    }
+}
+
+#define WAVE_W 216u
+#define WAVE_STRIDE 3u
+static unsigned hud_wave_start, hud_trim_span;
+static void hud_wave_prepare(unsigned slot)
+{
+    RadioClip recording={0};
+    const RadioClip *clip=&takes[slot];
+    uint32_t span,frames,serial;
+    RadioCache cache;
+    if(radio_recording) {
+        recording.frames=sam_len&~63u;recording.data=sam_data;
+        clip=&recording;
+    }
+    frames=clip->frames;
+    serial=radio_recording?UINT32_MAX:clip->serial;
+    const RadioLayer *layer=&mosaic.layer[slot];
+    unsigned start=radio_recording?0:mosaic_bound(frames,layer->in);
+    unsigned last=radio_recording?frames:mosaic_bound(frames,layer->out);
+    hud_trim_span=last-start;
+    if(mosaic_fine_trim(plat_buttons())) {
+        unsigned center=mosaic_trim_out?last:start;
+        int width=mosaic_limit((int)hud_trim_span/2,1,1+(int)frames/16);
+        start=(unsigned)mosaic_limit((int)center-width/2,0,(int)frames-width);
+        last=start+(unsigned)width;
+    }
+    span=radio_recording?sam_capture_frames:last-start;
+    if(slot!=wave_slot || serial!=wave_serial || span!=wave_span ||
+       start!=hud_wave_start || (radio_recording && wave_read>last+WAVE_STRIDE)) {
+        memset(wave_low,0,sizeof wave_low);memset(wave_high,0,sizeof wave_high);
+        wave_read=start;wave_slot=slot;wave_span=span;wave_serial=serial;hud_wave_start=start;
+    }
+    /* Bound resampling work on knob turns. Recording still appends decoded peaks. */
+    unsigned stride=radio_recording?WAVE_STRIDE:1u+span/(WAVE_W*3u);
+    cache.block=UINT16_MAX;
+    while(wave_read<last) {
+        unsigned col=(unsigned)((wave_read-start)*WAVE_W/span);
+        int sample=mosaic_sample(clip,&cache,wave_read)/256;
+        unsigned end=span<WAVE_W?(wave_read-start+1u)*WAVE_W/span:col+1u;
+        for(;col<end;col++) {
+            if(sample>wave_high[col]) wave_high[col]=(int8_t)sample;
+            if(sample<wave_low[col]) wave_low[col]=(int8_t)sample;
+        }
+        wave_read+=stride;
+    }
+}
+static __attribute__((noinline)) int hud_wave_x(unsigned frame)
+{
+    unsigned offset=(unsigned)mosaic_limit((int)frame-(int)hud_wave_start,0,(int)wave_span);
+    return 12+(int)(offset*215u/wave_span);
+}
+static int hud_grain_x(unsigned slot)
+{
+    const RadioVoice *v=&radio_voices[slot];
+    unsigned phase=(unsigned)mosaic_limit((v->kind==RADIO_CLOUD?(int)v->grain_anchor:0)+
+        ((int)mosaic_morph(slot,0)-GRAIN_CENTER_DEFAULT)*516,0,65535);
+    return 12+(int)(phase*215u/65535u);
+}
+static void hud_wave(Hud h,unsigned slot,int top,int bottom,int grain)
+{
+    const RadioLayer *l=&mosaic.layer[slot];
+    const RadioVoice *v=&radio_voices[slot];
+    const RadioClip *clip=&takes[slot];
+    int center=(top+bottom)/2, scale=(bottom-top)/2-6, x,cursor;
+    int display_peak=128;
+    unsigned i;
+    if(h.origin>bottom+5 || h.origin+(int)cv_h<top-5) return;
+    hud_frame(h,7,top-5,226,bottom-top+11,5,HUD_DIM);
+    hud_line(h,9,center,230,center,HUD_GRID);
+    if(clip->frames || radio_recording) {
+        if(grain) {
+            int pos=hud_grain_x(slot);
+            int spread=4+(int)l->spread/4;
+            hud_rect(h,pos-spread>12?pos-spread:12,top,
+                mosaic_limit(pos+spread,12,228)-mosaic_limit(pos-spread,12,228),bottom-top+1,HUD_GRID);
+        }
+        if(!radio_recording) {
+            display_peak=32; /* Up to 4x visual zoom for quiet clips. */
+            for(i=0;i<WAVE_W;i++) {
+                if(wave_high[i]>display_peak) display_peak=wave_high[i];
+                if(-wave_low[i]>display_peak) display_peak=-wave_low[i];
+            }
+        }
+        for(i=0;i<WAVE_W;i++) {
+            int lo=center-wave_high[i]*scale/display_peak,hi=center-wave_low[i]*scale/display_peak;
+            hud_rect(h,12+(int)i,lo,1,hi-lo+1,HUD_WHITE);
+        }
+        if(!radio_recording) {
+            unsigned first=mosaic_bound(clip->frames,l->in), last=mosaic_bound(clip->frames,l->out);
+            for(i=1;ui_page==PG_SYNTH && i<l->slices;i++) {
+                x=hud_wave_x(first+(last-first)*i/l->slices);
+                hud_line(h,x,top,x,bottom,HUD_DIM);
+            }
+            if(wave_span==hud_trim_span) {
+                hud_line(h,12,top,12,bottom,HUD_RED);
+                hud_line(h,227,top,227,bottom,HUD_RED);
+            } else {
+                x=hud_wave_x(mosaic_trim_out?last:first);
+                hud_line(h,x,top,x,bottom,HUD_RED);
+            }
+        }
+        MosaicTransport transport=mosaic_transport(slot);
+        if(radio_recording || (transport.kind && transport.last<=clip->frames)) {
+            cursor=radio_recording?12+(int)sam_len*215/(int)sam_capture_frames:hud_wave_x(transport.head);
+            hud_line(h,cursor,top,cursor,bottom,grain?HUD_RED:HUD_WHITE);
+        }
+        if(grain && mosaic_grain_wet(l) && v->kind==RADIO_CLOUD) for(i=0;i<FM1_GRAIN_VOICES;i++) {
+            const Fm1GrainVoice *gv=&v->grain.voices[i];
+            if(gv->frames) {
+                int p=hud_wave_x(v->first+(gv->position>>16));
+                hud_rect(h,p,top+5+(int)i*4,2,3,HUD_RED);
+            }
+        }
+    } else hud_text(h,91,center-7,&FONT_T,"NO WAVEFORM",74,HUD_DIM);
+}
+static void hud_edit(Hud h,int shifted)
+{
+    static const char *const enabled[]={"OFF","ON"};
+    static const char *const fades[]={"OFF","5 MS","10 MS","20 MS","40 MS","80 MS"};
+    const RadioClip *clip=&takes[mosaic.slot];
+    const RadioLayer *l=&mosaic.layer[mosaic.slot];
+    if(shifted) {
+        char value[12];
+        if(l->slices) snprintf(value,sizeof value,"%u",(unsigned)l->slices);
+        else w_cpy(value,"OFF",sizeof value);
+        hud_choice(h,0,"SLICES",value);
+        hud_choice(h,1,"AUTO",enabled[mosaic.autoplay]);
+        hud_choice(h,2,"FADE",fades[l->fade]);
+        hud_number(h,3,"GAIN",mosaic_clip_db(l->clip_trim)," DB",-12,18);
+    } else {
+        if(!radio_recording && clip->frames) {
+            char in[14],out[14];
+            unsigned rate=mosaic_rate(clip);
+            hud_time(in,sizeof in,mosaic_bound(clip->frames,l->in),rate);
+            hud_time(out,sizeof out,mosaic_bound(clip->frames,l->out),rate);
+            hud_scale(h,hud_column(h,0,"IN",in,1),l->in,0,l->out);
+            hud_scale(h,hud_column(h,1,"OUT",out,1),l->out,l->in,127);
+        } else {
+            hud_choice(h,0,"IN","-");
+            hud_choice(h,1,"OUT","-");
+        }
+        hud_choice(h,2,"LOOP",mosaic_loops[l->loop]);
+        hud_choice(h,3,"MON",radio_monitor?"ON":"OFF");
+    }
+    int fine=mosaic_fine_trim_available();
+    hud_footer(h,radio_recording?"REC STOP":shifted?"OCT- REC USB":
+        mosaic_fine_trim(plat_buttons())?"FINE ZOOM":"SELECT PAGE   OCT- EDIT",
+        radio_recording?"K4 MON":shifted?"SELECT PAGE":fine?"OCT+ FINE":"SEL DRY/FX");
+}
+
+static float hud_response_height(float power)
+{
+    unsigned exponent=0;
+    if(power<=0) return 0;
+    while(power<0.5f && exponent<18u) {power*=2;exponent++;}
+    return fm_clampf((18.0f-(float)exponent+power)*6.5f,0,112);
+}
+static void hud_filter_graph(Hud h,const RadioLayer *l)
+{
+    unsigned b,cutoff=(unsigned)mosaic_hz(mosaic_morph_live(mosaic_surface_channel(),MORPH_CUT));
+    int mark=13+(int)mosaic_morph_live(mosaic_surface_channel(),MORPH_CUT)*192/127;
+    int previous=100;
+    if(h.origin>=183 || h.origin+(int)cv_h<=34) return;
+    hud_frame(h,7,35,226,131,4,HUD_DIM);
+    for(b=0;b<4;b++) hud_line(h,13,48+(int)b*35,226,48+(int)b*35,HUD_GRID);
+    for(b=0;b<FFT_BINS;b++) {
+        int x=13+(int)b*212/(FFT_BINS-1),response=65;
+        unsigned hz=fft_hz[b];
+        float ratio=(float)hz/(float)cutoff;
+        if(!(b%5u)) {
+            static const char *const ticks[]={"80","220","604","1.6K","4.5K","12K"};
+            hud_line(h,x,42,x,159,HUD_GRID);
+            hud_text(h,x>207?207:x,168,&FONT_T,ticks[b/5u],29,HUD_DIM);
+        }
+        if(l->filter) {
+            float square=ratio*ratio, q=.8f+l->res*.035f;
+            float a=(1-square)*(1-square)+square/(q*q), n=l->filter==1?1:l->filter==2?square*square:square;
+            float power=n/(a+.0001f);
+            response=158-(int)hud_response_height(power*.012f);
+        }
+        if(b) hud_line(h,13+(int)(b-1u)*212/(FFT_BINS-1),previous,x,response,HUD_WHITE);
+        previous=response;
+    }
+    if(l->filter) hud_line(h,mark,42,mark,159,HUD_RED);
+}
+static void hud_echo_graph(Hud h)
+{
+    if(h.origin>=180 || h.origin+(int)cv_h<=40) return;
+    const int origin=18,span=204,center=112;
+    unsigned dt=mosaic_echo_ms(),send=mosaic_channel_base(mosaic_surface_channel(),MORPH_DELAY),feedback=mosaic.echo.feedback;
+    int tone=mosaic.echo.tone;
+    hud_frame(h,7,40,226,138,5,HUD_DIM);
+    hud_line(h,origin,center,origin+span,center,HUD_GRID);
+    for(int second=0;second<=3;second++) {
+        int x=origin+second*span/3;
+        hud_line(h,x,66,x,163,HUD_GRID);
+    }
+    hud_text(h,origin,48,&FONT_T,"0",20,HUD_DIM);
+    hud_text(h,202,48,&FONT_T,"3 S",25,HUD_DIM);
+    int height=7+(int)send*2/5;
+    hud_line(h,origin,center-height,origin,center+height,HUD_DIM);
+    uint16_t color=send?HUD_WHITE:HUD_DIM;
+    for(unsigned i=1;i<=12u && i*dt<=3000u && height;i++) {
+        int x=origin+(int)(i*dt*span/3000u);
+        int width=1+(ECHO_TONE_MAX-tone)/2;
+        uint16_t edge=i==1 && send?HUD_RED:color;
+        int top=center-height,bottom=center+height;
+        if(mosaic.echo.ping && mosaic.echo.width) {
+            if(i&1u) bottom=center;
+            else top=center;
+        }
+        hud_line(h,x,top,x,bottom,edge);
+        if(top!=center) hud_line(h,x-width,top,x+width,top,edge);
+        if(bottom!=center) hud_line(h,x-width,bottom,x+width,bottom,edge);
+        height=height*(int)feedback/100;
+    }
+}
+
+static void hud_plate_graph(Hud h,unsigned send,int decay,int damp,int pre)
+{
+    if(h.origin>=180 || h.origin+(int)cv_h<=40) return;
+    const int zero=25,center=112;
+    const int onset=zero+pre*2,span=54+decay*14/5;
+    const int height=16+(int)send/4;
+    hud_frame(h,7,40,226,138,5,HUD_DIM);
+    hud_line(h,zero,center,219,center,HUD_GRID);
+    hud_text(h,15,46,&FONT_T,"PRE",32,HUD_DIM);
+    int label_width=text_w(&FONT_T,"TAIL SHAPE");
+    hud_text(h,225-label_width,46,&FONT_T,"TAIL SHAPE",label_width,HUD_DIM);
+    hud_line(h,zero,63,onset,63,HUD_DIM);
+    hud_line(h,zero,60,zero,66,HUD_DIM);
+    hud_line(h,onset,60,onset,66,HUD_RED);
+    hud_line(h,onset,70,onset,152,HUD_DARK_RED);
+    /* A sketch of the settings above two measured stereo return meters.
+     * The outer envelope follows decay. The fine texture recedes with damping. */
+    for(int n=0;n<=32;n++) {
+        int x=onset+2+n*span/32;
+        int left=32-n;
+        int envelope=(height*left*left+512)/1024;
+        hud_pixel(h,x,center-envelope,HUD_DIM);
+        if(envelope) hud_pixel(h,x,center+envelope,HUD_DIM);
+        if(envelope>=3) {
+            int texture=(envelope*(50-damp))/50;
+            int up=(3+n*5%7)*texture/10;
+            int down=(3+n*3%7)*texture/10;
+            uint16_t color=send?HUD_WHITE:HUD_DIM;
+            hud_pixel(h,x,center-up,color);
+            hud_pixel(h,x,center+down,color);
+            if(n<8) hud_pixel(h,x,center+down+1,HUD_DIM);
+        }
+    }
+}
+
+static void hud_grain(Hud h,int shifted)
+{
+    unsigned slot=mosaic.slot;
+    const RadioLayer *l=&mosaic.layer[slot];
+    static const char *const rates[]={"1/16X","1/8X","1/4X","1/2X","1X","2X","4X"};
+    if(shifted) {
+        unsigned wet=mosaic_grain_wet(l),scan=mosaic_scan_index(l),spacing=mosaic_grain_interval(l);
+        unsigned density=4u+mosaic_morph(slot,2)*76u/127u;
+        unsigned milliseconds=(1000u<<spacing)/density;
+        char multiplier[10],interval[14];
+        snprintf(multiplier,sizeof multiplier,"%uX",1u<<spacing);
+        if(milliseconds<1000u) snprintf(interval,sizeof interval,"%u MS",milliseconds);
+        else hud_time(interval,sizeof interval,milliseconds,1000);
+        hud_choice(h,0,"SCAN",rates[scan]);
+        hud_number(h,1,"WET",wet,"%",0,100);
+        hud_choice(h,2,"INTVL",multiplier);
+        const char *quality=grain_quality==GRAIN_AUTO?(grain_eco?"AUTO 22K":"AUTO 44K"):
+            grain_quality==GRAIN_ECO?"22K":"44K";
+        hud_choice(h,3,"QUAL",quality);
+        hud_text(h,8,171,&FONT_T,"GRAIN INTERVAL",105,HUD_DIM);
+        hud_text(h,110,171,&FONT_T,interval,70,HUD_WHITE);
+    } else {
+        hud_number(h,0,"OFFSET",((int)l->position-GRAIN_CENTER_DEFAULT)*100/127,"%",-25,74);
+        hud_number(h,1,"SIZE",10+l->size*230/127," MS",10,240);
+        hud_number(h,2,"DENSITY",4+l->density*76/127,"/S",4,80);
+        hud_number(h,3,"SPREAD",l->spread*100/127,"%",0,100);
+    }
+    hud_footer(h,shifted?"SELECT PAGE":"SELECT PAGE  OCT- SCAN/WET","SEL FREEZE");
+}
+static const char *const hud_stretch_rates[]={"4 KHZ","8 KHZ","16 KHZ"};
+static void hud_stretch(Hud h,int shifted)
+{
+    static const char *const qualities[]={"AUTO","8K RAM","8K XIP","16K PAIR","16K ALL","16K ECO"};
+    unsigned slot=mosaic.slot;
+    if(shifted) {
+        const MosaicStretch *stretch=mosaic_stretch_for(slot);
+        unsigned underruns=stretch && radio_voices[slot].kind==RADIO_STRETCH?stretch->underruns:stretch_last_underruns[slot];
+        const char *const labels[]={"DROPS","REBUF","FFT US","CPU"};
+        unsigned values[]={underruns,(unsigned)radio_rebuffers,stretch_fft_ticks/(16u*PLAT_TICKS_PER_US),
+                           plat_cpu_pct()};
+        char value[22];
+        for(unsigned i=0;i<4;i++) {
+            snprintf(value,sizeof value,"%u%s",values[i],i==3?"%":"");
+            hud_column(h,i,labels[i],value,0);
+        }
+        snprintf(value,sizeof value,"RD %u US",(unsigned)(stretch_read_ticks/(16u*PLAT_TICKS_PER_US)));
+        hud_text(h,122,171,&FONT_T,value,54,HUD_DIM);
+        snprintf(value,sizeof value,"MP3 %u US",(unsigned)(radio_dec_n?radio_dec_us/radio_dec_n:0u));
+        hud_text(h,179,171,&FONT_T,value,54,HUD_DIM);
+    } else {
+        hud_number(h,0,"RATIO",8<<stretch_ratios[slot],"X",8,32);
+        hud_choice(h,1,"QUAL",qualities[stretch_quality]);
+        hud_number(h,2,"PITCH",mosaic.stretch_pitch[slot].notes," ST",-ST_NOTE_LIMIT,ST_NOTE_LIMIT);
+        hud_number(h,3,"FINE",mosaic.stretch_pitch[slot].cents," CT",-ST_CENT_LIMIT,ST_CENT_LIMIT);
+    }
+    hud_footer(h,stretch_test_mask?"PLAY STOP TEST":mosaic_shift_hint(),"SELECT PAGE");
+}
+static void hud_mini_wave(Hud h,const RadioClip *clip,const RadioLayer *layer)
+{
+    RadioCache cache;
+    cache.block=UINT16_MAX;
+    unsigned first=layer->in*216u/127u, last=layer->out*216u/127u;
+    hud_rect(h,12+(int)first,45,(int)(last-first),12,HUD_PANEL);
+    for(unsigned x=0;x<WAVE_W;x+=3) {
+        int sample=mosaic_sample(clip,&cache,x*clip->frames/WAVE_W);
+        int height=sample<0?-sample:sample;
+        height=1+(height>>13);
+        hud_rect(h,12+(int)x,51-height,2,height*2,x>=first && x<last?HUD_WHITE:HUD_DIM);
+    }
+    int left=(int)(hud_wave_start*WAVE_W/clip->frames);
+    int width=1+(int)(wave_span*WAVE_W/clip->frames);
+    hud_frame(h,12+left,44,width,14,0,HUD_RED);
+}
+static void hud_sampler(Hud h)
+{
+    unsigned slot=mosaic.slot;
+    const RadioClip *clip=&takes[slot];
+    const RadioLayer *l=&mosaic.layer[slot];
+    const RadioVoice *v=&radio_voices[slot];
+    unsigned page=ui_page==PG_SYNTH?0u:ui_page==PG_GRAIN?1u:2u;
+    int shifted=mosaic_shift_options(plat_buttons());
+    static const char *const names[]={"CLIP","GRAIN","STRETCH"};
+    static const char *const engines[]={"","CLIP","GRAIN"};
+    char text[24];
+    hud_head(h,names[page],page,3);
+    if(h.origin==0) {
+        unsigned rate=radio_recording?16000u>>sam_rate_shift:mosaic_rate(clip);
+        hud_text(h,8,24,&FONT_S,radio_recording?mosaic_capture_name:clip->frames?clip->name:
+            mosaic_usb_view?"USB AUDIO":"NO CLIP",155,radio_recording?HUD_RED:HUD_WHITE);
+        if(clip->frames || radio_recording) {
+            hud_time(text,sizeof text,radio_recording?sam_len:hud_trim_span,rate);
+            hud_text(h,232-text_w(&FONT_S,text),24,&FONT_S,text,68,HUD_DIM);
+        }
+    }
+    int summary_y=shifted && page!=0u?153:167;
+    int zoom=page==0u && wave_span!=hud_trim_span && !radio_recording;
+    if(zoom && h.origin==40) hud_mini_wave(h,clip,l);
+    hud_wave(h,slot,zoom?65:51,summary_y-11,page==1u);
+    if(h.origin<summary_y+FONT_T.h && h.origin+(int)cv_h>summary_y) {
+        const char *left=mosaic_loops[l->loop],*right="";
+        char secondary[24];
+        uint16_t color=HUD_DIM;
+        if(radio_recording) {
+            unsigned width=sam_capture_frames?sam_len*224u/sam_capture_frames:0;
+            hud_rect(h,8,summary_y+3,224,3,HUD_GRID);
+            hud_rect(h,8,summary_y+3,(int)(width>224u?224u:width),3,HUD_RED);
+        } else {
+            if(v->kind==RADIO_STRETCH || v->kind==RADIO_DIRECT || v->kind==RADIO_CLOUD) {
+                const char *engine=v->kind==RADIO_STRETCH?names[2]:engines[v->kind];
+                snprintf(text,sizeof text,"%s / %s",engine,mosaic_loops[v->loop]);
+                left=text;
+            }
+            if(page==0u) right=mosaic.fx_bypass&(1u<<slot)?"DRY":"FX";
+            else if(page==1u) {
+                snprintf(secondary,sizeof secondary,"%s  %+d ST",!mosaic_grain_wet(l)?"DRY":
+                    l->grain_scan&1u?"FREEZE":"SCAN",(int)l->pitch);
+                right=secondary;
+            }
+            else {
+                const MosaicStretch *s=v->kind==RADIO_STRETCH?mosaic_stretch_for(slot):0;
+                if(s) {
+                    right=!s->ready?"PREPARING":s->starved?"BUFFERING":hud_stretch_rates[stretch_queues[slot].read_rate];
+                    if(s->starved) color=HUD_RED;
+                }
+            }
+            hud_text(h,8,summary_y,&FONT_T,left,134,HUD_DIM);
+            int width=text_w(&FONT_T,right);
+            hud_text(h,width<=85?232-width:147,summary_y,&FONT_T,right,85,color);
+        }
+    }
+    if(page==0u) hud_edit(h,shifted);
+    else if(page==1u) hud_grain(h,shifted);
+    else hud_stretch(h,shifted);
+}
+static void hud_fx(Hud h)
+{
+    unsigned slot=mosaic_surface_channel();
+    const RadioLayer *l=mosaic_fx_layer(slot);
+    const RadioClip *clip=&takes[slot];
+    int shifted=mosaic_fx_shift(plat_buttons());
+    hud_head(h,mosaic_fx[mosaic_fxpage],mosaic_fxpage,FX_COUNT);
+    hud_text(h,8,20,&FONT_S,slot==RADIO_INPUT?"INPUT":clip->frames?clip->name:"NO CLIP",152,HUD_WHITE);
+    if(mosaic_fxpage==FX_FILTER) {
+        hud_filter_graph(h,l);
+        hud_choice(h,0,"MODE",mosaic_filters[l->filter]);
+        hud_number(h,1,"CUTOFF",(int)mosaic_hz(l->cutoff)," HZ",80,7500);
+        hud_number(h,2,"RES",(l->res*100+63)/127,"%",0,100);
+        hud_none(h,3);
+    } else if(mosaic_fxpage==FX_ECHO) {
+        const EchoSettings *echo=&mosaic.echo;
+        hud_echo_graph(h);
+        if(shifted) {
+            hud_choice(h,0,"MODE",echo->ping?"PING PONG":"STEREO");
+            hud_choice(h,1,"SYNC",echo->sync?"CLOCK":"FREE");
+            hud_number(h,2,"WIDTH",echo->width,"%",0,100);
+            hud_number(h,3,"RETURN",echo->level,"%",0,100);
+        } else {
+            hud_number(h,0,"SEND",(int)mosaic_channel_base(slot,MORPH_DELAY),"%",0,100);
+            hud_number(h,1,"TIME",(int)mosaic_echo_ms()," MS",EF_ECHO_MIN_MS,EF_ECHO_MAX_MS);
+            hud_number(h,2,"FB",echo->feedback,"%",0,90);
+            hud_number(h,3,"TONE",echo->tone,"",ECHO_TONE_MIN,ECHO_TONE_MAX);
+        }
+    } else if(mosaic_fxpage==FX_PLATE) {
+        const uint16_t config=mosaic.plate_config;
+        int decay=(int)plate_setting(config,PLATE_DECAY);
+        int damp=(int)plate_setting(config,PLATE_DAMP);
+        int pre=(int)plate_setting(config,PLATE_PRE_MS);
+        unsigned send=mosaic_channel_base(slot,MORPH_REVERB);
+        hud_plate_graph(h,send,decay,damp,pre);
+        if(shifted) {
+            const PlateShift *shift=&mosaic.plate_shift;
+            hud_number(h,0,"RETURN",shift->level,"%",0,100);
+            hud_number(h,1,"TONE",shift->tone,"%",0,100);
+            hud_number(h,2,"MOD",shift->mod_depth,"%",0,100);
+            hud_number(h,3,"DLY>REV",shift->delay_send,"%",0,100);
+        } else {
+            hud_number(h,0,"SEND",send,"%",0,100);
+            hud_number(h,1,"DECAY",(decay*100+15)/PLATE_SETTING_MAX,"%",0,100);
+            hud_number(h,2,"DAMP",(damp*100+15)/PLATE_SETTING_MAX,"%",0,100);
+            hud_number(h,3,"PRE DLY",pre," MS",0,PLATE_SETTING_MAX);
+        }
+        if(!plate_pcm) hud_text(h,12,52,&FONT_T,"REVERB UNAVAILABLE",160,HUD_RED);
+        else if(radio_memory->plate_frozen) hud_text(h,181,22,&FONT_T,"FROZEN",52,HUD_RED);
+    }
+    int playing=radio_voices[slot].kind==RADIO_DIRECT || radio_voices[slot].kind==RADIO_CLOUD ||
+        radio_voices[slot].kind==RADIO_STRETCH;
+    const char *hint=slot==RADIO_INPUT?"":playing?"PLAY STOP":"PLAY START";
+    if(mosaic_fxpage==FX_PLATE && plate_pcm) {
+        if(slot==RADIO_INPUT) hint=radio_memory->plate_frozen?"SEL THAW":"SEL FREEZE";
+        else if(radio_memory->plate_frozen) hint=playing?"PLAY STOP   SEL THAW":"PLAY START   SEL THAW";
+        else hint=playing?"PLAY STOP   SEL FREEZE":"PLAY START   SEL FREEZE";
+    }
+    const char *shift=mosaic_shift_hint();
+    const char *right=*shift?shift:mosaic_fxpage==FX_FILTER &&
+        radio_voices[slot].kind==RADIO_DIRECT?"SEL DRY/FX":"SELECT PAGE";
+    if(*shift && mosaic_fxpage==FX_PLATE && plate_pcm) hint=radio_memory->plate_frozen?"SEL THAW":"SEL FREEZE";
+    hud_footer(h,hint,right);
+}
+static void hud_steps(Hud h)
+{
+    enum { LEFT=27, TOP=56, STEP_STRIDE=12, GROUP_GAP=5, ROW_STRIDE=33, CELL_HEIGHT=19 };
+    static const char *const labels[]={"1","2","3","RAD"};
+    unsigned selected=mosaic_surface_channel();
+    for(unsigned group=0;group<RADIO_STEPS/4u;group++) {
+        int x=LEFT+(int)group*(4*STEP_STRIDE+GROUP_GAP);
+        char number[4];
+        snprintf(number,sizeof number,"%u",group*4u+1u);
+        hud_text(h,x,40,&FONT_T,number,24,HUD_DIM);
+        if(group) hud_line(h,x-4,TOP-2,x-4,TOP+RADIO_INPUT*ROW_STRIDE+CELL_HEIGHT-1,HUD_GRID);
+    }
+    for(unsigned slot=0;slot<=RADIO_INPUT;slot++) {
+        const RadioLayer *layer=mosaic_fx_layer(slot);
+        int y=TOP+(int)slot*ROW_STRIDE;
+        int label_y=y+(CELL_HEIGHT-FONT_T.h)/2;
+        int width=text_w(&FONT_T,labels[slot]);
+        hud_text(h,14-width/2,label_y,&FONT_T,labels[slot],20,slot==selected?HUD_RED:HUD_DIM);
+        for(unsigned step=0;step<RADIO_STEPS;step++) {
+            int x=LEFT+(int)step*STEP_STRIDE+(int)(step/4u)*GROUP_GAP;
+            uint8_t hit=layer->hits[step];
+            uint16_t color=hit?(slot==selected?HUD_RED:HUD_WHITE):HUD_GRID;
+            hud_frame(h,x,y,10,CELL_HEIGHT,0,color);
+            if(hit) {
+                if(slot!=RADIO_INPUT && takes[slot].frames && layer->slices && hit<9) {
+                    char number[2]={(char)('0'+hit),0};
+                    hud_text(h,x+2,label_y,&FONT_T,number,7,color);
+                } else hud_rect(h,x+2,y+(CELL_HEIGHT-6)/2,6,6,color);
+            }
+            if(radio_pattern && !radio_memory->pattern_orbit && radio_tick==step) hud_rect(h,x,y-3,10,1,HUD_WHITE);
+        }
+    }
+}
+static void hud_euclid(Hud h)
+{
+    enum { CENTER_X=120, CENTER_Y=103 };
+    unsigned selected=mosaic_surface_channel();
+    if(h.origin<176 && h.origin+(int)cv_h>27) {
+        for(unsigned slot=0;slot<=RADIO_INPUT;slot++) {
+            const RadioLayer *layer=mosaic_fx_layer(slot);
+            int center=CENTER_X, radius=18+(int)slot*17;
+            uint16_t accent=slot==selected?HUD_RED:HUD_WHITE;
+            for(unsigned i=0;i<32;i++) {
+                float a=(float)i*FM_TWO_PI/32;
+                float b=(float)(i+1u)*FM_TWO_PI/32;
+                hud_line(h,center+(int)(fm_cosf(a)*radius),CENTER_Y+(int)(fm_sinf(a)*radius),
+                    center+(int)(fm_cosf(b)*radius),CENTER_Y+(int)(fm_sinf(b)*radius),HUD_GRID);
+            }
+            for(unsigned i=0;i<layer->steps;i++) {
+                float angle=(float)i*FM_TWO_PI/layer->steps-FM_PI*.5f;
+                int x=center+(int)(fm_cosf(angle)*radius),y=CENTER_Y+(int)(fm_sinf(angle)*radius);
+                if(mosaic_euclid_pulse(layer,i))
+                    hud_rect(h,x-2,y-2,5,5,layer->mode==2?accent:HUD_DIM);
+                else hud_frame(h,x-2,y-2,5,5,0,HUD_DIM);
+                if(radio_pattern && !radio_memory->pattern_orbit && pattern_step &&
+                    (pattern_step-1u)%layer->steps==i)
+                    hud_frame(h,x-3,y-3,7,7,0,HUD_RED);
+            }
+        }
+    }
+    static const char *const labels[]={"TRK 1","TRK 2","TRK 3","RADIO"};
+    for(unsigned slot=0;slot<=RADIO_INPUT;slot++) {
+        const RadioLayer *layer=mosaic_fx_layer(slot);
+        int y=(slot&1u)?130:45;
+        int right=slot>=2;
+        const char *mode=slot==RADIO_INPUT?(layer->mode==2?"GATE":"STEPS"):mosaic_modes[layer->mode];
+        int label_x=right?232-text_w(&FONT_S,labels[slot]):8;
+        int mode_x=right?232-text_w(&FONT_T,mode):8;
+        hud_text(h,label_x,y,&FONT_S,labels[slot],50,slot==selected?HUD_RED:HUD_WHITE);
+        hud_text(h,mode_x,y+17,&FONT_T,mode,50,HUD_DIM);
+    }
+}
+static const char *hud_orbit(Hud h,int shifted)
+{
+    enum { ROLL_TOP=42, ROLL_BOTTOM=138, ROLL_LEFT=19, STEP_STRIDE=13, TRACK_TOP=144 };
+    static const char *const rates[]={"1/2 X","2/3 X","1 X","4/3 X","2 X"};
+    static const char *const directions[]={"FWD","REV","BOUNCE","PARTICLE"};
+    const OrbitPhrase *phrase=&mosaic.orbit;
+    const OrbitHead *head=&phrase->head[mosaic.slot];
+    unsigned cursor=radio_memory->orbit_cursor%phrase->length;
+    char step[32];
+    unsigned note=phrase->notes[cursor];
+    if(note) snprintf(step,sizeof step,"STEP %u/%u   %+d ST",cursor+1u,phrase->length,(int)note-8);
+    else snprintf(step,sizeof step,"STEP %u/%u   REST",cursor+1u,phrase->length);
+    hud_text(h,8,21,&FONT_S,step,152,HUD_WHITE);
+    const int pitch_height=(ROLL_BOTTOM-ROLL_TOP)/NKEYS;
+    const int pitch_bottom=ROLL_BOTTOM-2;
+    for(unsigned key=0;key<NKEYS;key++) {
+        unsigned pitch=(key+5u)%12u;
+        int black=(0x54au>>pitch)&1u;
+        int y=pitch_bottom-((int)key+1)*pitch_height;
+        hud_rect(h,4,y,black?8:13,pitch_height-1,note==key+1u?HUD_RED:black?HUD_GRID:HUD_WHITE);
+        if(!black) hud_pixel(h,17,y,HUD_DIM);
+        if(!pitch) hud_line(h,ROLL_LEFT,y+pitch_height,ROLL_LEFT+RADIO_STEPS*STEP_STRIDE-2,y+pitch_height,HUD_GRID);
+    }
+    for(unsigned i=0;i<RADIO_STEPS;i++) {
+        int x=ROLL_LEFT+(int)i*STEP_STRIDE;
+        uint16_t color=i==cursor?HUD_RED:HUD_GRID;
+        hud_frame(h,x,ROLL_TOP,STEP_STRIDE-1,ROLL_BOTTOM-ROLL_TOP,0,color);
+        if(i<phrase->length && phrase->notes[i]) {
+            int y=pitch_bottom-(int)phrase->notes[i]*pitch_height;
+            hud_rect(h,x+2,y,STEP_STRIDE-5,pitch_height,i==cursor?HUD_RED:HUD_WHITE);
+        }
+    }
+    for(unsigned slot=0;slot<RADIO_TRACKS;slot++) {
+        int y=TRACK_TOP+(int)slot*14;
+        const OrbitMotion *motion=&radio_memory->orbit_motion[slot];
+        unsigned played=motion->played;
+        int enabled=phrase->head[slot].enabled;
+        uint16_t color=slot==mosaic.slot?HUD_RED:HUD_WHITE;
+        char number[2]={(char)('1'+slot),0};
+        hud_text(h,8,y-2,&FONT_T,number,9,enabled?color:HUD_DIM);
+        hud_rect(h,ROLL_LEFT,y+3,(int)phrase->length*STEP_STRIDE-1,1,HUD_GRID);
+        if(radio_pattern && radio_memory->pattern_orbit && enabled && played<phrase->length)
+            hud_rect(h,ROLL_LEFT+1+(int)played*STEP_STRIDE,y+1,10,5,color);
+    }
+    if(shifted) {
+        hud_number(h,0,"LEN",phrase->length,"",1,RADIO_STEPS);
+        hud_number(h,1,"BPM",mosaic.bpm,"",40,240);
+        hud_number(h,2,"SWING",phrase->swing,"%",0,ORBIT_MAX_SWING);
+        hud_number(h,3,"OFFSET",head->start%phrase->length,"",0,RADIO_STEPS-1);
+        return "RELEASE OCT- FOR HEAD";
+    }
+    hud_choice(h,0,"RATE",rates[head->rate]);
+    hud_choice(h,1,"DIR",directions[head->direction]);
+    hud_number(h,2,"TRANS",head->transpose," ST",-ORBIT_TRANSPOSE,ORBIT_TRANSPOSE);
+    hud_choice(h,3,"HEAD",head->enabled?"ON":"OFF");
+    return mosaic_shift_hint();
+}
+static const char *const hud_mix_pages[]={"LEVEL","PAN","FX SEND"};
+
+static void hud_mix(Hud h,int shifted)
+{
+    static const float limits[]={.0012f,.0025f,.005f,.009f,.016f,.028f,.05f,.089f,.158f,.281f,.5f,.89f};
+    int show_fx=!shifted && mosaic_mix_page==MIX_FX;
+    for(unsigned i=0;i<=RADIO_INPUT;i++) {
+        int input=i==RADIO_INPUT;
+        int x=HUD_KNOB_LEFT+(int)i*HUD_KNOB_STRIDE;
+        char title[8];
+        const char *name, *state;
+        float power;
+        int muted, level, pan;
+        int solo=(radio_memory->solo_mask&(1u<<i))!=0;
+        int excluded=mosaic_solo_excludes(i);
+        if(input) {
+            muted=mosaic.input.mute;
+            state=muted?"MUTED":radio_demo_on && radio_monitor?"ON":
+                mosaic_receiving() && radio_monitor?"LIVE":radio_want?"WAIT":"OFF";
+            memcpy(title,"RADIO",sizeof "RADIO");
+            name=mosaic_receiving()?mosaic_on_air():"";
+            power=radio_memory->monitor_power;
+            level=mosaic.input.level;
+            pan=mosaic.input.pan;
+        } else {
+            const RadioLayer *l=&mosaic.layer[i];
+            muted=l->mute;
+            state=muted?"MUTED":!takes[i].frames?"EMPTY":
+                (radio_memory->pattern_paused&(1u<<i))?"STOP":mosaic_track_playing(i)?"PLAY":"STOP";
+            memcpy(title,"TRK 1",sizeof "TRK 1");
+            title[4]=(char)('1'+i);
+            name=takes[i].frames?takes[i].name:"";
+            power=radio_memory->clip_power[i];
+            level=l->level;
+            pan=l->pan;
+        }
+        if(solo) state="SOLO";
+        else if(excluded && !muted) state="SILENT";
+        int bypass=show_fx && (mosaic.fx_bypass&(1u<<i));
+        if(show_fx) state=bypass?"FX OFF":"FX ON";
+        uint16_t color=i==mosaic_surface_channel()?HUD_RED:HUD_WHITE;
+        hud_frame(h,x,41,HUD_KNOB_WIDTH,137,3,i==mosaic_surface_channel()?HUD_DARK_RED:HUD_GRID);
+        hud_text(h,x+5,45,&FONT_T,title,42,color);
+        hud_text(h,x+5,59,&FONT_T,name,42,HUD_WHITE);
+        if(h.origin<160 && h.origin+(int)cv_h>78)
+        for(unsigned j=0;j<sizeof limits/sizeof *limits;j++) {
+            int y=154-(int)j*7;
+            uint16_t fill=HUD_GRID;
+            if(!muted && !excluded && power>=limits[j]*limits[j]) fill=j>=10?HUD_RED:HUD_WHITE;
+            hud_rect(h,x+15,y,23,4,fill);
+        }
+        hud_text(h,x+5,161,&FONT_T,state,40,muted || solo || bypass?HUD_RED:HUD_DIM);
+        if(h.origin+(int)cv_h<=HUD_KNOB_TOP || h.origin>=226) continue;
+        if(shifted) hud_choice(h,i,"MIX",solo?"SOLO":muted?"MUTED":"NORMAL");
+        else if(mosaic_mix_page==MIX_PAN) hud_number(h,i,"PAN",pan,"",-100,100);
+        else if(mosaic_mix_page==MIX_FX) hud_number(h,i,input?"RAD FX":"SEND",mosaic.fx_send[i],"%",0,100);
+        else hud_number(h,i,"LEVEL",level,"%",0,100);
+    }
+}
+static void hud_envelope(Hud h,const RadioLayer *l)
+{
+    int a=12+l->attack*215/800,b=12+(l->length-l->release)*215/800,end=12+l->length*215/800;
+    unsigned i;
+    hud_frame(h,7,42,226,136,4,HUD_DIM);
+    for(i=0;i<=4;i++) hud_line(h,12+(int)i*53,49,12+(int)i*53,169,HUD_GRID);
+    hud_line(h,12,164,a,57,HUD_WHITE);hud_line(h,a,57,b,57,HUD_WHITE);hud_line(h,b,57,end,164,HUD_WHITE);
+    hud_rect(h,a-2,55,4,4,HUD_RED);hud_rect(h,b-2,55,4,4,HUD_RED);
+    hud_line(h,12,164,228,164,HUD_DIM);
+}
+static const char *const hud_morph_destinations[]={
+    "POSITION","SIZE","DENSITY","SPREAD","CUTOFF","PAN","LEVEL","DELAY","REVERB","FINE"
+};
+
+static const char *const hud_morph_curves[]={"LINEAR","SMOOTH"};
+
+static void hud_morph(Hud h,const RadioLayer *l,unsigned dest,int assigned,int shifted)
+{
+    enum { LEFT=21, SPAN=198, TOP=58 };
+    int bottom=shifted?149:165, center=(TOP+bottom)/2;
+    unsigned slot=mosaic_surface_channel();
+    int a=mosaic_morph_point(slot,0,dest), b=mosaic_morph_point(slot,1,dest);
+    int max=(int)mosaic_morph_max(dest);
+    int ya=bottom-a*(bottom-TOP)/max, yb=bottom-b*(bottom-TOP)/max;
+    unsigned curve=*mosaic_morph_curve(slot,dest);
+    uint16_t color=assigned?HUD_WHITE:HUD_DIM;
+    hud_text(h,10,23,&FONT_T,"DEST",33,HUD_DIM);
+    hud_text(h,48,20,&FONT_S,hud_morph_destinations[dest],118,HUD_WHITE);
+    const char *status=assigned?mosaic_morphs[l->morph]:"UNASSIGNED";
+    int status_width=text_w(&FONT_T,status);
+    hud_text(h,231-status_width,23,&FONT_T,status,status_width,assigned?HUD_RED:HUD_DIM);
+    hud_frame(h,9,43,222,bottom-30,5,HUD_GRID);
+    hud_line(h,LEFT+SPAN/2,51,LEFT+SPAN/2,bottom+7,HUD_GRID);
+    hud_line(h,LEFT,center,LEFT+SPAN,center,HUD_GRID);
+    int prev=ya;
+    for(unsigned i=1;i<=16;i++) {
+        int y=ya+(yb-ya)*(int)mosaic_morph_shape(i*255u/16u,curve)/255;
+        hud_line(h,LEFT+(int)((i-1)*SPAN/16u),prev,LEFT+(int)(i*SPAN/16u),y,color);
+        prev=y;
+    }
+    hud_text(h,15,46,&FONT_T,"A",14,HUD_DIM);
+    hud_text(h,215,46,&FONT_T,"B",12,HUD_DIM);
+    if(!assigned || !l->morph || !(slot==RADIO_INPUT?mosaic_receiving():radio_voices[slot].kind)) return;
+    unsigned phase=l->morph==2?mosaic_morph_phase(slot,dest):mosaic_morph_side(l)*256u;
+    if(l->morph==2) {
+        unsigned length=154u / *mosaic_morph_seconds(slot,dest);
+        for(unsigned i=length;i;i--) {
+            unsigned tail=(phase+512u-i)&511u;
+            int x=LEFT+(int)(mosaic_morph_weight(tail)*SPAN/255u);
+            int y=ya+(yb-ya)*(int)mosaic_morph_amount(slot,dest,tail)/255;
+            hud_rect(h,x,y-1,2,3,HUD_DARK_RED);
+        }
+    }
+    int x=LEFT+(int)(mosaic_morph_weight(phase)*SPAN/255u);
+    int y=ya+(yb-ya)*(int)mosaic_morph_amount(slot,dest,phase)/255;
+    hud_rect(h,x-3,y-3,7,7,HUD_RED);
+}
+static const char *const hud_arp_notes[]={"C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"};
+
+static void hud_arp_chord(char *label,unsigned size,uint32_t keys)
+{
+    static const struct { uint16_t mask; const char *suffix; } chords[]={
+        {0x001,""},{0x081,"5"},
+        {0x091,""},{0x089,"m"},{0x049,"dim"},{0x111,"aug"},{0x085,"sus2"},{0x0A1,"sus4"},
+        {0x491,"7"},{0x891,"maj7"},{0x489,"m7"},{0x889,"mMaj7"},{0x449,"m7b5"},{0x249,"dim7"},
+        {0x291,"6"},{0x289,"m6"},{0x095,"add9"},{0x08D,"madd9"}
+    };
+    unsigned bass=((unsigned)__builtin_ctz(keys)+5u)%12u;
+    unsigned pitches=0;
+    for(;keys;keys&=keys-1u) pitches|=1u<<(((unsigned)__builtin_ctz(keys)+5u)%12u);
+    for(unsigned i=0;i<12u;i++) {
+        unsigned root=(bass+i)%12u;
+        unsigned intervals=((pitches|(pitches<<12))>>root)&0xfffu;
+        for(unsigned j=0;j<sizeof chords/sizeof *chords;j++) if(chords[j].mask==intervals) {
+            snprintf(label,size,"%s%s",hud_arp_notes[root],chords[j].suffix);
+            return;
+        }
+    }
+    unsigned at=0;
+    for(unsigned i=0;i<12u;i++) {
+        unsigned pitch=(bass+i)%12u;
+        if(pitches&(1u<<pitch))
+            at+=(unsigned)snprintf(label+at,size-at,"%s%s",at?" ":"",hud_arp_notes[pitch]);
+    }
+}
+
+static void hud_arp(Hud h)
+{
+    const MosaicArp *arp=&radio_memory->arp[mosaic.slot];
+    static const char *const rates[]={"1/8","1/16","1/32"};
+    static const char *const orders[]={"FWD","REV","PING-PONG"};
+    hud_text(h,8,23,&FONT_S,takes[mosaic.slot].frames?takes[mosaic.slot].name:"NO CLIP",224,HUD_WHITE);
+    uint32_t lock=plat_lock();
+    uint32_t notes=arp->notes;
+    unsigned sounding=radio_voices[mosaic.slot].kind==RADIO_ARP?arp->sounding:NKEYS;
+    plat_unlock(lock);
+    if(notes && h.origin==40) {
+        char label[40];
+        hud_arp_chord(label,sizeof label,notes);
+        const felucca_font_t *font=text_w(&FONT_B,label)<=216?&FONT_B:&FONT_T;
+        int width=text_w(font,label);
+        hud_text(h,(240-width)/2,52,font,label,width,HUD_WHITE);
+    }
+    if(sounding<NKEYS) {
+        char label[16];
+        snprintf(label,sizeof label,"NOTE %s%u",hud_arp_notes[(sounding+5u)%12u],3u+(sounding+5u)/12u);
+        int width=text_w(&FONT_S,label);
+        hud_text(h,(240-width)/2,152,&FONT_S,label,width,HUD_RED);
+    }
+    enum { KEY_LEFT=8, KEY_WIDTH=14, KEY_TOP=81, KEY_HEIGHT=61 };
+    for(unsigned pass=0;pass<2;pass++) {
+        int x=KEY_LEFT;
+        for(unsigned note=0;note<NKEYS;note++) {
+            int black=(0x54au>>((note+5u)%12u))&1u;
+            uint16_t color=note==sounding?HUD_RED:notes&(1u<<note)?HUD_DARK_RED:black?HUD_GRID:HUD_WHITE;
+            if(black && pass==1) {
+                hud_rect(h,x-5,KEY_TOP,9,38,HUD_BLACK);
+                hud_rect(h,x-4,KEY_TOP,7,37,color);
+            } else if(!black) {
+                if(!pass) hud_rect(h,x,KEY_TOP,KEY_WIDTH-1,KEY_HEIGHT,color);
+                x+=KEY_WIDTH;
+            }
+        }
+    }
+    hud_choice(h,0,"RATE",rates[arp->rate]);
+    hud_choice(h,1,"ORDER",orders[arp->order]);
+    hud_number(h,2,"GATE",arp->gate,"%",10,100);
+    hud_choice(h,3,"HOLD",arp->hold?"ON":"OFF");
+}
+
+static void hud_pattern(Hud h)
+{
+    unsigned channel=mosaic_surface_channel();
+    const RadioLayer *l=mosaic_fx_layer(channel);
+    unsigned page=0,count=1;
+    const char *footer;
+    int mix_shift=(plat_buttons()&MOSAIC_SHIFT)!=0;
+    switch(mosaic_patpage) {
+    case PAT_STEPS: case PAT_EUCLID: case PAT_ORBIT:
+        page=mosaic_patpage==PAT_ORBIT?2u:mosaic_patpage;
+        count=3;break;
+    case PAT_MIX:
+        page=mosaic_mix_page;count=MIX_COUNT;break;
+    case PAT_MORPH: {
+        unsigned available=mosaic_morph_available(channel);
+        unsigned selected=mosaic_morph_selected(channel);
+        count=0;
+        for(unsigned i=0;i<MORPH_DEST_COUNT;i++) if(available&(1u<<i)) {
+            if(i<selected) page++;
+            count++;
+        }
+        break;
+    }
+    default:break;
+    }
+    hud_head(h,mosaic_patterns[mosaic_patpage],page,count);
+    if(mosaic_patpage!=PAT_MORPH && mosaic_patpage!=PAT_ENV && mosaic_patpage!=PAT_EUCLID && mosaic_patpage!=PAT_ARP) {
+        if(mosaic_patpage!=PAT_ORBIT)
+            hud_text(h,8,21,&FONT_S,mosaic_patpage==PAT_MIX?
+                (mix_shift?"MUTE / SOLO":hud_mix_pages[mosaic_mix_page]):"PATTERN",127,HUD_WHITE);
+        const char *status=!radio_pattern?"STOPPED":radio_memory->pattern_orbit?"ORBIT":
+            mosaic_patpage==PAT_ORBIT?"STEPS/EUC":"RUNNING";
+        hud_text(h,171,22,&FONT_T,status,60,radio_pattern?HUD_RED:HUD_DIM);
+    }
+    switch(mosaic_patpage) {
+    case PAT_STEPS:
+        hud_steps(h);
+        hud_number(h,0,"BPM",mosaic.bpm,"",40,240);
+        if(channel==RADIO_INPUT) hud_column(h,1,"RADIO","GATE",0);
+        else hud_number(h,1,"HIT",mosaic_hit,"",0,l->slices?l->slices:1);
+        footer="PRESETS LAYER   KEYS STEPS";break;
+    case PAT_EUCLID:
+        hud_euclid(h);
+        hud_number(h,0,"STEPS",l->steps,"",1,16);
+        hud_number(h,1,"PULSES",l->pulses,"",0,l->steps);
+        hud_number(h,2,"ROT",l->rotation,"",0,l->steps>1?l->steps-1:1);
+        hud_number(h,3,"CHANCE",l->chance,"%",0,100);footer="PRESETS LAYER   SEL MODE";break;
+    case PAT_ARP:
+        hud_arp(h);footer="PRESETS TRACK   SEL CLEAR";break;
+    case PAT_ORBIT:
+        footer=hud_orbit(h,mix_shift);break;
+    case PAT_MIX:
+        if(mix_shift) {
+            hud_mix(h,1);
+            footer=radio_memory->solo_mask?"SEL CLEAR SOLO":"MUTE / NORMAL / SOLO";
+        } else {
+            hud_mix(h,0);
+            footer=mosaic_mix_page==MIX_FX?"SEL FX ON/OFF  OCT- MUTE/SOLO":"SELECT PAGE  OCT- MUTE/SOLO";
+        }
+        break;
+    case PAT_MORPH: {
+        const RadioLayer *layer=mosaic_fx_layer(channel);
+        const MorphRoutes *routes=mosaic_fx_routes(channel);
+        unsigned dest=mosaic_morph_selected(channel), assigned=(routes->mask>>dest)&1u;
+        int a=mosaic_morph_point(channel,0,dest), b=mosaic_morph_point(channel,1,dest);
+        hud_morph(h,layer,dest,assigned,mix_shift);
+        footer="SELECT DEST";
+        if(mix_shift) {
+            hud_none(h,0);
+            hud_choice(h,1,"MODE",mosaic_morphs[layer->morph]);
+            hud_choice(h,2,"ROUTE",assigned?"ON":"OFF");
+            hud_choice(h,3,"HOLD",mosaic_morph_side(layer)?"B":"A");
+            hud_text(h,HUD_KNOB_LEFT+HUD_KNOB_STRIDE,171,&FONT_T,"TRACK",54,HUD_DIM);
+            hud_text(h,HUD_KNOB_LEFT+2*HUD_KNOB_STRIDE,171,&FONT_T,"DEST",54,HUD_DIM);
+            hud_text(h,HUD_KNOB_LEFT+3*HUD_KNOB_STRIDE,171,&FONT_T,"TRACK",54,HUD_DIM);
+        } else {
+            if(dest==MORPH_FINE) {
+                hud_number(h,0,"A",a-ST_CENT_LIMIT," CT",-ST_CENT_LIMIT,ST_CENT_LIMIT);
+                hud_number(h,3,"B",b-ST_CENT_LIMIT," CT",-ST_CENT_LIMIT,ST_CENT_LIMIT);
+            } else if(dest==MORPH_PAN) {
+                hud_number(h,0,"A",a-100,"",-100,100);
+                hud_number(h,3,"B",b-100,"",-100,100);
+            } else if(dest==MORPH_CUT) {
+                hud_number(h,0,"A",(int)mosaic_hz(a)," HZ",80,7500);
+                hud_number(h,3,"B",(int)mosaic_hz(b)," HZ",80,7500);
+            } else {
+                hud_number(h,0,"A",a,dest>MORPH_PAN?"%":"",0,(int)mosaic_morph_max(dest));
+                hud_number(h,3,"B",b,dest>MORPH_PAN?"%":"",0,(int)mosaic_morph_max(dest));
+            }
+            hud_choice(h,1,"CURVE",hud_morph_curves[*mosaic_morph_curve(channel,dest)]);
+            hud_number(h,2,"TIME",*mosaic_morph_seconds(channel,dest)," S",2,120);
+        }
+        break;
+    }
+    default:
+        hud_envelope(h,l);
+        hud_number(h,0,"ATK",l->attack," MS",5,795);
+        hud_number(h,1,"LEN",l->length," MS",80,800);
+        hud_number(h,2,"REL",l->release," MS",5,795);
+        hud_none(h,3);footer="PRESETS TRACK";
+        break;
+    }
+    const char *transport=(mosaic_patpage==PAT_MORPH || mosaic_patpage==PAT_ARP)?"":((mosaic_patpage==PAT_MIX?mosaic_play_led():radio_pattern)?"PLAY STOP":"PLAY START");
+    if(mosaic_patpage==PAT_MORPH) transport=mix_shift?
+        mosaic_morph_side(l)?"SEL COPY B":"SEL COPY A":mosaic_shift_hint();
+    hud_footer(h,footer,transport);
+}
+static void hud_overlay(Hud h)
+{
+    int wifi_prompt=!mosaic_bank && (ui_page==PG_HOME || ui_page==PG_REGION) && hud_wifi_prompt();
+    if(!mosaic_bank && !wifi_prompt) return;
+
+    int x=wifi_prompt?25:35, y=wifi_prompt?78:59;
+    int width=240-2*x, height=wifi_prompt?84:119;
+    hud_rect(h,x,y,width,height,HUD_PANEL);
+    hud_frame(h,x,y,width,height,5,HUD_DIM);
+    if(wifi_prompt) {
+        hud_text(h,38,91,&FONT_B,"RADIO REQUIRES WI-FI",164,HUD_WHITE);
+        hud_text(h,38,117,&FONT_T,"HOLD OCT- AND PRESS GLO",164,HUD_WHITE);
+        hud_text(h,38,135,&FONT_T,"SEL FOR NETWORKS",164,HUD_DIM);
+    } else {
+        static const char *const actions[]={"SAVE SCENE","LOAD SCENE","IMPORT USB AUDIO"};
+        for(unsigned i=0;i<3;i++) {
+            int row=73+(int)i*28;
+            if(i==mosaic_bank_item) hud_rect(h,43,row,154,23,HUD_DARK_RED);
+            hud_text(h,51,row+4,&FONT_S,actions[i],140,i==mosaic_bank_item?HUD_WHITE:HUD_DIM);
+        }
+        hud_text(h,50,158,&FONT_T,"SELECT CHOOSE / SEL CONFIRM",143,HUD_DIM);
+    }
+}
+static void mosaic_draw(void)
+{
+    uint32_t started=plat_ticks24();
+    unsigned y,slot=mosaic_surface_channel();
+    GlobeFrame globe;
+    int home=ui_page==PG_HOME || ui_page==PG_REGION;
+    unsigned rows=home?HOME_ROWS:40u;
+    if(home) {
+        lcd_sync();
+        hud_globe_prepare(&globe);
+        hud_globe_project(&globe);
+        home_drawn_state=hud_home_state();
+    }
+    if(mosaic_sampler_page(ui_page)) hud_wave_prepare(slot);
+    for(y=0;y<240u;y+=rows) {
+        Hud h={(int)y,0};
+        cv_begin(240,rows,HUD_BLACK);
+        if(home) hud_radio(h,&globe);
+        else if(mosaic_sampler_page(ui_page)) hud_sampler(h);
+        else if(ui_page==PG_FILTER) hud_fx(h);
+        else hud_pattern(h);
+        hud_overlay(h);
+        cv_blit(0,y);
+        if(y+rows<240u && stretch_between_strips)
+            for(unsigned i=0;i<2u;i++)
+                if(!mosaic_stretch_service()) break;
+    }
+    hud_draw_ticks+=plat_ticks24()-started;
+    hud_draw_calls++;
+}

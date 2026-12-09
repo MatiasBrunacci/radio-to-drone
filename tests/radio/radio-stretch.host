@@ -1,0 +1,509 @@
+# Stretch a captured radio clip while the compressed stream keeps playing.
+wait 500
+turn ALGO -1
+tap SEL
+wait 6000
+expect ap_playing 1
+tap REC
+wait 2200
+expect take_frames 32000
+tap PLAY
+expect play_kind 0
+tap EDIT
+tap EDIT
+expect stretch_mode 1
+tap PLAY
+wait 350
+expect play_kind 6
+expect stretch_total 256000
+expect stretch_frames >500
+expect stretch_underruns 0
+expect stretch_profile 1
+expect stretch_fft 1024
+expect stretch_khz 16
+shot stretch.png
+wav stretch.wav
+wait 31000
+wavstop
+expect stretch_underruns 0
+expect stretch_frames >240000
+wait 2000
+expect play_kind 0
+expect stretch_frames 0
+turn K1 -1
+tap PLAY
+wait 350
+expect stretch_total 128000
+expect play_kind 6
+tap PLAY
+expect play_kind 0
+spin K1 2
+tap PLAY
+wait 350
+expect stretch_total 512000
+expect play_kind 6
+tap HOME
+tap SEL
+wait 6000
+expect ap_playing 1
+expect stretch_frames >40000
+expect stretch_underruns 0
+expect take_frames 32000
+# Capture both companions, set Delay and Reverb on the direct slot, and start the group.
+tap EDIT
+turn PRESET 1
+tap REC
+wait 2200
+expect take_frames 32000
+expect mix_fx_bypass 0
+tap FX
+tap FX
+turn K1 6
+tap FX
+turn K1 4
+tap HOME
+tap EDIT
+turn PRESET 1
+tap REC
+wait 2200
+expect take_frames 32000
+turn PRESET 1
+tap EDIT
+turn K4 1
+expect monitor 1
+tap EDIT
+tap EDIT
+expect edit_page 2
+press OCT-
+tap PLAY
+release OCT-
+wait 500
+expect active_voices 3
+expect plate_active 1
+expect stretch_underruns 0
+shot stretch-three-tracks.png
+wav stretch-three-tracks.wav
+wait 8000
+wavstop
+expect active_voices 3
+expect ap_playing 1
+expect stretch_underruns 0
+expect stretch_frames >62000
+tap FX
+tap FX
+tap FX
+expect fx_page 2
+turn K2 -6
+turn K3 5
+spin K4 -20
+wait 1000
+expect plate_active 1
+expect plate_pre_samples 73
+expect active_voices 3
+expect ap_playing 1
+expect stretch_underruns 0
+shot plate-radio.png
+turn K2 6
+turn K3 -5
+spin K4 20
+tap EDIT
+expect edit_page 2
+wait 57000
+expect stretch_frames 0
+expect stretch_underruns 0
+expect active_voices 0
+press OCT-
+tap PLAY
+release OCT-
+expect active_voices 3
+tap PLAY
+expect active_voices 0
+# Stretch inherits the three repeating transports and the clip fade.
+spin K1 -2
+tap EDIT
+spin K3 1
+press OCT-
+spin K3 5
+release OCT-
+expect loop_mode 1
+tap EDIT
+tap EDIT
+tap PLAY
+wait 1000
+expect stretch_source >1000
+expect stretch_source <2000
+wait 16000
+expect play_kind 6
+expect stretch_source <3500
+expect stretch_underruns 0
+tap PLAY
+tap EDIT
+spin K3 1
+expect loop_mode 2
+tap EDIT
+tap EDIT
+tap PLAY
+wait 1000
+expect stretch_source >14000
+wait 1000
+expect stretch_source <14000
+wait 15000
+expect play_kind 6
+expect stretch_source >12000
+expect stretch_underruns 0
+tap PLAY
+tap EDIT
+spin K3 1
+expect loop_mode 3
+tap EDIT
+tap EDIT
+tap PLAY
+wait 15000
+expect stretch_source >14250
+wait 3000
+expect play_kind 6
+expect stretch_source <14250
+wait 15000
+expect stretch_source <2000
+expect stretch_underruns 0
+tap PLAY
+expect play_kind 0
+
+# Two independent Stretch engines, a Grain loop, and live radio.
+stretch_auto_step 3
+tap PLAY
+turn PRESET 1
+tap HOME
+tap EDIT
+spin K3 1
+expect loop_mode 1
+tap EDIT
+tap EDIT
+expect edit_page 2
+spin K1 -1
+tap PLAY
+wait 600
+expect stretch_total 128000
+expect stretch_frames >2000
+expect active_voices 2
+expect stretch_hop 1024
+expect stretch_profile 2
+expect stretch_fft 1024
+expect stretch_khz 8
+stretch_auto_step 6
+turn PRESET 1
+tap HOME
+tap EDIT
+spin K3 1
+expect loop_mode 1
+tap EDIT
+expect edit_page 1
+tap PLAY
+tap HOME
+tap SEL
+wait 6500
+expect ap_playing 1
+expect monitor 1
+expect active_voices 3
+tap EDIT
+turn PRESET 1
+expect play_kind 6
+expect stretch_frames >50000
+expect stretch_underruns 0
+expect stretch_hop 1920
+expect stretch_profile 3
+expect stretch_fft 512
+turn PRESET 1
+expect play_kind 6
+expect stretch_frames >50000
+expect stretch_underruns 0
+turn PRESET 1
+tap FX
+tap PLAY
+expect active_voices 2
+stretch_auto_step 3
+turn PRESET -1
+wait 900
+expect stretch_hop 1024
+expect stretch_profile 2
+expect stretch_fft 1024
+expect stretch_underruns 0
+
+# Three Stretch tracks share the FFT workspace and keep separate playheads.
+stretch_auto_step 6
+turn PRESET 1
+tap HOME
+tap EDIT
+tap EDIT
+expect edit_page 2
+spin K1 -1
+tap PLAY
+wait 6000
+expect ap_playing 1
+expect ap_refills 0
+expect monitor 1
+expect active_voices 3
+expect play_kind 6
+expect stretch_frames >40000
+expect stretch_profile 3
+expect stretch_fft 512
+expect stretch_underruns 0
+turn PRESET 1
+expect play_kind 6
+expect stretch_frames >40000
+expect stretch_profile 3
+expect stretch_underruns 0
+turn PRESET 1
+expect play_kind 6
+expect stretch_frames >40000
+expect stretch_profile 3
+expect stretch_underruns 0
+tap PLAY
+expect active_voices 2
+turn PRESET 1
+wait 900
+expect stretch_profile 2
+expect stretch_underruns 0
+
+# Compare both full-rate FFT paths while the three loops and radio run.
+expect stretch_draw 1
+expect stretch_lead 1
+turn PRESET -1
+tap PLAY
+wait 800
+expect active_voices 3
+expect stretch_fft 512
+turn K2 1
+wait 1500
+expect stretch_quality 1
+expect stretch_fft 1024
+expect stretch_underruns 0
+expect stretch_probe_blocks >0
+expect stretch_probe_lead >0
+expect stretch_probe_late 0
+shot stretch-8k-ram.png
+stretch_usb_lead 0
+expect stretch_lead 0
+wait 500
+expect stretch_underruns 0
+stretch_usb_lead 1
+expect stretch_lead 1
+stretch_usb_draw 0
+expect stretch_draw 0
+wait 900
+expect active_voices 3
+stretch_usb_draw 1
+expect stretch_draw 1
+stretch_usb_mode 2
+expect stretch_probe_blocks 0
+wait 1500
+expect stretch_quality 2
+expect stretch_fft 1024
+expect stretch_underruns 0
+stretch_usb_mode 4
+wait 1800
+expect active_voices 3
+expect stretch_quality 4
+expect stretch_khz 16
+expect stretch_hop 768
+expect stretch_underruns 0
+turn PRESET 1
+expect stretch_khz 16
+turn PRESET 1
+expect stretch_khz 16
+turn PRESET 1
+stretch_usb_mode 5
+wait 1800
+expect active_voices 3
+expect stretch_quality 5
+expect stretch_khz 16
+expect stretch_hop 896
+expect stretch_underruns 0
+# Each queued rate switch preserves the running loops. Inject a drop on
+# the selected lane and verify the order depends only on slot priority.
+stretch_usb_mode 0
+wait 1500
+expect stretch_khz 16
+expect stretch_frames >40000
+expect stretch_auto_step 0
+stretch_auto_step 1
+wait 700
+expect stretch_auto_step 1
+expect stretch_frames >40000
+stretch_auto_step 0
+wait 700
+stretch_auto_step 127
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 1
+expect stretch_auto_down 1
+expect stretch_auto_rates 161608
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 2
+expect stretch_auto_down 2
+expect stretch_auto_rates 160808
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 3
+expect stretch_auto_down 3
+expect stretch_auto_rates 80808
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 4
+expect stretch_auto_down 4
+expect stretch_auto_rates 80804
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 5
+expect stretch_auto_down 5
+expect stretch_auto_rates 80404
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 6
+expect stretch_auto_down 6
+expect stretch_auto_rates 40404
+expect stretch_frames >40000
+expect stretch_khz 4
+wait 11000
+stretch_auto_low_once
+expect stretch_auto_step 6
+wait 1500
+expect stretch_auto_step 5
+expect stretch_auto_up 1
+stretch_auto_step 3
+stretch_auto_step 127
+wait 12500
+expect stretch_auto_step 2
+expect stretch_auto_up 2
+wait 3000
+stretch_auto_drop
+wait 13000
+expect stretch_auto_step 3
+expect stretch_auto_down 7
+expect stretch_auto_up 2
+expect stretch_auto_limit 3
+expect stretch_auto_retry 0
+# Retry the failed promotion with the same tracks still active.
+wait 18000
+expect stretch_auto_step 2
+expect stretch_auto_up 3
+stretch_auto_drop
+wait 600
+expect stretch_auto_step 3
+expect stretch_auto_down 8
+expect stretch_auto_retry 1
+wait 30000
+expect stretch_auto_step 3
+expect stretch_auto_up 3
+wait 31000
+expect stretch_auto_step 2
+expect stretch_auto_up 4
+wait 6500
+expect stretch_auto_limit 0
+expect stretch_auto_retry 0
+stretch_auto_step 6
+wait 700
+
+expect stretch_quality 0
+expect stretch_fft 512
+expect stretch_khz 4
+expect stretch_hop 1920
+expect active_voices 3
+expect ap_playing 1
+expect monitor 1
+tap PLAY
+turn PRESET 1
+tap PLAY
+turn PRESET 1
+stretch_auto_step 0
+wait 1000
+expect active_voices 1
+expect play_kind 6
+expect stretch_khz 16
+expect stretch_underruns 0
+
+# Compare the same two loops and the same radio across the two rates.
+turn PRESET 1
+tap PLAY
+wait 1600
+expect active_voices 2
+stretch_usb_mode 1
+wait 1600
+expect stretch_khz 8
+wav stretch-pair-8k.wav
+wait 5000
+wavstop
+stretch_usb_mode 3
+wait 1600
+expect stretch_khz 16
+expect stretch_hop 768
+expect stretch_underruns 0
+turn PRESET -1
+expect stretch_khz 16
+expect stretch_hop 768
+expect stretch_underruns 0
+wav stretch-pair-16k.wav
+wait 5000
+wavstop
+turn PRESET -1
+tap PLAY
+wait 1600
+expect active_voices 3
+expect stretch_khz 4
+tap PLAY
+wait 1600
+expect active_voices 2
+turn PRESET 1
+expect stretch_khz 16
+expect stretch_underruns 0
+stretch_usb_mode 1
+wait 1600
+expect stretch_khz 8
+expect stretch_underruns 0
+
+# A short drop or burst after real HOME SEL gets a quick retry. An isolated
+# drop outside that window still follows the normal AUTO delay.
+stretch_usb_mode 0
+stretch_auto_step 1
+wait 1000
+stretch_auto_step 127
+tap HOME
+expect stretch_auto_step 1
+tap SEL
+expect stretch_tune_state 1
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 2
+expect stretch_tune_state 3
+wait 2100
+expect stretch_auto_step 1
+expect stretch_tune_state 0
+expect active_voices 2
+
+stretch_auto_step 0
+stretch_auto_step 127
+tap SEL
+wait 1950
+expect stretch_tune_state 0
+stretch_auto_drop
+wait 2650
+expect stretch_auto_step >0
+
+stretch_auto_step 1
+wait 700
+stretch_auto_step 127
+tap SEL
+expect stretch_auto_step 1
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 2
+expect stretch_tune_state 3
+stretch_auto_drop
+wait 550
+expect stretch_auto_step 3
+expect stretch_tune_state 3
+wait 4700
+expect stretch_auto_step 1
+expect stretch_tune_state 0
+expect active_voices 2

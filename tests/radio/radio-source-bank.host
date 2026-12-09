@@ -1,0 +1,19 @@
+wait 200
+turn ALGO -1
+press OCT-
+tap SAVE
+release OCT-
+turn ALGO -1
+expect radio_source 3
+expect favorites 1
+tap SEL
+expect live_station 1
+press OCT-
+tap SAVE
+release OCT-
+expect favorites 0
+turn ALGO 2
+expect radio_source 1
+tap SEL
+wait 600
+expect live_station 0

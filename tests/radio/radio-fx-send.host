@@ -1,0 +1,81 @@
+# The track's reverb controls stay set while FX SEND closes its bus input.
+wait 200
+tap SEQ
+tap SEL
+tap FX
+tap FX
+tap FX
+spin K1 100
+expect plate_send 100
+tap GLO
+tap GLO
+tap GLO
+spin K1 -100
+expect mix_page 2
+expect track_fx_send 0
+tap FX
+tap PLAY
+wait 250
+expect play_kind 1
+expect track_fx_live 0
+expect plate_active 0
+tap GLO
+tap GLO
+tap GLO
+spin K1 100
+wait 300
+expect track_fx_live 100
+expect plate_active 1
+expect plate_send 100
+expect active_voices 1
+
+# Bypass keeps the saved amount and stops the input to the bus.
+tap SEL
+wait 250
+expect mix_fx_bypass 1
+expect track_fx_send 100
+expect track_fx_live 0
+expect play_kind 1
+
+# In CLIP, SEL restores the same mixer channel's FX.
+tap EDIT
+expect edit_page 0
+expect mix_fx_bypass 1
+tap SEL
+wait 250
+expect mix_fx_bypass 0
+expect track_fx_live 100
+tap SEL
+wait 250
+expect track_fx_live 0
+tap GLO
+tap GLO
+tap GLO
+expect mix_page 2
+expect mix_fx_bypass 1
+tap SEL
+wait 250
+expect mix_fx_bypass 0
+turn K1 -1
+expect track_fx_send 99
+
+# The bypass follows the mixer channel when its engine is Stretch.
+tap FX
+tap PLAY
+tap EDIT
+tap EDIT
+tap EDIT
+tap PLAY
+wait 850
+expect play_kind 6
+tap GLO
+tap GLO
+tap GLO
+tap SEL
+wait 250
+expect play_kind 6
+expect track_fx_send 99
+expect track_fx_live 0
+tap SEL
+wait 250
+expect track_fx_live 99

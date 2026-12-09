@@ -1,0 +1,59 @@
+wait 500
+turn ALGO -1
+tap SEL
+wait 6000
+expect ap_playing 1
+wav native-live-input.wav
+tap REC
+expect capture 1
+wait 2200
+expect capture 0
+expect take_frames 32000
+expect monitor 0
+expect play_kind 1
+wait 1200
+wavstop
+tap HOME
+tap PLAY
+expect monitor 1
+turn ALGO 1
+tap SEL
+expect live_station 0
+wait 6000
+expect ap_playing 1
+tap REC
+wait 1800
+tap REC
+expect take_frames >8192
+
+# Resample an active track to an empty slot, with the live monitor left on.
+expect play_kind 1
+tap HOME
+tap PLAY
+expect monitor 1
+expect slot 0
+tap GLO
+tap REC
+expect slot 1
+expect resample 1
+wait 600
+tap REC
+expect resample 0
+expect capture 0
+expect take_frames >4096
+expect resample_take 1
+expect take_has_signal 1
+expect play_kind 0
+expect monitor 1
+turn PRESET -1
+expect play_kind 1
+tap GLO
+tap REC
+expect slot 2
+expect resample 1
+wait 2150
+expect capture 0
+expect resample 0
+expect take_frames 32000
+expect resample_take 1
+expect monitor 1

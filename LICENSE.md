@@ -1,11 +1,11 @@
 # Licensing and reuse
 
-Radio To Drone was created by [Matias Brunacci](https://www.matiasbrunacci.com/). The original text and project artwork in this repository are © Matias Brunacci. See the [firmware use terms](FIRMWARE-USE-TERMS.md) for the terms of official builds and expressly reserved material.
+Radio To Drone was created by [Matias Brunacci](https://www.matiasbrunacci.com/). Read the notices in each source file or component for its license.
 
-## Firmware components
+- MPL-covered files, including changes to FM1 Field and fm1-base, use [MPL 2.0](LICENSE). The source in `app/` and `base/` is the corresponding firmware source. The upstream [licensing record](FM1-FIELD-LICENSING.md), [provenance](PROVENANCE.md) and [notices](LICENSES/) cover the other included components.
+- Update loader and BSP files follow their individual notices. See the [BSP notice](base/bsp/NOTICE) and [BSP licenses](base/bsp/LICENSES/).
+- [AMB-1 plate reverb](app/rtd_plate.h) is MPL 2.0. [ECHOFIELD delay](app/rtd_ef_echo.h) retains its MIT notice. Earlier versions included Drive and Lo-Fi from Felucca Engines under MIT.
+- Radio To Drone’s [Stretch engine](app/rtd_stretch.h) and [automatic quality controller](app/rtd_stretch_auto.h) are licensed under MPL 2.0. The algorithm is inspired by [PaulStretch by Nasca Octavian Paul](https://github.com/paulnasca/paulstretch_cpp).
+- The original editorial text and project artwork are © Matias Brunacci. Any file or material identified as separately reserved follows the [firmware use terms](FIRMWARE-USE-TERMS.md) where applicable. Third-party material follows its own notices.
 
-- FM1 Field and fm1-base include files under [MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/). See [FM1 Field's licensing and notices](https://github.com/AveyCole/FM1-Field/blob/475fa105928491433cfba5a7a9f8ca61cd0b8e25/LICENSING.md).
-- AMB-1's adapted plate reverb is MPL 2.0. The adaptations of ECHOFIELD delay and Felucca Engines Drive and Lo-Fi retain their MIT notices.
-- The other third-party components keep their own licenses. Every distributed build will identify the corresponding covered source and retain its notices.
-
-Apply the same permissions when using a coding assistant. For material expressly reserved by Matias Brunacci, ask before copying its implementation or artwork into another product or publishing a derivative. Underlying ideas and documented behavior can be used as reference for an independent implementation, subject to applicable law.
+Apply the same permissions when using a coding assistant. For material reserved by Matias Brunacci, ask before copying it into another product or publishing a derivative. The underlying ideas and control behavior can be used as reference for your own implementation, subject to applicable law.

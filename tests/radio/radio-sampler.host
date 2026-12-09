@@ -1,0 +1,97 @@
+# The same clip and transport survive mode changes and cropped loop boundaries.
+wait 200
+demo_source
+tap SEL
+tap REC
+wait 2300
+expect take_frames 32000
+expect edit_page 0
+tap PLAY
+spin K3 1
+expect loop_mode 1
+tap PLAY
+wait 300
+expect play_kind 1
+expect play_head >4000
+shot sampler-clip.png
+spin K2 -10
+expect play_last <25000
+expect play_head >4000
+expect play_head <10000
+spin K1 17
+expect play_first >12500
+expect play_head >12500
+expect play_head <16000
+tap EDIT
+expect edit_page 1
+expect play_kind 1
+tap HOME
+tap EDIT
+expect edit_page 0
+expect play_kind 1
+tap FX
+tap EDIT
+expect edit_page 0
+expect play_kind 1
+tap EDIT
+expect edit_page 1
+tap PLAY
+wait 100
+expect play_kind 2
+shot sampler-grain.png
+tap EDIT
+expect edit_page 2
+expect play_kind 2
+tap EDIT
+expect edit_page 0
+expect play_kind 2
+spin K1 4
+expect play_kind 2
+expect play_first >15500
+expect play_head >15500
+tap PLAY
+tap PLAY
+spin K1 -99
+spin K2 99
+tap EDIT
+tap EDIT
+expect edit_page 2
+tap PLAY
+wait 1100
+expect play_kind 6
+expect play_first 0
+expect stretch_underruns 0
+shot sampler-stretch.png
+tap HOME
+tap EDIT
+expect edit_page 2
+expect play_kind 6
+tap EDIT
+expect edit_page 0
+spin K1 20
+spin K2 -10
+wait 1500
+expect play_kind 6
+expect play_first >14900
+expect play_last <25000
+expect play_head >14900
+expect play_head <25000
+expect stretch_frames >16000
+expect stretch_underruns 0
+
+# Cropping a reverse loop around an excluded head enters at OUT.
+tap PLAY
+tap PLAY
+spin K1 -99
+spin K2 99
+spin K3 1
+expect loop_mode 2
+tap PLAY
+wait 260
+expect play_head >25000
+spin K2 -20
+expect play_kind 1
+expect preview_reverse 1
+expect play_last <17400
+expect play_head >16000
+expect play_head <17400
