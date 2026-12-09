@@ -1,0 +1,56 @@
+wait 300
+tap SEQ
+tap SEL
+tap EDIT
+tap EDIT
+tap EDIT
+expect edit_page 2
+spin K3 2
+spin K4 17
+tap LFO
+turn SELECT -1
+expect morph_destination 9
+tap SEL
+expect morph_fine_a 17
+spin K1 -117
+spin K4 100
+expect morph_fine_a -100
+expect morph_fine_b 100
+spin K3 -120
+press OCT-
+turn K2 -1
+turn K3 1
+turn K4 1
+release OCT-
+expect morph_mask 543
+turn PRESET 1
+turn SELECT -1
+expect morph_destination 8
+turn PRESET -1
+expect morph_destination 9
+tap EDIT
+tap PLAY
+wait 1000
+expect play_kind 6
+expect stretch_pitch_live 300
+expect stretch_frames >5000
+tap LFO
+press OCT-
+turn K2 1
+release OCT-
+wait 550
+expect play_kind 6
+expect stretch_pitch_live <285
+expect stretch_frames >10000
+wait 1100
+expect stretch_underruns 0
+expect stretch_frames >19000
+tap SAVE
+tap SEL
+reboot
+wait 300
+tap LFO
+expect morph_destination 9
+expect morph_fine_a -100
+expect morph_fine_b 100
+expect morph_seconds 2

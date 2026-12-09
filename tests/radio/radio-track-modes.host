@@ -1,0 +1,115 @@
+wait 200
+tap SEQ
+tap SEL
+tap EDIT
+expect slot 0
+expect edit_page 0
+spin K3 1
+tap PLAY
+expect play_kind 1
+turn PRESET 1
+expect slot 1
+expect edit_page 0
+spin K3 1
+tap EDIT
+expect edit_page 1
+tap PLAY
+expect play_kind 2
+turn PRESET 1
+expect slot 2
+expect edit_page 0
+tap EDIT
+tap EDIT
+expect edit_page 2
+tap PLAY
+wait 400
+expect play_kind 6
+expect active_voices 3
+expect stretch_frames >500
+
+turn PRESET -1
+expect edit_page 1
+expect play_kind 2
+turn PRESET -1
+expect edit_page 0
+expect play_kind 1
+turn PRESET 2
+expect edit_page 2
+expect play_kind 6
+expect stretch_frames >2000
+expect active_voices 3
+expect stretch_underruns 0
+
+# Browsing another view cannot change what the track is assigned to.
+tap EDIT
+expect edit_page 0
+expect play_kind 6
+turn PRESET -1
+expect edit_page 1
+turn PRESET 1
+expect edit_page 2
+tap PLAY
+expect play_kind 0
+tap HOME
+tap EDIT
+turn PRESET -1
+expect edit_page 1
+tap PLAY
+expect play_kind 0
+turn PRESET 1
+expect edit_page 2
+
+# The assignment is part of the scene, including slots currently stopped.
+tap SAVE
+tap SEL
+reboot
+wait 200
+tap EDIT
+expect slot 2
+expect edit_page 2
+turn PRESET -1
+expect slot 1
+expect edit_page 1
+turn PRESET -1
+expect slot 0
+expect edit_page 0
+expect active_voices 0
+
+# FX transport and notes respect the stored engine, including a stopped Stretch.
+turn PRESET 2
+expect slot 2
+tap FX
+expect assigned_engine 2
+tap PLAY
+wait 350
+expect play_kind 6
+tapkey w0
+expect play_kind 6
+tap PLAY
+expect play_kind 0
+expect assigned_engine 2
+tap PLAY
+wait 250
+expect play_kind 6
+tap EDIT
+expect edit_page 2
+tap EDIT
+expect edit_page 0
+expect assigned_engine 2
+tap FX
+tap EDIT
+expect edit_page 2
+expect play_kind 6
+tap FX
+turn PRESET -1
+tap PLAY
+expect play_kind 2
+tap PLAY
+expect play_kind 0
+expect assigned_engine 1
+turn PRESET -1
+tap PLAY
+expect play_kind 1
+tap PLAY
+expect play_kind 0
+expect assigned_engine 0

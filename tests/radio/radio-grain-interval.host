@@ -1,0 +1,94 @@
+wait 200
+tap SEQ
+tap SEL
+tap LFO
+press OCT-
+spin K2 -99
+release OCT-
+tap EDIT
+tap EDIT
+expect edit_page 1
+expect grain_interval 0
+spin K3 -99
+press OCT-
+spin K1 -99
+spin K3 3
+expect grain_scan 1
+expect grain_interval 3
+release OCT-
+tap PLAY
+expect play_kind 2
+expect grain_starts 1
+wait 1600
+expect grain_starts 1
+wait 450
+expect grain_starts 2
+tap SEL
+expect grain_hold 1
+press OCT-
+spin K1 1
+spin K3 3
+expect grain_scan 2
+expect grain_interval 6
+expect grain_hold 1
+wait 200
+shot grain-interval-options.png
+release OCT-
+wait 4100
+expect grain_starts 2
+press OCT-
+spin K3 -99
+release OCT-
+wait 700
+expect grain_interval 0
+expect grain_starts >3
+expect play_kind 2
+tap PLAY
+press OCT-
+spin K3 5
+release OCT-
+tap SAVE
+tap SEL
+reboot
+wait 200
+tap EDIT
+expect edit_page 1
+expect grain_interval 5
+expect grain_scan 2
+expect grain_hold 1
+
+# The main density stays put when the shift changes the interval multiplier.
+wait 150
+shot grain-density-before.png
+press OCT-
+spin K3 -2
+expect grain_interval 3
+wait 150
+shot grain-interval-before.png
+release OCT-
+wait 150
+shot grain-density-after-interval.png
+spin K3 5
+expect grain_interval 3
+press OCT-
+wait 150
+shot grain-interval-after-density.png
+release OCT-
+
+# Quality changes during playback keep the same Grain transport.
+tap PLAY
+expect play_kind 2
+press OCT-
+turn K4 -2
+expect grain_quality 2
+expect grain_eco 1
+wait 400
+expect play_kind 2
+turn K4 1
+expect grain_quality 0
+expect grain_eco 0
+wait 400
+expect play_kind 2
+turn K4 1
+expect grain_quality 1
+release OCT-

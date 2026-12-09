@@ -1,0 +1,103 @@
+wait 200
+demo_source
+tap SEL
+tap REC
+wait 2300
+expect take_frames 32000
+expect play_kind 1
+tap PLAY
+spin K3 1
+press OCT-
+spin K3 5
+release OCT-
+tap PLAY
+wait 480
+expect play_head >8800
+expect play_head <9200
+tap EDIT
+expect play_kind 1
+tap PLAY
+expect play_kind 2
+expect play_head >11000
+expect play_head <11900
+tap EDIT
+tap PLAY
+expect play_kind 6
+expect play_head >12300
+expect play_head <13400
+wait 600
+expect play_head >13300
+expect stretch_underruns 0
+tap EDIT
+tap PLAY
+expect play_kind 1
+expect play_head >14400
+expect play_head <15400
+tap PLAY
+expect play_kind 0
+
+# Enter Stretch directly while the forward head is in the loop fade's lead-in.
+press PLAY
+wait 20
+release PLAY
+press EDIT
+wait 20
+release EDIT
+press EDIT
+wait 20
+release EDIT
+expect play_head <1280
+press PLAY
+wait 20
+release PLAY
+expect play_kind 6
+expect play_head <1280
+tap EDIT
+tap EDIT
+tap PLAY
+expect play_kind 2
+expect play_head <2700
+wait 460
+tap EDIT
+tap EDIT
+tap PLAY
+expect play_kind 1
+expect play_head >11200
+expect play_head <14100
+tap PLAY
+expect play_kind 0
+
+# Every mode toggles its own voice off. A reversing Ping-Pong handoff
+# keeps travelling in the same direction through Grain and Stretch.
+tap EDIT
+tap PLAY
+expect play_kind 2
+tap PLAY
+expect play_kind 0
+tap EDIT
+tap PLAY
+expect play_kind 6
+tap PLAY
+expect play_kind 0
+tap EDIT
+spin K3 2
+tap PLAY
+wait 2230
+expect preview_reverse 1
+expect play_head >26000
+tap EDIT
+tap PLAY
+expect play_kind 2
+expect preview_reverse 1
+tap EDIT
+tap PLAY
+expect play_kind 6
+expect play_head >22700
+expect play_head <23700
+wait 420
+tap EDIT
+tap PLAY
+expect play_kind 1
+expect preview_reverse 1
+expect play_head >20800
+expect play_head <22000

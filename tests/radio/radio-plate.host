@@ -1,0 +1,129 @@
+wait 450
+expect plate_available 1
+expect plate_active 0
+wav plate-impulse.wav
+plate_impulse
+wait 100
+expect plate_active 1
+wait 10000
+wavstop
+expect plate_active 0
+
+tap SEQ
+tap SEL
+tap EDIT
+expect mix_fx_bypass 0
+tap FX
+tap FX
+tap FX
+expect fx_page 2
+expect plate_send 0
+expect plate_decay 24
+expect plate_damp 15
+expect plate_pre 30
+spin K1 75
+expect plate_send 75
+shot plate.png
+wav plate-play.wav
+tap PLAY
+wait 400
+expect plate_active 1
+expect plate_return >0
+expect plate_pre_samples 220
+spin K2 -6
+turn K3 5
+spin K4 -20
+expect plate_decay 18
+expect plate_damp 20
+expect plate_pre 10
+wait 100
+expect plate_pre_samples 73
+expect plate_active 1
+expect plate_return >0
+shot plate-live.png
+wait 11200
+wavstop
+expect play_kind 0
+expect plate_active 0
+
+turn PRESET 1
+expect plate_send 0
+expect plate_decay 18
+expect plate_damp 20
+expect plate_pre 10
+turn PRESET -1
+expect plate_send 75
+tap SAVE
+tap SEL
+reboot
+wait 250
+expect plate_decay 18
+expect plate_damp 20
+expect plate_pre 10
+expect plate_send 75
+
+# OCT- edits the shared return, input filter, modulation and delay feed.
+tap FX
+tap FX
+tap FX
+expect plate_level 100
+expect plate_tone 100
+expect plate_mod 100
+expect plate_delay_send 0
+tap PLAY
+wait 400
+press OCT-
+expect plate_shift 1
+spin K1 -100
+spin K2 -50
+spin K3 -75
+spin K4 60
+wait 800
+expect plate_level 0
+expect plate_tone 50
+expect plate_mod 25
+expect plate_delay_send 60
+expect plate_live_level 0
+expect plate_live_tone 33
+expect plate_live_mod 25
+shot reverb-shift.png
+release OCT-
+expect plate_shift 0
+expect plate_send 75
+expect plate_decay 18
+expect plate_damp 20
+expect plate_pre 10
+tap PLAY
+turn PRESET 1
+expect plate_send 0
+expect plate_delay_send 60
+tap SAVE
+tap SEL
+reboot
+wait 250
+expect plate_level 0
+expect plate_tone 50
+expect plate_mod 25
+expect plate_delay_send 60
+
+# Feed the plate exclusively from Delay on a track with REVERB SEND at zero.
+tap FX
+tap FX
+spin K1 75
+tap FX
+expect plate_send 0
+press OCT-
+spin K4 -100
+spin K1 100
+release OCT-
+expect plate_delay_send 0
+tap PLAY
+wait 600
+expect echo_return >0
+expect plate_active 0
+press OCT-
+spin K4 60
+release OCT-
+wait 500
+expect plate_active 1
+expect plate_return >0

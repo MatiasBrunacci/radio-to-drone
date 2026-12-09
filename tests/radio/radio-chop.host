@@ -1,0 +1,13 @@
+# Home keys leave the radio and its clean capture unchanged.
+wait 200
+demo_source
+tap SEL
+wait 250
+key w0 down
+key w1 down
+wait 250
+expect chop_held 0
+expect chop_gain 100
+expect radio_audible 1
+key w0 up
+key w1 up

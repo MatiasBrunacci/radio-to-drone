@@ -1,0 +1,47 @@
+# The public source picker enforces the fixed ceiling and exposes both WFMU streams.
+wait 300
+turn ALGO -1
+expect radio_auto 0
+expect radio_auto_cap 192
+tap OCT+
+expect radio_auto 0
+expect radio_auto_cap 192
+turn SELECT -2
+tap SEL
+expect live_station 4
+wait 6000
+expect ap_playing 1
+expect radio_auto_observed >0
+turn SELECT 2
+tap SEL
+expect live_station 1
+wait 6000
+expect ap_playing 1
+expect radio_auto_cap 192
+shot home-radio-192.png
+turn SELECT -1
+tap SEL
+expect live_station 5
+turn SELECT 1
+tap SEL
+expect live_station 1
+# SELECT enters the ready catalogue directly and stays in SOUNDSCAPES.
+turn ALGO 1
+press OCT-
+tap SEL
+release OCT-
+expect radio_catalog_item 0
+expect radio_catalog_lookup 0
+tap SEL
+expect radio_source 1
+expect radio_catalog_item >0
+expect radio_catalog_seen 1
+expect radio_catalog_lookup 0
+wait 6000
+expect ap_playing 1
+tap SEL
+expect radio_source 1
+expect radio_catalog_seen 2
+expect radio_catalog_lookup 0
+wait 6000
+expect ap_playing 1

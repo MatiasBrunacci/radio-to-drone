@@ -1,0 +1,36 @@
+# The three performance key effects are disabled on Home.
+wait 200
+demo_source
+tap SEL
+wait 600
+key w2 down
+key w3 down
+key w4 down
+wait 250
+expect punch_source 0
+expect punch_mix 0
+expect radio_audible 1
+key w2 up
+key w3 up
+key w4 up
+
+tap HOME
+tap FX
+tap FX
+tap FX
+expect fx_page 2
+plate_impulse
+wait 100
+expect plate_active 1
+tap SEL
+expect plate_freeze 1
+wait 300
+expect plate_input_gain 0
+wait 9000
+expect plate_active 1
+expect plate_return >0
+shot reverb-freeze.png
+tap SEL
+expect plate_freeze 0
+wait 9500
+expect plate_active 0

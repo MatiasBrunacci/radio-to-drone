@@ -1,0 +1,43 @@
+wait 200
+tap SEQ
+tap SEL
+expect pattern_page 1
+turn K2 1
+turn PRESET 1
+turn K2 1
+turn PRESET 1
+turn K2 1
+turn K3 -2
+tap PLAY
+wait 120
+expect active_voices 3
+expect play_kind 5
+shot euclid-concentric.png
+tap GLO
+tap PLAY
+expect play_kind 0
+expect pattern 1
+wait 1100
+expect play_kind 0
+turn PRESET -1
+expect slot 1
+tap PLAY
+expect play_kind 0
+expect pattern 1
+turn PRESET 2
+expect seq_channel 3
+turn PRESET 1
+expect slot 0
+tap FX
+turn SELECT 1
+expect fx_channel 0
+turn PRESET 1
+expect fx_channel 1
+tap ENV
+turn SELECT 1
+expect slot 1
+turn PRESET 1
+expect slot 2
+tap LFO
+turn PRESET 1
+expect fx_channel 3

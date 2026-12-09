@@ -1,0 +1,94 @@
+# The fourth layer gates playback while the same radio feed remains available.
+wait 200
+demo_source
+tap SEL
+wait 450
+expect radio_audible 1
+tap SEQ
+turn SELECT 1
+expect pattern_page 0
+expect seq_channel 0
+turn PRESET -1
+expect seq_channel 3
+tapkey w0
+expect seq_radio_hits 1
+wait 110
+shot sequence-radio-steps.png
+tap PLAY
+wait 500
+expect seq_gate_gain 0
+expect monitor 1
+tap PLAY
+wait 250
+expect radio_audible 1
+
+tap SEQ
+expect pattern_page 1
+turn SELECT 1
+expect pattern_page 1
+expect seq_channel 3
+tap SEL
+expect seq_radio_mode 2
+spin K2 -3
+wait 110
+shot sequence-radio-euclid.png
+tap PLAY
+wait 1300
+expect seq_gate_gain 0
+expect radio_audible 0
+tap PLAY
+wait 250
+expect radio_audible 1
+turn PRESET 1
+expect seq_channel 0
+tap SEQ
+expect pattern_page 5
+tap PLAY
+wait 250
+expect radio_audible 1
+tap PLAY
+
+tap ENV
+wait 110
+shot sequence-envelope.png
+tap LFO
+expect morph_destination 0
+tap LFO
+expect morph_destination 5
+turn ALGO -1
+expect morph_destination 5
+turn SELECT -1
+expect morph_destination 4
+expect slot 0
+wait 110
+shot sequence-lfo.png
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect seq_radio_hits 1
+expect seq_radio_mode 2
+
+# Match the same clean input with the Euclidean gate closed and open.
+demo_source
+tap SEL
+tap SEQ
+tap SEQ
+tap PLAY
+wait 250
+expect seq_gate_gain 0
+tap HOME
+restart_demo_at_capture
+tap REC
+wait 2200
+expect take_frames 32000
+tap SEQ
+tap PLAY
+tap HOME
+turn PRESET 1
+tap SEL
+restart_demo_at_capture
+tap REC
+wait 2200
+expect take_frames 32000
+expect chop_same_take 1

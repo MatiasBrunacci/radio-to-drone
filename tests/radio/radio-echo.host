@@ -1,0 +1,67 @@
+wait 450
+tap SEQ
+tap SEL
+tap EDIT
+expect mix_fx_bypass 0
+tap FX
+tap FX
+expect fx_page 1
+expect echo_tone 0
+expect echo_time 320
+expect echo_ping 1
+expect echo_sync 0
+spin K1 75
+spin K3 24
+turn K4 -3
+expect echo_tone -3
+wav echo-live.wav
+tap PLAY
+wait 520
+expect echo_return >0
+expect echo_right 0
+expect echo_tap 1008
+wait 400
+expect echo_right >0
+shot echo-ping.png
+spin K2 30
+expect echo_time 572
+wait 470
+expect echo_tap >1795
+expect echo_tap <1802
+turn K4 6
+expect echo_tone 3
+press OCT-
+turn K1 -1
+turn K2 1
+spin K3 -20
+spin K4 -15
+expect echo_ping 0
+expect echo_sync 1
+expect echo_width 80
+expect echo_level 85
+expect echo_send 75
+expect echo_time 600
+shot echo-shift.png
+release OCT-
+expect echo_send 75
+wait 1400
+wavstop
+wait 17000
+expect echo_return 0
+
+turn PRESET 1
+expect echo_send 0
+expect echo_tone 3
+expect echo_time 600
+turn PRESET -1
+expect echo_send 75
+tap SAVE
+tap SEL
+reboot
+wait 250
+expect echo_tone 3
+expect echo_time 600
+expect echo_ping 0
+expect echo_sync 1
+expect echo_width 80
+expect echo_level 85

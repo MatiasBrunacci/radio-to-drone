@@ -1,0 +1,6 @@
+/app/build/
+/app/web/words/
+/build/
+__pycache__/
+*.pyc
+/app/radio_build_version.h

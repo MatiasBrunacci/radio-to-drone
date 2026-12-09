@@ -1,0 +1,95 @@
+# The fourth knob edits the live source. Muting the monitor does not mute capture.
+wait 200
+demo_source
+tap SEL
+tap GLO
+expect radio_level 100
+expect radio_pan 0
+expect radio_mute 0
+spin K4 -50
+wait 250
+expect radio_level 50
+expect radio_gain 250
+expect radio_audible 1
+tap GLO
+spin K4 100
+wait 250
+expect radio_pan 100
+expect radio_balance 100
+press OCT-
+turn K4 -1
+turn K1 -1
+release OCT-
+wait 500
+expect radio_mute 1
+expect clip_mute 1
+expect radio_gain 0
+expect radio_audible 0
+shot radio-mix-muted.png
+tap HOME
+tap REC
+expect capture 1
+wait 800
+tap REC
+expect take_frames >4096
+expect radio_mute 1
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect radio_level 50
+expect radio_pan 100
+expect radio_mute 1
+expect clip_mute 1
+demo_source
+tap SEL
+tap GLO
+press OCT-
+turn K1 1
+expect clip_mute 0
+turn K1 1
+expect solo_mask 1
+turn K4 1
+expect radio_mute 0
+turn K4 1
+expect solo_mask 8
+tap SEL
+expect solo_mask 0
+release OCT-
+wait 350
+expect radio_gain 250
+expect radio_audible 1
+expect radio_mute 0
+expect clip_mute 0
+shot radio-mix-open.png
+
+# Three mixer pages, independent sends and persistence across reboot.
+expect mix_page 0
+tap GLO
+expect mix_page 1
+tap GLO
+expect mix_page 2
+expect track_fx_send 100
+expect radio_fx_send 100
+spin K1 -40
+spin K4 -100
+wait 300
+expect track_fx_send 60
+expect radio_fx_send 0
+expect radio_fx_live 0
+expect radio_level 50
+expect radio_pan 100
+shot mixer-fx-send.png
+turn PRESET 1
+expect track_fx_send 100
+turn PRESET -1
+expect track_fx_send 60
+tap GLO
+expect mix_page 0
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect track_fx_send 60
+expect radio_fx_send 0
+expect radio_fx_live 0

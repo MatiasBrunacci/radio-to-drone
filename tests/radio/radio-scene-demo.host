@@ -1,0 +1,22 @@
+wait 200
+tap SEQ
+tap SEL
+expect pattern_page 1
+expect take_frames 16000
+tap PLAY
+wait 500
+expect active_voices >1
+tap GLO
+shot demo-three-tracks.png
+wait 1900
+tap SEQ
+tap PLAY
+expect pattern 0
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect take_frames 16000
+tap EDIT
+turn PRESET 2
+expect take_frames 16000

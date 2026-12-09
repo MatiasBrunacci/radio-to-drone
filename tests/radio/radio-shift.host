@@ -1,0 +1,84 @@
+wait 200
+tap SEQ
+tap SEL
+tap EDIT
+expect edit_page 0
+spin K3 -99
+press OCT+
+expect sampler_shift 0
+spin K3 1
+expect loop_mode 1
+release OCT+
+wait 150
+shot clip-main.png
+press OCT-
+expect sampler_shift 1
+wait 150
+shot clip-shift.png
+spin K1 2
+expect clip_slices 3
+spin K2 -1
+expect autoplay 0
+spin K3 -99
+spin K3 2
+expect clip_fade 2
+spin K4 3
+expect clip_gain 3
+expect loop_mode 1
+release OCT-
+expect sampler_shift 0
+expect edit_page 0
+tap PLAY
+wait 160
+expect play_head >1400
+expect play_head <2700
+spin K3 1
+expect loop_mode 2
+expect preview_reverse 1
+expect play_head >1400
+expect play_head <2700
+tap PLAY
+
+tap EDIT
+wait 150
+shot grain-main.png
+press OCT-
+expect sampler_shift 1
+wait 150
+shot grain-shift.png
+spin K1 -99
+expect grain_scan 1
+spin K2 -50
+expect grain_wet 50
+release OCT-
+expect edit_page 1
+
+tap EDIT
+expect sampler_ratio 16
+expect sampler_quality 0
+wait 150
+shot stretch-main.png
+press OCT-
+expect sampler_shift 1
+wait 150
+shot stretch-shift.png
+spin K1 1
+spin K2 1
+expect sampler_ratio 16
+expect sampler_quality 0
+release OCT-
+expect edit_page 2
+spin K1 1
+spin K2 1
+expect sampler_ratio 32
+expect sampler_quality 1
+
+press OCT-
+tap GLO
+expect wifi_page 1
+release OCT-
+tap HOME
+press OCT-
+tap REC
+expect sampler_usb 1
+release OCT-

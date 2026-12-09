@@ -1,0 +1,241 @@
+# Offline path through the native renderer and mixer.
+wait 200
+turn ALGO -1
+expect radio_source 0
+tap EDIT
+expect edit_page 0
+tap EDIT
+expect edit_page 1
+tap EDIT
+expect edit_page 2
+tap EDIT
+expect edit_page 0
+tap FX
+expect fx_page 0
+tap HOME
+shot radio-live.png
+turn ALGO 1
+expect radio_source 1
+turn ALGO 1
+expect radio_source 4
+turn ALGO 1
+expect radio_source 3
+turn ALGO 1
+expect radio_source 0
+demo_source
+expect radio_source 2
+turn SELECT 1
+wait 100
+shot radio-turn.png
+wait 800
+tap SEL
+wait 250
+shot radio-signal.png
+tap REC
+expect capture 1
+wait 700
+shot edit-recording.png
+wait 1500
+expect capture 0
+expect take_frames 32000
+expect monitor 0
+expect play_kind 1
+shot edit-autoplay.png
+tap PLAY
+expect play_kind 0
+tap PLAY
+wait 500
+expect preview_frame >7000
+tap EDIT
+expect play_kind 1
+expect preview_frame >7500
+expect preview_frame <12000
+tap EDIT
+expect edit_page 2
+tap EDIT
+expect play_kind 1
+expect preview_frame >8000
+tap EDIT
+expect play_kind 1
+wait 1800
+expect play_kind 0
+tap EDIT
+tap EDIT
+spin K3 1
+expect loop_mode 1
+tap PLAY
+wait 500
+tap EDIT
+expect play_kind 1
+expect preview_reverse 0
+expect preview_frame >7000
+wait 1700
+expect play_kind 1
+expect preview_frame <10000
+tap EDIT
+tap EDIT
+tap PLAY
+spin K3 1
+expect loop_mode 2
+tap PLAY
+wait 500
+tap EDIT
+expect play_kind 1
+expect preview_reverse 1
+expect preview_frame <26000
+tap EDIT
+tap EDIT
+expect play_kind 1
+expect preview_reverse 1
+tap PLAY
+spin K3 99
+press OCT-
+turn K3 2
+shot edit-options.png
+release OCT-
+expect loop_mode 3
+tap PLAY
+expect play_kind 1
+wait 2100
+expect preview_reverse 1
+tap EDIT
+expect edit_page 1
+expect grain_scan 16
+expect grain_wet 100
+expect play_kind 1
+expect preview_reverse 1
+tap PLAY
+expect play_kind 2
+press OCT-
+spin K1 -99
+spin K2 -100
+expect grain_scan 1
+expect grain_wet 0
+expect play_kind 2
+spin K2 50
+expect grain_wet 50
+shot grain-options.png
+release OCT-
+tap SEL
+expect grain_hold 1
+shot fx-grain.png
+tap FX
+expect fx_page 0
+expect play_kind 2
+turn K1 1
+wait 250
+shot fx-filter.png
+tap FX
+expect fx_page 1
+turn K1 4
+shot fx-echo.png
+tap FX
+expect fx_page 2
+turn K1 4
+shot fx-plate.png
+tap FX
+expect fx_page 0
+turn SELECT -1
+expect fx_page 2
+turn SELECT 1
+expect fx_page 0
+tap PLAY
+tap EDIT
+expect edit_page 1
+tap EDIT
+tap EDIT
+expect edit_page 0
+tap SEL
+tap PLAY
+expect play_kind 1
+tap FX
+expect fx_page 0
+expect play_kind 1
+tap PLAY
+expect play_kind 0
+tap HOME
+turn PRESET 1
+expect slot 1
+tap REC
+wait 800
+tap REC
+expect take_frames >4096
+expect capture 0
+tap SEQ
+expect pattern_page 0
+tapkey w0
+tapkey w4
+tap PLAY
+expect pattern 1
+wait 450
+shot seq-steps.png
+tap SEQ
+expect pattern_page 1
+tap SEL
+tap SEL
+wait 500
+shot seq-euclid.png
+tap GLO
+expect pattern_page 2
+shot seq-mix.png
+tap GLO
+turn K1 -4
+tap LFO
+expect pattern_page 3
+expect morph_mask 31
+press OCT-
+turn K2 2
+morph_select_pan
+expect morph_destination 5
+turn K3 1
+expect morph_mask 63
+release OCT-
+wait 1000
+expect morph_phase >30
+turn K3 1
+expect morph_seconds 13
+expect morph_phase >30
+spin K1 -100
+spin K4 100
+turn K2 1
+expect morph_pan_curve 1
+expect morph_reverb_seconds 12
+expect morph_pan_a 0
+expect morph_pan_b 200
+expect pattern 1
+shot seq-morph-pan.png
+tap ENV
+expect pattern_page 4
+shot seq-env.png
+tap PLAY
+expect pattern 0
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect slot 1
+expect take_frames >4096
+expect morph_mask 63
+expect morph_pan_a 0
+expect morph_pan_b 200
+expect morph_pan_seconds 13
+expect morph_reverb_seconds 12
+expect morph_pan_curve 1
+tap LFO
+turn SELECT 1
+expect morph_destination 6
+expect slot 1
+expect morph_mask 63
+turn PRESET -1
+expect slot 0
+expect take_frames 32000
+expect loop_mode 3
+expect grain_scan 1
+expect grain_wet 50
+tap EDIT
+press OCT-
+expect edit_page 0
+release OCT-
+expect edit_page 0
+tap FX
+expect fx_page 0

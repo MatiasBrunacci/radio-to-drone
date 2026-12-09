@@ -1,0 +1,30 @@
+wait 300
+expect radio_source 1
+expect radio_focus 0
+expect radio_catalog_item 0
+tap PLAY
+wait 6000
+expect ap_playing 1
+expect radio_catalog_item 1
+radio_eof
+wait 6000
+expect ap_playing 1
+expect radio_catalog_item 1
+expect radio_catalog_seen 1
+turn SELECT 1
+wait 6000
+expect radio_catalog_item 2
+expect ap_playing 1
+reboot
+wait 6000
+expect radio_source 1
+expect radio_focus 1
+expect radio_catalog_item 2
+expect ap_playing 1
+tap PLAY
+wait 2200
+reboot
+wait 5000
+expect radio_source 1
+expect radio_focus 1
+expect ap_playing 0

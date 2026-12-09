@@ -1,0 +1,33 @@
+wait 200
+demo_source
+tap SEL
+tap REC
+expect capture 1
+wait 1050
+expect capture 0
+expect take_frames 16000
+tap HOME
+turn PRESET 1
+tap REC
+wait 1050
+expect capture 0
+expect take_frames 16000
+tap HOME
+turn PRESET 1
+tap REC
+wait 1050
+expect capture 0
+expect take_frames 16000
+tap HOME
+turn PRESET 1
+tap REC
+wait 450
+tap REC
+expect capture 0
+expect take_frames >5000
+turn PRESET 1
+expect take_frames 16000
+turn PRESET 1
+expect take_frames 16000
+turn PRESET 1
+expect take_frames >5000

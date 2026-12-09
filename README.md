@@ -16,8 +16,12 @@ Created by [Matias Brunacci](https://www.matiasbrunacci.com/). Built on [FM1 Fie
 | Sequence and mix | **SEQ** cycles through STEPS, EUCLID and ORBIT. **GLO** opens the mixer, **FX** cycles through effects, and **LFO** opens Morph. |
 | Keep a scene | Press **SAVE**, turn **SELECT** to choose SAVE SCENE or LOAD SCENE, then confirm with **SEL**. |
 
-## Release status
+## Build
 
-This is the public project page for the upcoming release. Firmware downloads and corresponding source will be published with the release. The project's [release notes](docs/release.md) describe the installation checks and the planned Firmware Hub listing.
+Run `bash build.sh host` with Python 3 and Pillow, a C compiler and FFmpeg. It runs the native simulator scenarios and writes their output to `build/`.
 
-Read [licensing and reuse](LICENSE.md) for the upstream licenses and [firmware use terms](FIRMWARE-USE-TERMS.md) for official builds and reserved material.
+For an FM-1 build, set `AC79_SDK` to the AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. The tools can build the firmware without a connected instrument. To reproduce the official 1.0.0 package, use `RADIO_BUILD_REVISION=LOCAL bash build.sh device`.
+
+Read [licensing and reuse](LICENSE.md) before reusing files. For installation and the Firmware Hub listing, see the [release notes](docs/release.md).
+
+![Radio To Drone startup screen](docs/card.png)

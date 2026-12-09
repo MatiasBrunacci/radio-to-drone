@@ -1,0 +1,21 @@
+wait 2300
+tap SEQ
+tap SEL
+tap PLAY
+wait 400
+expect active_voices >1
+tap HOME
+tap PLAY
+wait 2800
+expect ap_playing 1
+expect store_tries 0
+tap PLAY
+wait 2400
+expect ap_playing 0
+expect active_voices >1
+expect store_tries 0
+tap SEQ
+tap PLAY
+wait 2600
+expect pattern 0
+expect store_tries 1

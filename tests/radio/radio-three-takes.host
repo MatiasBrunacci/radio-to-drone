@@ -1,0 +1,61 @@
+# Capture into all three tracks from HOME, replace an existing slot, then reload the scene.
+wait 200
+demo_source
+tap SEL
+tap REC
+expect capture 1
+wait 800
+tap REC
+expect take_frames >4096
+tap HOME
+turn PRESET 1
+expect slot 1
+tap REC
+expect capture 1
+wait 850
+tap REC
+expect take_frames >4096
+tap HOME
+turn PRESET 1
+expect slot 2
+tap REC
+expect capture 1
+wait 900
+tap REC
+expect take_frames >4096
+tap HOME
+turn PRESET 1
+expect slot 0
+tap REC
+expect capture 1
+wait 1250
+tap REC
+expect take_frames >8192
+tap GLO
+tap REC
+expect capture 0
+expect resample 0
+expect slot 0
+expect take_frames >8192
+tap HOME
+wait 100
+shot home-slot-ready.png
+screen snapshot home-slot-usb.syx
+wait 2500
+screen off
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect slot 0
+expect take_frames >8192
+tap EDIT
+turn PRESET 1
+expect slot 1
+expect take_frames >4096
+turn PRESET 1
+expect slot 2
+expect take_frames >4096
+turn PRESET 1
+expect slot 0
+expect take_frames >8192

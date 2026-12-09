@@ -1,0 +1,52 @@
+wait 200
+tap SEQ
+tap SEL
+tap ARP
+expect pattern_page 6
+expect pattern 0
+key 7 down
+wait 25
+expect arp_notes 1
+expect play_kind 8
+expect arp_stride <13000
+key 19 down
+wait 35
+expect arp_notes 2
+expect play_kind 8
+wait 155
+expect arp_stride >22000
+turn K2 2
+turn K4 1
+key 7 up
+key 19 up
+expect arp_notes 2
+wait 150
+shot arp-hold.png
+# Track 2 can latch a second chord while Track 1 keeps its own.
+turn PRESET 1
+expect slot 1
+expect arp_notes 0
+turn K4 1
+spin K3 -50
+key 9 down
+key 16 down
+key 9 up
+key 16 up
+expect arp_notes 2
+wait 100
+expect play_led 1
+turn PRESET -1
+expect slot 0
+expect arp_notes 2
+expect play_led 1
+tap SEL
+expect arp_notes 0
+expect play_kind 0
+turn PRESET 1
+expect slot 1
+expect arp_notes 2
+expect play_led 1
+tap SEL
+expect arp_notes 0
+tap SEQ
+expect pattern_page 0

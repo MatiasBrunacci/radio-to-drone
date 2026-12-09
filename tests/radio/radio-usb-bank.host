@@ -1,0 +1,7 @@
+wait 120
+expect usb_bank_roundtrip 1
+expect slot 2
+expect take_frames 0
+tap EDIT
+turn PRESET 1
+expect slot 0
