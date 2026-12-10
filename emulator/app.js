@@ -4,6 +4,7 @@ let report;
 let active;
 
 const localHost = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+const relayedHosts = new Set(["aporee.org", "stream0.wfmu.org"]);
 const relayUrl = document.querySelector('meta[name="radio-stream-relay"]')?.content
   || (localHost ? "../radio-stream" : "");
 
@@ -37,6 +38,7 @@ async function tune(generation, url) {
   if (!url) return;
   report("");
   const stream = { generation, abort: new AbortController() };
+  let useRelay = false;
   active = stream;
   try {
     const address = new URL(url);
@@ -45,7 +47,8 @@ async function tune(generation, url) {
     let response;
     try {
       const options = { signal: stream.abort.signal, credentials: "omit", cache: "no-store" };
-      if (relayUrl) {
+      useRelay = Boolean(relayUrl) && (localHost || relayedHosts.has(address.hostname));
+      if (useRelay) {
         const relay = new URL(relayUrl, location.href);
         relay.searchParams.set("url", url);
         response = await fetch(relay, options);
@@ -97,7 +100,7 @@ async function tune(generation, url) {
   } catch {
     if (stream.cancelled) return;
     send(stream, "end", { status: 1 });
-    report(relayUrl
+    report(useRelay
       ? "The stream could not be reached. Try again or choose another station."
       : "This stream is unavailable in the browser. Some providers block cross-site audio. Try FIP, Radio Paradise, or Demo radio.");
   }
