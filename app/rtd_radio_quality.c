@@ -1,20 +1,30 @@
 /* SPDX-License-Identifier: MPL-2.0 */
+static uint32_t mosaic_quality_hash(const char *url,uint32_t key)
+{
+    while(*url) key=(key^(uint8_t)*url++)*16777619u;
+    return key;
+}
+
 static uint32_t mosaic_quality_key(const char *url)
 {
-    uint32_t key=2166136261u;
-    while(*url) key=(key^(uint8_t)*url++)*16777619u;
+    uint32_t key=mosaic_quality_hash(url,2166136261u);
     return key?key:1u;
 }
 
-static int mosaic_quality_allowed(const char *url)
+static int mosaic_quality_allowed_key(uint32_t key)
 {
     if(!radio_memory) return 1;
     const RadioQuality *q=&radio_memory->quality;
     if(!q->rejected_urls[0]) return 1;
-    uint32_t key=mosaic_quality_key(url);
     for(unsigned i=0;i<sizeof q->rejected_urls/sizeof *q->rejected_urls;i++)
         if(q->rejected_urls[i]==key) return 0;
     return 1;
+}
+
+static int mosaic_quality_allowed(const char *url)
+{
+    if(!radio_memory || !radio_memory->quality.rejected_urls[0]) return 1;
+    return mosaic_quality_allowed_key(mosaic_quality_key(url));
 }
 
 static const char *mosaic_quality_live_url(unsigned station)
@@ -62,9 +72,11 @@ static void mosaic_quality_admit(void)
 }
 
 typedef struct {
-    const char *url, *title, *place, *artist, *licence, *id;
+    uint16_t url, title, place, artist;
+    uint32_t id_and_licence;
     int32_t lat, lon;
-    uint8_t kbps;
+    uint8_t kbps, themes;
+    uint16_t duration;
 } AporeeCatalogEntry;
 
 #include "aporee_catalog.h"
@@ -72,6 +84,33 @@ typedef struct {
 enum { APOREE_CATALOG_COUNT=sizeof aporee_catalog/sizeof *aporee_catalog };
 _Static_assert(APOREE_CATALOG_COUNT>0 && APOREE_CATALOG_COUNT<=32*RADIO_CATALOG_WORDS,"soundscape shuffle mask");
 _Static_assert((int)APOREE_CATALOG_MAX_KBPS==(int)RADIO_MAX_KBPS,"soundscape bitrate limit");
+
+enum { AP_LENGTH_ALL, AP_LENGTH_SHORT, AP_LENGTH_MEDIUM, AP_LENGTH_LONG, AP_LENGTH_COUNT, AP_THEME_COUNT=5, AP_REGION_COUNT=8, AP_END_COUNT=3, AP_FADE_COUNT=3 };
+static uint8_t ap_length_filter, ap_theme_filter;
+static const char aporee_media_prefix[]="https://aporee.org/maps/files/";
+
+static uint32_t mosaic_catalog_key(unsigned item)
+{
+    uint32_t prefix=mosaic_quality_hash(aporee_media_prefix,2166136261u);
+    uint32_t key=mosaic_quality_hash(aporee_strings+aporee_catalog[item].url,prefix);
+    return key?key:1u;
+}
+
+static int mosaic_catalog_allowed(unsigned item)
+{
+    if(!radio_memory->quality.rejected_urls[0]) return 1;
+    return mosaic_quality_allowed_key(mosaic_catalog_key(item));
+}
+
+static int mosaic_catalog_matches(unsigned item)
+{
+    const AporeeCatalogEntry *entry=&aporee_catalog[item];
+    unsigned seconds=entry->duration;
+    unsigned length=seconds<120u?AP_LENGTH_SHORT:seconds<300u?AP_LENGTH_MEDIUM:AP_LENGTH_LONG;
+    return (!radio_memory->ap_region || (entry->themes>>4)==radio_memory->ap_region) &&
+        (!ap_theme_filter || (entry->themes & (1u<<(ap_theme_filter-1u)))) &&
+        (!ap_length_filter || (seconds && length==ap_length_filter)) && mosaic_catalog_allowed(item);
+}
 
 static void mosaic_catalog_mark(RadioQuality *q,unsigned item)
 {
@@ -90,19 +129,20 @@ static unsigned mosaic_catalog_seen_count(void)
 static void mosaic_catalog_track(ap_track_t *track,unsigned item)
 {
     const AporeeCatalogEntry *entry=&aporee_catalog[item];
-    w_cpy(track->url,entry->url,sizeof track->url);
-    w_cpy(track->title,entry->title,sizeof track->title);
-    w_cpy(track->place,entry->place,sizeof track->place);
-    w_cpy(track->artist,entry->artist,sizeof track->artist);
-    w_cpy(track->licence,entry->licence,sizeof track->licence);
-    w_cpy(track->id,entry->id,sizeof track->id);
+    snprintf(track->url,sizeof track->url,"%s%s",aporee_media_prefix,aporee_strings+entry->url);
+    w_cpy(track->title,aporee_strings+entry->title,sizeof track->title);
+    w_cpy(track->place,aporee_strings+entry->place,sizeof track->place);
+    w_cpy(track->artist,aporee_strings+entry->artist,sizeof track->artist);
+    static const char *const licences[]={"CC-BY-SA","PUBLIC-DOMAIN","CC-BY-NC-ND","CC-BY"};
+    w_cpy(track->licence,licences[entry->id_and_licence>>24],sizeof track->licence);
+    snprintf(track->id,sizeof track->id,"%u",(unsigned)(entry->id_and_licence&0xffffffu));
     track->lat=entry->lat;track->lon=entry->lon;
 }
 
 static int mosaic_catalog_play(unsigned item)
 {
     RadioQuality *q=&radio_memory->quality;
-    if(!mosaic_quality_allowed(aporee_catalog[item].url)) return 0;
+    if(!mosaic_catalog_allowed(item)) return 0;
     mosaic_catalog_mark(q,item);
     mosaic_punch_reset();
     if(!(sam_active && sam_usb)) sam_finish();
@@ -123,21 +163,21 @@ static int mosaic_catalog_play(unsigned item)
     return 1;
 }
 
-static int mosaic_catalog_next(void)
+static int mosaic_catalog_next(int repeat)
 {
     RadioQuality *q=&radio_memory->quality;
     uint8_t candidates[APOREE_CATALOG_COUNT];
     unsigned count=0;
     for(unsigned pass=0;pass<2 && !count;pass++) {
         for(unsigned i=0;i<APOREE_CATALOG_COUNT;i++)
-            if(!(q->catalog_seen[i/32u]&(1u<<(i%32u))) && mosaic_quality_allowed(aporee_catalog[i].url))
+            if(!(q->catalog_seen[i/32u]&(1u<<(i%32u))) && mosaic_catalog_matches(i))
                 candidates[count++]=(uint8_t)i;
         if(!count) {
             memset(q->catalog_seen,0,sizeof q->catalog_seen);
             if(q->catalog_item) mosaic_catalog_mark(q,q->catalog_item-1u);
         }
     }
-    if(!count && q->catalog_item && !q->retries && mosaic_quality_allowed(aporee_catalog[q->catalog_item-1u].url))
+    if(!count && repeat && q->catalog_item && !q->retries && mosaic_catalog_matches(q->catalog_item-1u))
         candidates[count++]=q->catalog_item-1u;
     if(!count) return 0;
     return mosaic_catalog_play(candidates[plat_ticks24()%count]);
@@ -154,6 +194,10 @@ static void mosaic_aporee_unavailable(void)
 static int mosaic_soundscape_loop(void)
 {
     if(!radio_want || live_station || !ap_recalled || !play_url[0]) return 0;
+    if(radio_memory->quality.catalog_item && radio_memory->ap_end) {
+        mosaic_soundscape_end();
+        return 1;
+    }
     ap_play_at=plat_ms();
     return 1;
 }

@@ -149,6 +149,25 @@ typedef struct {
     MorphTiming timing;
 } RadioFxSettings;
 
+enum { SCALE_ARP, SCALE_ORBIT, SCALE_EUCLID, SCALE_PAGES };
+enum { SCALE_COUNT=6 };
+static const uint16_t scale_intervals[SCALE_COUNT]={0xfffu,0xab5u,0x5adu,0x295u,0x4a9u,0x6adu};
+
+static int mosaic_scale_note(int pitch,unsigned scale)
+{
+    while(!(scale_intervals[scale]&(1u<<((unsigned)(pitch+120)%12u)))) pitch--;
+    return pitch;
+}
+
+static int mosaic_scale_degree(unsigned step,unsigned scale)
+{
+    if(!scale) return 0;
+    unsigned notes=scale_intervals[scale];
+    step%=(unsigned)__builtin_popcount(notes);
+    while(step--) notes&=notes-1u;
+    return __builtin_ctz(notes);
+}
+
 enum { ORBIT_FORWARD, ORBIT_REVERSE, ORBIT_BOUNCE, ORBIT_PARTICLE, ORBIT_DIRECTIONS };
 enum { ORBIT_RATES=5, ORBIT_MAX_SWING=40, ORBIT_TRANSPOSE=12 };
 /* Step lengths relative to a sixteenth, in units of one quarter step. */
@@ -195,8 +214,12 @@ typedef struct {
     _Alignas(4) OrbitPhrase orbit;
     _Alignas(4) struct { int16_t cents; int8_t notes; uint8_t reserved; } stretch_pitch[RADIO_TRACKS];
     _Alignas(4) struct { int16_t point[2]; uint8_t seconds, curve; } fine_morph[RADIO_TRACKS];
+    uint8_t scale[SCALE_PAGES];
 } RadioScene;
 static RadioScene *radio_scene;
+enum { SCALE_SCENE_BYTES=(offsetof(RadioScene,scale)+3u)&~3u };
+_Static_assert(sizeof(RadioScene)>SCALE_SCENE_BYTES,"scale scene layout");
+
 enum { LEGACY_SCENE_BYTES=276, DELAY_SCENE_BYTES=284, MIX_SCENE_BYTES=288, REVERB_SCENE_BYTES=292, DRIVE_SCENE_BYTES=304, LOFI_SCENE_BYTES=316, FX_SEND_SCENE_BYTES=320, RADIO_SEND_SCENE_BYTES=324, MOD_SCENE_BYTES=336, ROUTED_SCENE_BYTES=340, SHARED_MORPH_SCENE_BYTES=376, INDEPENDENT_SCENE_BYTES=432 };
 _Static_assert(offsetof(RadioScene,seq)==12 && offsetof(RadioScene,echo)==LEGACY_SCENE_BYTES,"scene layout");
 _Static_assert(offsetof(RadioScene,input)==DELAY_SCENE_BYTES,"radio input scene layout");
@@ -269,7 +292,7 @@ static const uint16_t fft_hz[FFT_BINS]={
     1106,1353,1655,2024,2476,3029,3705,4532,5544,6782,8296,10148,12414
 };
 /* The stream ring gives up 8 KiB for these transient states. */
-enum { RADIO_MAX_KBPS=192, LIVE_FAV_MASK=0x1F, RADIO_CATALOG_WORDS=3 };
+enum { RADIO_MAX_KBPS=192, LIVE_FAV_MASK=0x1F, RADIO_CATALOG_WORDS=4 };
 
 typedef struct {
     uint32_t notes, wait;
@@ -285,8 +308,13 @@ typedef struct {
 typedef struct {
     RadioQuality quality;
     MosaicInsert radio_insert[2];
-    uint32_t home_save_at;
-    uint8_t home_resume, radio_focus, radio_insert_active;
+    uint32_t home_save_at, home_knob_until, loop_pcm_start, loop_pcm_span, loop_estimate;
+    uint8_t home_knob_steps[4];
+    const char *home_title;
+    uint32_t home_title_next;
+    uint16_t home_title_width, home_title_overflow, home_title_offset;
+    uint8_t home_resume, radio_focus, radio_insert_active, loop_wait;
+    uint8_t ap_region, ap_end, ap_fade;
     float radio_level_target, radio_pan_target;
     RadioChop chop;
     RadioPunch punch;
@@ -885,7 +913,7 @@ static int mosaic_scene_load(int boot)
     const RadioTake *samples[RADIO_SLOTS];
     unsigned i;
     int n=plat_store_load(OBJ_SCENE,&saved,sizeof saved);
-    if((n!=(int)sizeof saved && n!=PITCH_SCENE_BYTES && n!=ORBIT_SCENE_BYTES && n!=RADIO_FX_SCENE_BYTES && n!=LEGACY_SCENE_BYTES && n!=DELAY_SCENE_BYTES &&
+    if((n!=(int)sizeof saved && n!=SCALE_SCENE_BYTES && n!=PITCH_SCENE_BYTES && n!=ORBIT_SCENE_BYTES && n!=RADIO_FX_SCENE_BYTES && n!=LEGACY_SCENE_BYTES && n!=DELAY_SCENE_BYTES &&
         n!=MIX_SCENE_BYTES && n!=REVERB_SCENE_BYTES && n!=DRIVE_SCENE_BYTES && n!=LOFI_SCENE_BYTES &&
         n!=FX_SEND_SCENE_BYTES && n!=RADIO_SEND_SCENE_BYTES && n!=MOD_SCENE_BYTES && n!=ROUTED_SCENE_BYTES && n!=SHARED_MORPH_SCENE_BYTES && n!=INDEPENDENT_SCENE_BYTES) ||
        saved.magic!=SCENE_MAGIC || saved.bpm<40 || saved.bpm>240 ||
@@ -937,6 +965,8 @@ static int mosaic_scene_load(int boot)
             if(saved.fine_morph[i].point[side] < -ST_CENT_LIMIT ||
                saved.fine_morph[i].point[side] > ST_CENT_LIMIT) return -1;
     }
+    for(i=0;i<SCALE_PAGES;i++)
+        if(n<=SCALE_SCENE_BYTES || saved.scale[i]>=SCALE_COUNT) saved.scale[i]=0;
     saved.reserved=saved.input_reserved=0;
     memset(saved.retired_effects,0,sizeof saved.retired_effects);
     memset(saved.radio_fx.retired_effects,0,sizeof saved.radio_fx.retired_effects);
@@ -1200,8 +1230,10 @@ static void mosaic_voice(unsigned slot,unsigned kind,int note,unsigned slice)
         float stride=mosaic_rate(clip)*(65536.0f/44100.0f);
         v->dry_stride=(uint32_t)stride;
         int pitch=note+(mosaic_sequenced_cloud(kind)?layer->pitch:0);
+        if(kind==RADIO_ARP) pitch=mosaic_scale_note(pitch,mosaic.scale[SCALE_ARP]);
+        else if(kind==RADIO_ORBIT) pitch=mosaic_scale_note(pitch,mosaic.scale[SCALE_ORBIT]);
         v->stride=(uint32_t)(stride*fm_exp2f((float)(sliced?0:pitch)/12.0f));
-        if(kind==RADIO_ORBIT) v->dry_stride=v->stride;
+        if(kind==RADIO_ORBIT || (kind==RADIO_EUCLID && mosaic.scale[SCALE_EUCLID])) v->dry_stride=v->stride;
         v->grain_stride=(uint32_t)(stride*fm_exp2f((float)layer->pitch/12.0f));
     }
     v->life=(kind==RADIO_PULSE || kind==RADIO_EUCLID || kind==RADIO_ORBIT)?layer->length*441u/10u:0;
@@ -1852,7 +1884,8 @@ static void mosaic_pattern_clock(void)
         } else {
             int pulse=l->mode==2 && mosaic_euclid_pulse(l,step);
             if(radio_voices[slot].kind==RADIO_LOOP_CLOUD) radio_voices[slot].kind=0;
-            if(pulse && mosaic_rand()%100u<l->chance) mosaic_voice(slot,RADIO_EUCLID,0,0);
+            if(pulse && mosaic_rand()%100u<l->chance)
+                mosaic_voice(slot,RADIO_EUCLID,mosaic_scale_degree(step,mosaic.scale[SCALE_EUCLID]),0);
             if(l->mode==0 && l->hits[radio_tick]) mosaic_voice(slot,RADIO_PULSE,0,l->slices && l->hits[radio_tick]<=8u?l->hits[radio_tick]:0);
         }
     }

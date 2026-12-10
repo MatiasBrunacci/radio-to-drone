@@ -4,6 +4,16 @@ tap SEL
 tap ARP
 expect pattern_page 6
 expect pattern 0
+key 8 down
+wait 40
+expect arp_stride >12400
+turn SELECT 1
+wait 40
+expect arp_scale 1
+expect arp_stride 11888
+key 8 up
+turn SELECT -1
+expect arp_scale 0
 key 7 down
 wait 25
 expect arp_notes 1

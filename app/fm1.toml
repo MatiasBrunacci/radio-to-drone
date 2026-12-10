@@ -9,6 +9,8 @@ usb_audio_out = true           # computer/phone USB playback available to the sa
 words = "words.tsv"
 # MP3 only: reclaimed the AAC arena for streaming reserve.
 o2 = []
+# Bold labels only render pitch/chord names and the fixed Wi-Fi prompt.
+font_b_chars = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#abdgijmsu-?"
 font_pad = 1                   # same visible glyphs; omit a transparent border to save flash
 vendored = ["third_party/"]           # BearSSL and minimp3: the register check skips them (x86 / POWER8 code off)
 device_include = ["third_party/compat"]   # minimp3's <string.h> / <stdlib.h>: the toolchain has no C library headers

@@ -31,7 +31,7 @@ static uint32_t radio_ring_size=NET_RING;
 static volatile uint32_t pcm_r, pcm_w;            /* frames: the ISR reads, the main loop writes */
 extern volatile int radio_net_state;
 extern volatile int radio_net_aac;
-extern volatile uint32_t radio_rd, radio_wr;
+extern volatile uint32_t radio_rd, radio_wr, radio_loop_at, radio_file_size;
 extern char radio_net_why[32], radio_net_name[48];
 int radio_net_start(const char *u, uint8_t *buf, uint32_t size, int retry);
 
@@ -154,7 +154,11 @@ static void radio_play(uint8_t mode)
     if (radio_st != RS_OFF && radio_st != RS_ERROR)
         return;
     radio_why[0] = 0;
-    radio_mode = mode;
+    radio_mode = mode & 3u;
+    if(radio_memory) {
+        radio_memory->loop_pcm_start=radio_memory->loop_pcm_span=radio_memory->loop_estimate=0;
+        radio_memory->loop_wait=0;
+    }
     local_pos = 0;
     radio_dropped = 0;
     if (mode == 2) {
@@ -188,7 +192,7 @@ static void radio_play(uint8_t mode)
     radio_dec_us = radio_dec_n = radio_rebuffers = 0;
     radio_reconnects = radio_retry_at = 0;
     radio_underruns = 0;
-    if (radio_net_start(radio_url, net_buf, radio_ring_size, 0)) {
+    if (radio_net_start(radio_url, net_buf, radio_ring_size, mode >> 1)) {
         w_cpy(radio_why, "busy, try again", sizeof radio_why);
         radio_st = RS_ERROR;
         return;
@@ -315,6 +319,22 @@ static void radio_poll(void)
     }
     if (radio_st == RS_CONNECTING && (radio_net_state == RN_STREAMING || radio_net_state == RN_ENDED))
         radio_st = RS_BUFFERING;
+    if (radio_loop_at && radio_rd == radio_loop_at && pcm_w == pcm_r) {
+        if(radio_memory && radio_memory->quality.catalog_item && radio_memory->ap_end) {
+            radio_stop();ap_audio_ended=1;return;
+        }
+        if (mp3) mp3dec_init(mp3);
+        if (radio_memory) {
+            radio_memory->loop_pcm_span=pcm_r-radio_memory->loop_pcm_start;
+            radio_memory->loop_pcm_start=pcm_r;
+            radio_memory->loop_wait=1;
+        }
+        radio_loop_at = 0;
+        radio_st = RS_BUFFERING;
+#ifdef PLAT_HOST
+        ap_test_completed++;
+#endif
+    }
     int stretch_turn = 0;
     while (plat_ms() - t_start < 15u) {
         uint32_t avail = radio_wr - radio_rd;
@@ -354,8 +374,10 @@ static void radio_poll(void)
             goto decoded;
         }
 #endif
+        uint32_t end = radio_loop_at, tail = end - radio_rd;
+        if (end && tail < avail) avail = tail;
         n = avail < LIN_MAX ? avail : LIN_MAX;
-        if (radio_net_state == RN_STREAMING && avail < 2048u)
+        if (radio_net_state == RN_STREAMING && !end && avail < 2048u)
             n = radio_buffered_mp3_frame(at, avail);
         if (!n)
             break;                                /* wait for input (or the end) */
@@ -376,7 +398,8 @@ static void radio_poll(void)
         samples = mp3dec_decode_frame(mp3, in, (int)n, pcm_tmp, &info);
         dec_timed(t0);
         if (!info.frame_bytes) {
-            if (radio_net_state == RN_ENDED) radio_rd = radio_wr;
+            if (end && n == tail) radio_rd = end;
+            else if (radio_net_state == RN_ENDED) radio_rd = radio_wr;
             else if (n >= LIN_MAX)
                 radio_rd += n / 2u;               /* no frame in a full window: skip garbage */
             break;
@@ -437,13 +460,15 @@ static void radio_poll(void)
 #endif
     }
     /* Decode reserve plus a bitrate-aware compressed reserve; short files drain without waiting. */
+    int looping=radio_memory && radio_memory->loop_wait;
     if (radio_st == RS_BUFFERING && ((radio_net_state == RN_ENDED && pcm_w != pcm_r) ||
-        pcm_w - pcm_r >= PCM_FRAMES - 1152u) &&
-        (radio_mode == 2 || radio_wr - radio_rd >= radio_buffer_target() || radio_net_state != RN_STREAMING)) {
+        pcm_w - pcm_r >= (looping?4u*1152u:PCM_FRAMES-1152u)) &&
+        (radio_mode == 2 || radio_wr - radio_rd >= (looping?4096u:radio_buffer_target()) ||
+         radio_net_state != RN_STREAMING)) {
         if(radio_mode==0) mosaic_quality_admit();
         radio_st = RS_PLAYING;
     } else if (radio_mode != 2 && radio_st == RS_PLAYING && pcm_w == pcm_r &&
-             radio_net_state == RN_STREAMING) {
+             radio_net_state == RN_STREAMING && !radio_loop_at) {
         uint32_t available = radio_wr - radio_rd;
         if (available >= 2048u || radio_buffered_mp3_frame(radio_rd % radio_ring_size, available))
             return;
@@ -457,19 +482,41 @@ static volatile uint32_t fx_beat=22050u; /* shared tap-tempo clock */
 #include "field_gain.c"
 #include "field_filter.c"
 /* the audio interrupt's: n frames into o (24-bit in 32, stereo) */
+static inline float radio_edge(float x)
+{
+    return x*x*(3.0f-2.0f*x);
+}
+
+#define RADIO_LOOP_EDGE 1536u
 static void radio_render(int32_t *o, uint32_t n, uint32_t master_q12)
 {
     /* The audio ISR owns this envelope. It follows decoded samples, so
      * buffering time does not consume any of the two-second fade-in. */
     static float fade, tail_l, tail_r;
-    static unsigned tail_frames;
+    static unsigned tail_frames, capture_attack;
+    static uint16_t loop_attack, loop_attack_total;
     uint32_t i, r = pcm_r;
     int playing = radio_st == RS_PLAYING;
+    uint32_t seam = radio_loop_at;
+    int draining = seam ? radio_rd == seam : radio_net_state == RN_ENDED && radio_rd == radio_wr;
+    unsigned fade_shift=radio_memory && radio_memory->quality.catalog_item?radio_memory->ap_fade:0;
+    unsigned edge_frames=radio_hz?(radio_hz*35u/1000u)<<fade_shift:RADIO_LOOP_EDGE;
+    float edge_scale=draining?1.0f/(float)edge_frames:0.0f;
+    float attack_scale=loop_attack?1.0f/loop_attack_total:0.0f;
     /* APP_GAIN already applies the pot taper. Leave 6 dB for the analog output. */
     float gain = (float)master_q12 * 1024.0f;
     uint32_t step = radio_step, w = pcm_w;
     int usb_source=radio_memory && radio_recording && radio_usb,usb_ready=0;
-    if(radio_memory) mosaic_block();
+    if(radio_memory) {
+        if(playing && r!=w && radio_memory->loop_wait) {
+            /* Start the loop envelope on the first new PCM sample. */
+            loop_attack=loop_attack_total=(uint16_t)(RADIO_LOOP_EDGE<<fade_shift);
+            attack_scale=1.0f/loop_attack_total;
+            fade=1.0f;
+            radio_memory->loop_wait=0;
+        }
+        mosaic_block();
+    }
     plat_usb_audio_begin(n);
     for (i = 0; i < n; i++) {
         float l = 0.0f, rr = 0.0f;
@@ -481,6 +528,14 @@ static void radio_render(int32_t *o, uint32_t n, uint32_t master_q12)
             uint32_t adv;
             l = ((float)s[0] + (float)(s1[0] - s[0]) * t) * (1.0f / 32768.0f);
             rr = ((float)s[1] + (float)(s1[1] - s[1]) * t) * (1.0f / 32768.0f);
+            /* A finite file can taper its actual tail before the decoder
+             * and the capture buffer cross into the next HTTP response. */
+            if (draining && w - r <= edge_frames) {
+                float remaining = fm_maxf(0.0f, (float)(w - r - 1u) - t);
+                float edge = radio_edge(remaining*edge_scale);
+                l *= edge;
+                rr *= edge;
+            }
             radio_frac += step;
             adv = radio_frac >> 16;
             radio_frac &= 0xFFFFu;
@@ -491,15 +546,30 @@ static void radio_render(int32_t *o, uint32_t n, uint32_t master_q12)
         if(radio_memory && radio_demo_on) {mosaic_demo_audio(&l,&rr);fresh=1;}
         {float ul,ur;int uf=plat_usb_audio_read(&ul,&ur);usb_ready|=uf;
          if(usb_source) {l=ul;rr=ur;fresh=uf;}}
+        /* The capture omits network waits. Taper the next PCM at the
+         * same join in both the monitor and the recorded take. */
+        int capture_stream=!usb_source && !(radio_memory && radio_demo_on);
+        if (!capture_stream || !fresh) loop_attack=0;
+        if (loop_attack) {
+            float edge=radio_edge((float)(loop_attack_total-loop_attack--)*attack_scale);
+            l*=edge;
+            rr*=edge;
+            capture_attack=256u;
+        } else if (capture_stream && fresh && capture_attack<256u) {
+            float edge=(float)capture_attack++ * (1.0f / 256.0f);
+            l*=edge;
+            rr*=edge;
+        }
         if(!radio_resampling) sam_capture(l,rr,fresh);
+        if (!fresh || (draining && r==w)) capture_attack=0;
         /* Smooth the stream monitor and its sends after the dry capture tap.
          * Hold and taper the last output for 256 frames when PCM disappears. */
-        if (!usb_source && !(radio_memory && radio_demo_on)) {
+        if (capture_stream) {
             if (fresh) {
                 fade = fm_minf(1.0f, fade + 1.0f / (2.0f * 44100.0f));
                 tail_l = l *= fade;
                 tail_r = rr *= fade;
-                tail_frames = 256;
+                tail_frames = draining && r==w ? 0u : 256u;
             } else if (tail_frames) {
                 float tail = (float)--tail_frames * (1.0f / 256.0f);
                 l = tail_l * tail;

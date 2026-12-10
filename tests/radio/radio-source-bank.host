@@ -1,16 +1,34 @@
 wait 200
-turn ALGO -1
+expect save_led 0
+press OCT+
+wait 80
+expect save_led 1
+release OCT+
+wait 80
+expect save_led 0
 press OCT-
-tap SAVE
+wait 80
+expect save_led 0
 release OCT-
+wait 80
+turn ALGO -1
+press OCT+
+wait 80
+expect save_led 1
+tap SAVE
+release OCT+
+wait 80
+expect save_led 0
 turn ALGO -1
 expect radio_source 3
 expect favorites 1
 tap SEL
 expect live_station 1
-press OCT-
+press OCT+
+wait 80
 tap SAVE
-release OCT-
+release OCT+
+wait 80
 expect favorites 0
 turn ALGO 2
 expect radio_source 1

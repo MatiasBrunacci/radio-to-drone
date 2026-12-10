@@ -1,0 +1,81 @@
+/* Fetch the selected stream through the local catalog relay. */
+let port;
+let report;
+let active;
+
+export function attach({ node, status }) {
+  port = node.port;
+  report = status;
+  const demo = document.querySelector("#demo-radio");
+  demo.disabled = false;
+  demo.addEventListener("click", () => {
+    report("");
+    port.postMessage({ type: "app", op: "demo" });
+  });
+}
+
+function send(stream, op, detail, transfer = []) {
+  if (active === stream && !stream.cancelled) {
+    port.postMessage({ type: "app", op, generation: stream.generation, ...detail }, transfer);
+  }
+}
+
+function cancel() {
+  if (!active) return;
+  active.cancelled = true;
+  active.abort.abort();
+  active.next?.();
+  active = undefined;
+}
+
+async function tune(generation, url) {
+  cancel();
+  if (!url) return;
+  report("");
+  const stream = { generation, abort: new AbortController() };
+  active = stream;
+  try {
+    const address = new URL(url);
+    if (!["http:", "https:"].includes(address.protocol)) throw new Error("Unsupported stream URL");
+    const timeout = setTimeout(() => stream.abort.abort(), 12000);
+    let response;
+    try {
+      const options = { signal: stream.abort.signal, credentials: "omit", cache: "no-store" };
+      const relay = new URL("../radio-stream", location.href);
+      relay.searchParams.set("url", url);
+      response = await fetch(relay, options);
+      if (response.status === 404) response = await fetch(address, options);
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (response.status === 415 || /aac|mp4|mpegurl|ogg|html|flac/i.test(response.headers.get("content-type") || "")) {
+      stream.abort.abort();
+      send(stream, "end", { status: 2 });
+      report("This station does not provide an MP3 stream. Try another station or Demo radio.");
+      return;
+    }
+    if (!response.ok || !response.body) throw new Error("Stream unavailable");
+    const reader = response.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done || stream.cancelled) break;
+      for (let offset = 0; offset < value.length && !stream.cancelled; offset += 4096) {
+        const bytes = value.slice(offset, offset + 4096);
+        await new Promise((resolve) => {
+          stream.next = resolve;
+          send(stream, "chunk", { bytes }, [bytes.buffer]);
+        });
+      }
+    }
+    send(stream, "end", { status: 0 });
+  } catch {
+    if (stream.cancelled) return;
+    send(stream, "end", { status: 1 });
+    report("The browser could not open this station. Try another station or Demo radio.");
+  }
+}
+
+export function message(message) {
+  if (message.op === "tune") tune(message.generation, message.url);
+  if (message.op === "next" && message.generation === active?.generation) active.next?.();
+}

@@ -2,6 +2,11 @@ wait 200
 tap SEQ
 tap SEL
 expect pattern_page 1
+turn ALGO 3
+expect euclid_scale 3
+expect orbit_scale 0
+turn ALGO -3
+expect euclid_scale 0
 turn K2 1
 turn PRESET 1
 turn K2 1

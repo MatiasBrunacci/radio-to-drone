@@ -13,6 +13,11 @@ tap SEQ
 tap SEL
 tap SEQ
 expect pattern_page 5
+turn ALGO 2
+expect orbit_scale 2
+expect arp_scale 0
+turn ALGO -2
+expect orbit_scale 0
 press OCT-
 spin K1 -12
 release OCT-

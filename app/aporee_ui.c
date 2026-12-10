@@ -71,6 +71,7 @@ static void mosaic_quality_prepare(const char *url);
 static void mosaic_quality_reject_aporee(void);
 static void mosaic_quality_reject_pending(void);
 static int mosaic_soundscape_loop(void);
+static void mosaic_soundscape_end(void);
 
 
 static void live_tune(unsigned station)
@@ -182,7 +183,7 @@ static void radio_ui_service(void)
     if (radio_want && play_url[0] && !ap_fetching && !ap_pending && wifi_st == WS_CONNECTED &&
         !radio_net_running() && (int32_t)(now-ap_play_at) >= 0 &&
         (radio_st == RS_OFF || radio_st == RS_ERROR)) {
-        radio_url = play_url; radio_play(0); ap_play_at = now + 15000;
+        radio_url = play_url; radio_play(!live_station && ap_recalled ? 4 : 0); ap_play_at = now + 15000;
     }
     if (!radio_want && radio_st != RS_OFF) radio_stop();
 }

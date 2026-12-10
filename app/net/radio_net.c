@@ -145,7 +145,10 @@ static const br_x509_class NOV = {sizeof(nov_t), nov_start_chain, nov_start_cert
                                   nov_end_chain, nov_get_pkey};
 
 static conn_t sc = {-1, 0, 0, radio_net_why};
-static uint32_t file_size;
+volatile uint32_t radio_loop_at; /* boundary in the compressed ring, cleared by the decoder */
+volatile uint32_t radio_file_size;
+static uint32_t file_start;
+static uint8_t loop_file;
 enum { FILE_ETAG_BYTES = 48 };
 #define file_etag (url + URL_MAX)
 
@@ -332,7 +335,7 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
     struct sockaddr_in a;
     char type[40] = {0}, etag[FILE_ETAG_BYTES] = {0};
     uint32_t length = 0, first = 0, last = 0, total = 0;
-    uint32_t offset = !json && file_size ? radio_wr : 0;
+    uint32_t offset = !json && radio_file_size ? radio_wr - file_start : 0;
     int encoded = 0;
     if (split(u, host, sizeof host, &port, &path, &secure)) {
         why_to(c->why, "not an http(s):// url");
@@ -353,11 +356,6 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
     a.sin_family = AF_INET;
     a.sin_port = htons((uint16_t)port);
     memcpy(&a.sin_addr, he->h_addr_list[0], 4);
-    {
-        const uint8_t *ip = (const uint8_t *)he->h_addr_list[0];
-        snprintf(req, 48, "%s = %u.%u.%u.%u:%d", host, ip[0], ip[1], ip[2], ip[3], port);
-        shim_log(req);
-    }
     if (connect(s, (struct sockaddr *)&a, sizeof a) < 0) {
         int err = 0;
         socklen_t el = sizeof err;
@@ -488,7 +486,7 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
     if (offset) {
         /* Never splice a full response or a different representation into the
          * live MP3 decoder. Leave its existing PCM and ring intact. */
-        if (status == 206 && !encoded && first == offset && total == file_size &&
+        if (status == 206 && !encoded && first == offset && total == radio_file_size &&
             last == total - 1 && length == total - offset && !strcmp(etag, file_etag))
             return 0;
         conn_close(c);
@@ -517,9 +515,12 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
         shim_log(c->why);
         return -2;
     }
-    if (!json && !encoded && length && etag[0] && ieq_prefix(type, "audio/mpeg")) {
-        file_size = (uint32_t)length;
-        memcpy(file_etag, etag, FILE_ETAG_BYTES);
+    if (!json) {
+        radio_file_size = 0;
+        if (!encoded && length && etag[0] && ieq_prefix(type, "audio/mpeg")) {
+            radio_file_size = length;
+            memcpy(file_etag, etag, FILE_ETAG_BYTES);
+        }
     }
     return 0;
 }
@@ -531,6 +532,7 @@ static void radio_task(void *arg)
     int tries, rc = -1;
     (void)arg;
     running = 1;
+open_file:
     radio_net_state = RN_CONNECTING;
     for (tries = 0; tries < 4 && !stop_req; tries++) {
         rc = http_open(&sc, url, URL_MAX, 0);
@@ -544,8 +546,14 @@ static void radio_task(void *arg)
     }
     radio_net_state = RN_STREAMING;
     while (!stop_req) {
-        uint32_t remaining = file_size ? file_size - radio_wr : UINT32_MAX;
+        uint32_t remaining = radio_file_size ? radio_file_size - (radio_wr - file_start) : UINT32_MAX;
         if (!remaining) {
+            if (loop_file) {
+                if (radio_loop_at) { os_time_dly(1); continue; }
+                radio_loop_at = file_start = radio_wr;
+                conn_close(&sc);
+                goto open_file;
+            }
             radio_net_state = RN_ENDED;
             break;
         }
@@ -574,7 +582,7 @@ static void radio_task(void *arg)
                 why_to(radio_net_why, got == 0 ? "stream ended" : "stream stalled");
             else if (!radio_net_why[0])
                 why_to(radio_net_why, "stream stalled");
-            radio_net_state = got == 0 && !file_size ? RN_ENDED : RN_ERROR;
+            radio_net_state = got == 0 && !radio_file_size ? RN_ENDED : RN_ERROR;
             break;
         }
         stream_timing[TLS_BYTES]+=(uint32_t)got;
@@ -600,8 +608,12 @@ int radio_net_start(const char *u, uint8_t *buf, uint32_t size, int retry)
     url[URL_MAX - 1] = 0;
     ring = buf;
     ring_size = size;
-    if (!retry || !file_size) {
-        file_size = 0;
+    if (retry != 1) {
+        loop_file = retry == 2;
+        file_start = radio_loop_at = 0;
+    }
+    if (retry != 1 || (!radio_file_size && !file_start)) {
+        radio_file_size = 0;
         radio_rd = radio_wr = 0;
     }
     radio_net_why[0] = 0;
