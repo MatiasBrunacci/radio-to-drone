@@ -4,7 +4,9 @@
 
 enum {
     INTRO_FRAME_MS = 38,
-    INTRO_REVEAL = 12,
+    INTRO_SCAN = 8,
+    INTRO_REVEAL = 24,
+    INTRO_CREDIT = 30,
     INTRO_RELEASE = 65,
     INTRO_FRAMES = 109,
     INTRO_CORNER_TOP = 20,
@@ -42,7 +44,8 @@ static int intro_coord(char digit)
 
 static int intro_beam(unsigned frame)
 {
-    if (frame < INTRO_REVEAL) return 12 + (int)frame * 19;
+    if (frame < INTRO_SCAN) return -32;
+    if (frame < INTRO_REVEAL) return 12 + (int)(frame - INTRO_SCAN) * 15;
     if (frame < INTRO_RELEASE) return -32;
     return 225 - ((int)frame - INTRO_RELEASE) * 10;
 }
@@ -112,56 +115,79 @@ static void intro_title(int top, unsigned frame)
     }
 }
 
-static void intro_reticle(int top, unsigned frame)
+static unsigned intro_gain(unsigned frame,unsigned start,unsigned speed)
+{
+    if(frame<=start) return 0;
+    unsigned gain=(frame-start)*speed;
+    unsigned ending=(INTRO_FRAMES-frame)*2u;
+    if(gain>ending) gain=ending;
+    return gain>32u?32u:gain;
+}
+
+static uint16_t intro_shade(uint16_t color,unsigned gain)
+{
+    return (uint16_t)((((color>>11)*gain>>5)<<11) |
+        (((color>>5&63u)*gain>>5)<<5) | ((color&31u)*gain>>5));
+}
+
+static void intro_reticle(int top, unsigned frame,unsigned gain)
 {
     int i, x, y;
     int beam = intro_beam(frame);
-    unsigned level = frame < INTRO_FRAMES - 5u ? 1u : 0u;
-    if (frame >= INTRO_FRAMES - 1u) return;
+    uint16_t guide=intro_shade(intro_luma[1],gain);
+    uint16_t dot=intro_shade(intro_luma[0],gain);
+    uint16_t beam_core=intro_shade(intro_coral[1],gain);
+    uint16_t beam_halo=intro_shade(intro_coral[0],gain);
     for (i = 0; i < 45; i++) {
         x = 13 + (i * 131 + 13) % 214;
         y = 16 + (i * 71 + 7) % 173;
-        cv_pset(x, y - top, intro_luma[i % 13 == 0 ? 1 : 0]);
+        cv_pset(x,y-top,i%13==0?guide:dot);
     }
     for (i = 0; i < 4; i++) {
         int dx = i & 1 ? -1 : 1;
         int dy = i & 2 ? -1 : 1;
         x = i & 1 ? 221 : 18;
         y = i & 2 ? INTRO_CORNER_BOTTOM : INTRO_CORNER_TOP;
-        cv_line(x, y - top, x + dx * 8, y - top, intro_luma[level]);
-        cv_line(x, y - top, x, y + dy * 8 - top, intro_luma[level]);
+        cv_line(x,y-top,x+dx*8,y-top,guide);
+        cv_line(x,y-top,x,y+dy*8-top,guide);
     }
 
     for (y = 24; y <= 180; y += 3) {
         x = beam + (y - 100) / 12;
         if (x < 18 || x > 221) continue;
-        cv_pset(x, y - top, intro_coral[y == 24 || y == 180 ? 4 : 1]);
-        if (y != 24 && y != 180) cv_pset(x + 3, y - top, intro_coral[0]);
+        cv_pset(x,y-top,beam_core);
+        cv_pset(x+3,y-top,beam_halo);
     }
 }
 
-static void intro_frame(unsigned frame, int footer)
+static void intro_frame(unsigned frame,int footer)
 {
-    static const char version[] = "V" RADIO_TO_DRONE_VERSION;
-    static const char credit[] = "by Matias Brunacci";
-    int glow=frame>=INTRO_FRAMES-4u?0:frame<INTRO_REVEAL || frame>=INTRO_FRAMES-13u?1:2;
-    if(glow) intro_globe_prepare(frame);
+    static const char version[]="V" RADIO_TO_DRONE_VERSION;
+    static const char credit[]="by Matias Brunacci";
+    unsigned ambient=intro_gain(frame,0,2);
+    unsigned version_gain=intro_gain(frame,INTRO_REVEAL,3);
+    unsigned credit_gain=intro_gain(frame,INTRO_CREDIT,2);
+    if(ambient) intro_globe_prepare(frame);
 
     /* Keep all strips inside the canvas area reserved ahead of globe geometry. */
     for(int top=0;top<(footer?240:210);top+=CV_HOME_ROWS) {
         cv_begin(240,CV_HOME_ROWS,C_BLACK);
         if(top==210) {
-            cv_line(18,3,221,3,intro_luma[0]);
-            cv_text((240-text_w(&FONT_S,credit))/2,9,&FONT_S,credit,intro_luma[4]);
-        } else {
-            if(glow) intro_globe_draw(top,glow==2?RGB(49,49,49):RGB(24,24,24),RGB(32,32,32));
-            intro_reticle(top,frame);
-            if(frame<INTRO_FRAMES) intro_title(top,frame);
-            if(top==180 && frame>=INTRO_REVEAL && frame<INTRO_FRAMES-4u) {
-                unsigned light=frame<INTRO_REVEAL+8u?1u+(frame-INTRO_REVEAL)/2u:
-                    frame>INTRO_FRAMES-13u?1u+(INTRO_FRAMES-4u-frame)/3u:4u;
-                cv_text((240-text_w(&FONT_XS,version))/2,12,&FONT_XS,version,intro_luma[light]);
+            if(credit_gain) {
+                cv_line(18,3,221,3,intro_shade(intro_luma[0],credit_gain));
+                cv_text((240-text_w(&FONT_S,credit))/2,9+(int)(32u-credit_gain)/8,
+                    &FONT_S,credit,intro_shade(intro_luma[4],credit_gain));
             }
+        } else {
+            if(ambient) {
+                intro_globe_draw(top,intro_shade(RGB(49,49,49),ambient),
+                    intro_shade(RGB(32,32,32),ambient));
+                intro_reticle(top,frame,ambient);
+            }
+            if(frame>=INTRO_SCAN && frame<INTRO_FRAMES) intro_title(top,frame);
+            if(top==180 && version_gain)
+                cv_text((240-text_w(&FONT_XS,version))/2,12,&FONT_XS,version,
+                    intro_shade(intro_luma[4],version_gain));
         }
         cv_blit(0,(unsigned)top);
     }
@@ -170,29 +196,39 @@ static void intro_frame(unsigned frame, int footer)
 void app_splash(void)
 {
 #ifdef PLAT_HOST
-    intro_frame(INTRO_RELEASE-8u, 1);
+    intro_frame(INTRO_RELEASE-8u,1);
 #else
-    intro_frame(0, 1);
+    intro_frame(0,1);
 #endif
 }
 
 #ifndef PLAT_HOST
+static void intro_wait_until(uint32_t deadline)
+{
+    fm1_wdt_feed();
+    while((int32_t)(fm1_ms-deadline)<0) {
+        plat_yield();
+        fm1_delay_ms(1);
+        fm1_wdt_feed();
+    }
+}
+
 static void app_splash_animate(void)
 {
+    enum { INTRO_PANEL_SETTLE_MS=420 };
     app_splash();
-    uint32_t start = fm1_ms;
-    unsigned previous = 0;
-    unsigned frame;
-    while ((frame = (fm1_ms - start) / INTRO_FRAME_MS) < INTRO_FRAMES) {
-        fm1_wdt_feed();
-        plat_yield();
-        if (frame != previous) {
-            intro_frame(frame, 0);
-            previous = frame;
-        }
-        fm1_delay_ms(1);
+    lcd_sync();
+    intro_wait_until(fm1_ms+INTRO_PANEL_SETTLE_MS);
+
+    /* A slow LCD transfer stretches this frame, never consumes the next one. */
+    for(unsigned frame=1;frame<INTRO_FRAMES;frame++) {
+        uint32_t deadline=fm1_ms+INTRO_FRAME_MS;
+        int footer=intro_gain(frame,INTRO_CREDIT,2)!=intro_gain(frame-1u,INTRO_CREDIT,2);
+        intro_frame(frame,footer);
+        lcd_sync();
+        intro_wait_until(deadline);
     }
-    intro_frame(INTRO_FRAMES, 0);
+    intro_frame(INTRO_FRAMES,1);
     lcd_sync();
 }
 #endif

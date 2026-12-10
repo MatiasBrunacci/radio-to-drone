@@ -234,6 +234,8 @@ def generate():
               [tools / "gen_words.py", APP / CONF.get("words", "words.tsv"), APP / "web" / "words", GEN / "ann_words.h"]]:
         env = {**os.environ, "FM1_FONT_FULL": " ".join(CONF.get("font_full", [])),
                "FM1_FONT_PAD": str(CONF.get("font_pad", 2))}
+        if "font_b_chars" in CONF:
+            env["FM1_FONT_B_CHARS"] = CONF["font_b_chars"]
         r = subprocess.run([sys.executable, *map(str, c)], capture_output=True, text=True, env=env)
         sys.stdout.write(r.stdout)
         if r.returncode:

@@ -860,13 +860,24 @@ __attribute__((used, visibility("default"))) uint8_t *web_demo_buffer(unsigned s
 
 static int mosaic_load_local_demo(void)
 {
-    if(!local_demo || (local_demo[0]!=1 && local_demo[0]!=2)) return 0;
-    unsigned commands=local_demo[0]==2?6u:4u;
+    if(!local_demo || local_demo[0]<1 || local_demo[0]>3) return 0;
+    unsigned capture=local_demo[0]==3;
+    unsigned commands=capture?6u+7u*RADIO_TRACKS:local_demo[0]==2?6u:4u;
+    if(local_demo_size<=commands) return 0;
+    int16_t tuning[RADIO_TRACKS][4];
+    if(capture) for(unsigned i=0;i<RADIO_TRACKS;i++) {
+        const uint8_t *p=local_demo+6u+7u*i;
+        tuning[i][0]=(int8_t)p[0];
+        if(tuning[i][0]<-ST_NOTE_LIMIT || tuning[i][0]>ST_NOTE_LIMIT) return 0;
+        for(unsigned j=1;j<4;j++) {
+            tuning[i][j]=(int16_t)(p[2*j-1]|(unsigned)p[2*j]<<8);
+            if(tuning[i][j]<-ST_CENT_LIMIT || tuning[i][j]>ST_CENT_LIMIT) return 0;
+        }
+    }
     unsigned soundscape=APOREE_CATALOG_COUNT;
-    if(commands==6u) {
-        if(local_demo_size<=commands) return 0;
+    if(capture || commands==6u) {
         soundscape=local_demo[4]|(unsigned)local_demo[5]<<8;
-        if(soundscape>=APOREE_CATALOG_COUNT) return 0;
+        if(soundscape>=APOREE_CATALOG_COUNT && !(capture && soundscape==UINT16_MAX)) return 0;
     }
     for(unsigned i=1;i<=RADIO_TRACKS;i++)
         if(local_demo[i]!=8 && local_demo[i]!=16 && local_demo[i]!=32) return 0;
@@ -894,10 +905,22 @@ static int mosaic_load_local_demo(void)
     local_demo_status=-1;
 
     ap_full_pending=0;
-    mosaic_source=soundscape<APOREE_CATALOG_COUNT?SOURCE_APOREE:SOURCE_DEMO;
-    if(mosaic_source==SOURCE_APOREE) mosaic_focus[SOURCE_APOREE]=soundscape;
-    mosaic_tune(TUNE_RESUME);
+    if(capture && soundscape==UINT16_MAX) {
+        radio_want=radio_demo_on=ap_pending=0;
+        radio_stop();
+        mosaic_punch_reset();
+    } else {
+        mosaic_source=soundscape<APOREE_CATALOG_COUNT?SOURCE_APOREE:SOURCE_DEMO;
+        if(mosaic_source==SOURCE_APOREE) mosaic_focus[SOURCE_APOREE]=soundscape;
+        mosaic_tune(TUNE_RESUME);
+    }
     for(unsigned i=0;i<RADIO_TRACKS;i++) {
+        if(capture) {
+            mosaic.stretch_pitch[i].notes=(int8_t)tuning[i][0];
+            mosaic.stretch_pitch[i].cents=tuning[i][1];
+            mosaic.fine_morph[i].point[0]=tuning[i][2];
+            mosaic.fine_morph[i].point[1]=tuning[i][3];
+        }
         unsigned ratio=local_demo[i+1];
         stretch_ratios[i]=ratio==32?2:ratio==16?1:0;
         mosaic_stretch_play(i,0);

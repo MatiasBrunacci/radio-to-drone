@@ -28,3 +28,72 @@ wait 5000
 expect radio_source 1
 expect radio_focus 1
 expect ap_playing 0
+turn K1 1
+expect home_knobs 1
+expect radio_length_filter 0
+turn K1 1
+expect radio_length_filter 1
+turn K1 -1
+expect radio_length_filter 0
+wait 3200
+expect home_knobs 0
+press OCT-
+turn K1 3
+wait 300
+shot home-length-held.png
+release OCT-
+wait 300
+shot home-length-released.png
+expect radio_length_filter 3
+expect radio_catalog_item 0
+expect ap_playing 0
+tap SEL
+wait 6000
+expect ap_playing 1
+expect radio_length_match 1
+press OCT-
+turn K1 -2
+release OCT-
+expect radio_length_filter 1
+expect ap_playing 1
+expect radio_length_match 0
+turn SELECT 1
+wait 6000
+expect ap_playing 1
+expect radio_length_match 1
+press OCT-
+turn K1 -1
+release OCT-
+turn PRESET 2
+expect radio_theme_filter 2
+expect radio_length_filter 0
+expect ap_playing 1
+tap SEL
+wait 6000
+expect ap_playing 1
+expect radio_length_match 1
+press OCT-
+turn K2 1
+turn K3 1
+turn K4 2
+release OCT-
+expect radio_region_filter 1
+expect radio_end_mode 1
+expect radio_loop_fade 140
+turn PRESET -2
+tap SEL
+wait 6000
+expect radio_length_match 1
+radio_eof
+wait 6000
+expect ap_playing 1
+expect radio_length_match 1
+press OCT-
+turn K3 1
+turn K4 -1
+release OCT-
+expect radio_end_mode 2
+expect radio_loop_fade 70
+radio_eof
+wait 6000
+expect ap_playing 0

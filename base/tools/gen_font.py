@@ -194,15 +194,26 @@ def main(out):
         h, glyphs = render(ttf, px, scale, pixel, first, last)
         if name == "XS":
             xs_height = h
+        subset = os.environ.get(f"FM1_FONT_{name}_CHARS")
+        if subset is not None:
+            fallback = glyphs[ord("?") - first]
+            glyphs = [glyph if chr(code) in subset else fallback
+                      for code, glyph in enumerate(glyphs, first)]
         data, offs, rows, tops = [], [], [], []
+        bitmaps = {}
         for adv, bw, g in glyphs:
-            offs.append(len(data))
             rows.append(ink_rows(g, bw, h))
             tops.append(ink_top(g, bw, rows[-1]))
+            encoded = []
             for y in range(tops[-1], rows[-1]):
                 row = g[y * bw:(y + 1) * bw] + [0]
                 for x in range(0, bw, 2):
-                    data.append((row[x] << 4) | row[x + 1])
+                    encoded.append((row[x] << 4) | row[x + 1])
+            bitmap = bytes(encoded)
+            if bitmap not in bitmaps:
+                bitmaps[bitmap] = len(data)
+                data.extend(bitmap)
+            offs.append(bitmaps[bitmap])
         assert len(data) < 65536
         lines.append(f"static const uint8_t FONT_{name}_DATA[{len(data)}] = {{")
         for i in range(0, len(data), 24):

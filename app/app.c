@@ -226,13 +226,15 @@ static char ui_msg[40];
 #define UI_KEY 72                         /* a row's summary, to skip drawing it unchanged (72: the pool is full) */
 static char ui_key[UI_ROWS][UI_KEY] __attribute__((section(".pool")));
 
+static void ui_hint_text(const char *left,const char *right,int y);
+
 static void ui_row(int slot, uint32_t y, uint32_t h, const char *l, const char *r, uint16_t lc, uint16_t rc,
                    uint16_t bg)
 {
     char key[UI_KEY];
     int footer=y==226;
-    const felucca_font_t *font=footer?&FONT_T:&FONT_S;
-    int x=footer?7:8;
+    const felucca_font_t *font=&FONT_S;
+    int x=8;
     snprintf(key, sizeof key, "%u%s|%s|%x%x%x", (unsigned)y, l, r, lc, rc, bg);
     if (slot < UI_ROWS) {
         if (w_eq(ui_key[slot], key))
@@ -240,6 +242,12 @@ static void ui_row(int slot, uint32_t y, uint32_t h, const char *l, const char *
         memcpy(ui_key[slot], key, sizeof key);
     }
     cv_begin(240, h, bg);
+    if(footer) {
+        cv_rect(0,0,240,1,K_LINE);
+        ui_hint_text(l,r,((int)h-FONT_T.h)/2);
+        cv_blit(0,y);
+        return;
+    }
     int rw=text_w(font,r);
     char label[48];
     w_cpy(label,l,sizeof label);
@@ -248,7 +256,6 @@ static void ui_row(int slot, uint32_t y, uint32_t h, const char *l, const char *
     int center=((int)h-(int)font->h)/2;
     cv_text(x,center,font,label,lc);
     cv_text(240-x-rw,center,font,r,rc);
-    if(footer) cv_rect(0,0,240,1,K_LINE);
     cv_blit(0,y);
 }
 
@@ -302,8 +309,8 @@ static void ui_status(void)
             w_cpy(nm, radio_status_str(), sizeof nm);
         ui_row(5, 148, 28, "STREAM", nm, K_DIM, rc, K_BG);
     }
-    ui_row(13, 226, 14, wifi_st == WS_OFF ? "PLAY WI-FI ON   SEL NETWORKS" : "PLAY WI-FI OFF   SEL NETWORKS",
-           "HOME", K_DIM, K_DIM, K_BG);
+    ui_row(13, 226, 14, wifi_st == WS_OFF ? "PLAY:WI-FI ON|SEL:NETWORKS" : "PLAY:WI-FI OFF|SEL:NETWORKS",
+           "HOME:EXIT", K_DIM, K_DIM, K_BG);
 }
 
 static void ui_nets(void)
@@ -350,7 +357,8 @@ static void ui_nets(void)
         }
     }
     ui_row(12, 206, 16, ui_msg, "", K_CORAL, K_DIM, K_BG);
-    ui_row(13, 226, 14, "PLAY JOIN   SAVE PASSWORD", "HOME", K_DIM, K_DIM, K_BG);
+    ui_row(13,226,14,scan_n<0 || ui_sel>=scan_n?"PLAY:ADD NET":"PLAY:JOIN|SAVE:PASS",
+           "SEL:SCAN|HOME:EXIT",K_DIM,K_DIM,K_BG);
 }
 
 /* ---- the password page: the 27 keys type (F3 = a ... E5 = z, G5 = delete); hold OCT- for capitals, OCT+ for
@@ -451,7 +459,7 @@ static void ui_pass(void)
            "OCT- CAPS   OCT+ 123", layer ? K_CORAL : K_DIM, K_DIM, K_BG);
     ui_piano(4, 128, layer, pw_keys);
     ui_row(12, 206, 16, ui_msg, "", K_CORAL, K_DIM, K_BG);
-    ui_row(13, 226, 14, pw_other == 1 ? "PLAY NEXT" : "PLAY SAVE + JOIN", "HOME CANCEL", K_DIM, K_DIM, K_BG);
+    ui_row(13, 226, 14, pw_other == 1 ? "PLAY:NEXT" : "PLAY:JOIN", "HOME:EXIT", K_DIM, K_DIM, K_BG);
 }
 
 #include "aporee_ui.c"
@@ -800,7 +808,11 @@ int app_host_cmd(const char *cmd,const char *a,const char *b,const char *c,const
         return 1;
     }
     if(!strcmp(cmd,"usb_audio")) {host_usb_audio=atoi(a)!=0;return 1;}
-    if(!strcmp(cmd,"splash")) {app_splash();return 1;}
+    if(!strcmp(cmd,"splash")) {
+        if(*a) intro_frame((unsigned)mosaic_limit(atoi(a),0,INTRO_FRAMES),1);
+        else app_splash();
+        return 1;
+    }
     if(!strcmp(cmd,"screen_mem")) {host_screen_available=(uint32_t)atoi(a);return 1;}
     if(!strcmp(cmd,"screen")) {
         if(!strcmp(a,"on")) {char path[512];snprintf(path,sizeof path,"%s/%s",plat_host_dir,b);host_screen_file(path);screen_command(2);}
@@ -822,6 +834,15 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"radio_catalog_item")) *got=radio_memory->quality.catalog_item;
     else if(!strcmp(what,"radio_catalog_seen")) *got=(int)mosaic_catalog_seen_count();
     else if(!strcmp(what,"radio_catalog_lookup")) *got=ap_fetching;
+    else if(!strcmp(what,"radio_length_filter")) *got=ap_length_filter;
+    else if(!strcmp(what,"radio_theme_filter")) *got=ap_theme_filter;
+    else if(!strcmp(what,"radio_region_filter")) *got=radio_memory->ap_region;
+    else if(!strcmp(what,"radio_end_mode")) *got=radio_memory->ap_end;
+    else if(!strcmp(what,"radio_loop_fade")) *got=35<<radio_memory->ap_fade;
+    else if(!strcmp(what,"radio_length_match")) {
+        unsigned item=radio_memory->quality.catalog_item;
+        *got=item && mosaic_catalog_matches(item-1u);
+    }
     else if(!strcmp(what,"radio_source")) *got=(int)mosaic_source;
     else if(!strcmp(what,"radio_focus")) *got=(int)mosaic_focus[mosaic_source];
     else if(!strcmp(what,"live_genre")) *got=radio_memory->live_genre;
@@ -829,6 +850,8 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"live_count")) *got=(int)live_count();
     else if(!strcmp(what,"play_led")) *got=(lit_btn&RB(PLAY))!=0;
     else if(!strcmp(what,"rec_led")) *got=(lit_btn&RB(REC))!=0;
+    else if(!strcmp(what,"save_led")) *got=(lit_btn&RB(SAVE))!=0;
+    else if(!strcmp(what,"home_knobs")) *got=mosaic_home_knobs_visible();
     else if(!strcmp(what,"transport_glow")) *got=(dim_btn&(RB(PLAY)|RB(REC)))!=0;
     else if(!strcmp(what,"slot")) *got=mosaic.slot;
     else if(!strcmp(what,"capture")) *got=radio_recording;
@@ -920,6 +943,10 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"morph_pan_b")) *got=mosaic_morph_point(mosaic.slot,1,MORPH_PAN);
     else if(!strcmp(what,"arp_notes")) *got=(int)__builtin_popcount(radio_memory->arp[mosaic.slot].notes);
     else if(!strcmp(what,"arp_index")) *got=radio_memory->arp[mosaic.slot].index;
+    else if(!strcmp(what,"arp_scale")) *got=mosaic.scale[SCALE_ARP];
+    else if(!strcmp(what,"orbit_scale")) *got=mosaic.scale[SCALE_ORBIT];
+    else if(!strcmp(what,"euclid_scale")) *got=mosaic.scale[SCALE_EUCLID];
+    else if(!strcmp(what,"seq_stride")) *got=(int)radio_voices[mosaic.slot].dry_stride;
     else if(!strcmp(what,"arp_stride")) *got=(int)radio_voices[mosaic.slot].stride;
     else if(!strcmp(what,"solo_mask")) *got=radio_memory->solo_mask;
     else if(!strcmp(what,"seq_channel")) *got=(int)mosaic_surface_channel();
@@ -1094,7 +1121,7 @@ static void lights(void)
     uint32_t lb=RB(HOME),lk=0;
     unsigned i;
     if(radio_memory && mosaic_page(ui_page)) {
-        lb=mosaic_section_led()|(mosaic_shift_led()?MOSAIC_SHIFT:0u)|(mosaic_fine_trim_available()?RB(OCTUP):0u);
+        lb=mosaic_section_led()|mosaic_shift_led()|(mosaic_fine_trim_available()?RB(OCTUP):0u);
         if(radio_recording) lb=RB(REC);
         else {
             lb|=RB(SEL);
@@ -1145,8 +1172,10 @@ void app_frame(void)
         }
     }
     lights();
-    if (hud_draw_due(plat_ms() - last_draw)) {
-        last_draw = plat_ms();
+    int redraw=hud_draw_due(plat_ms()-last_draw);
+    hud_home_title_tick(redraw);
+    if(redraw) {
+        last_draw=plat_ms();
         ui_draw();
     }
 }
@@ -1180,7 +1209,7 @@ void app_loop(void)
 /* Host UI fixture, explicitly simulated. Device uses net/aporee_net.c. */
 #include "regions.c"
 volatile int radio_net_state, radio_net_aac;
-volatile uint32_t radio_rd, radio_wr;
+volatile uint32_t radio_rd, radio_wr, radio_loop_at, radio_file_size;
 char radio_net_why[32], radio_net_name[48];
 volatile int ap_state, ap_indexing;
 volatile uint32_t ap_bytes;
@@ -1189,6 +1218,7 @@ ap_track_t ap_track;
 static unsigned host_pick;
 static uint32_t host_metadata_at;
 static FILE *host_stream;
+static int host_loop;
 static uint8_t *host_ring;
 static uint32_t host_ring_size, host_stream_t0, host_stream_tick;
 static uint32_t host_window_tick, host_window_used;
@@ -1217,7 +1247,13 @@ static void host_net_poll(void)
         unsigned got=(unsigned)fread(host_ring+at,1,n,host_stream);
         radio_wr+=got;
         host_window_used+=got;
-        if(!got) {fclose(host_stream);host_stream=0;radio_net_state=RN_ENDED;}
+        if(!got) {
+            if(host_loop) {
+                if(radio_loop_at) return;
+                radio_loop_at=radio_wr;
+                rewind(host_stream);
+            } else {fclose(host_stream);host_stream=0;radio_net_state=RN_ENDED;}
+        }
     }
 }
 int ap_start(uint16_t region) {
@@ -1245,13 +1281,17 @@ int ap_start_near(int32_t lat,int32_t lon)
     return rc;
 }
 int radio_net_start(const char *u,uint8_t *b,uint32_t n,int retry) {
-    (void)retry;
+    host_loop=retry==2;
+    radio_loop_at=radio_file_size=0;
     const char *fixture=getenv("APOREE_TEST_MP3");
     const char *stream=getenv("APOREE_TEST_STREAM");
     (void)u;
     if(stream) {
         host_stream=fopen(stream,"rb");
         if(host_stream) {
+            fseek(host_stream,0,SEEK_END);
+            radio_file_size=(uint32_t)ftell(host_stream);
+            rewind(host_stream);
             host_ring=b;host_ring_size=n;radio_rd=radio_wr=0;
             host_stream_t0=host_stream_tick=host_window_tick=plat_ms();host_window_used=0;radio_net_state=RN_STREAMING;return 0;
         }

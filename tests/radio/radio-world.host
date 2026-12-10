@@ -19,6 +19,31 @@ expect slot 0
 turn SELECT 1
 expect radio_focus 6
 shot home-live-genre.png
+expect home_knobs 0
+turn K1 -1
+expect home_knobs 1
+expect radio_level 100
+turn K1 -1
+expect radio_level 99
+turn K2 1
+expect radio_pan 0
+wait 3200
+expect home_knobs 0
+turn K1 -1
+expect home_knobs 1
+expect radio_level 99
+press OCT-
+turn K1 -7
+turn K2 6
+turn K3 -9
+turn K4 -1
+wait 100
+shot home-live-mix.png
+release OCT-
+expect radio_level 92
+expect radio_pan 6
+expect radio_fx_send 91
+expect monitor 0
 
 # Country changes the station list while preserving the capture track.
 turn ALGO 2
@@ -34,11 +59,31 @@ expect radio_focus >5
 expect slot 0
 shot home-world-country.png
 press OCT-
-tap SAVE
+turn K1 2
+turn K2 -6
+turn K3 4
+turn K4 1
 release OCT-
+expect radio_level 94
+expect radio_pan 0
+expect radio_fx_send 95
+expect monitor 1
+press OCT+
+tap SAVE
+release OCT+
 turn ALGO 1
 expect radio_source 3
 expect favorites 1
+press OCT-
+turn K1 6
+turn K2 4
+turn K3 5
+turn K4 -1
+release OCT-
+expect radio_level 100
+expect radio_pan 4
+expect radio_fx_send 100
+expect monitor 0
 wait 2200
 reboot
 wait 200
