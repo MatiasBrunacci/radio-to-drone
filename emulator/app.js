@@ -1,7 +1,11 @@
-/* Fetch the selected stream through the local catalog relay. */
+/* Fetch an MP3 stream for the emulator’s decoder and mixer. */
 let port;
 let report;
 let active;
+
+const localHost = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+const relayUrl = document.querySelector('meta[name="radio-stream-relay"]')?.content
+  || (localHost ? "../radio-stream" : "");
 
 export function attach({ node, status }) {
   port = node.port;
@@ -41,20 +45,42 @@ async function tune(generation, url) {
     let response;
     try {
       const options = { signal: stream.abort.signal, credentials: "omit", cache: "no-store" };
-      const relay = new URL("../radio-stream", location.href);
-      relay.searchParams.set("url", url);
-      response = await fetch(relay, options);
-      if (response.status === 404) response = await fetch(address, options);
+      if (relayUrl) {
+        const relay = new URL(relayUrl, location.href);
+        relay.searchParams.set("url", url);
+        response = await fetch(relay, options);
+        if (response.status === 404) response = await fetch(address, options);
+      } else {
+        response = await fetch(address, options);
+      }
     } finally {
       clearTimeout(timeout);
     }
-    if (response.status === 415 || /aac|mp4|mpegurl|ogg|html|flac/i.test(response.headers.get("content-type") || "")) {
+    const unsupported = "This source uses a format the emulator cannot decode. Choose an MP3 stream.";
+    if (response.status === 415) {
       stream.abort.abort();
       send(stream, "end", { status: 2 });
-      report("This station does not provide an MP3 stream. Try another station or Demo radio.");
+      report(unsupported);
       return;
     }
-    if (!response.ok || !response.body) throw new Error("Stream unavailable");
+    if (!response.ok || !response.body) {
+      report(`The audio server returned HTTP ${response.status}. Try again or choose another stream.`);
+      send(stream, "end", { status: 1 });
+      return;
+    }
+    const contentType = (response.headers.get("content-type") || "").split(";", 1)[0].trim();
+    if (/^(text\/html|application\/json)$/i.test(contentType)) {
+      stream.abort.abort();
+      send(stream, "end", { status: 1 });
+      report("The station sent a web page instead of audio. Try another stream.");
+      return;
+    }
+    if (/(aac|mp4|mpegurl|ogg|flac)/i.test(contentType)) {
+      stream.abort.abort();
+      send(stream, "end", { status: 2 });
+      report(unsupported);
+      return;
+    }
     const reader = response.body.getReader();
     for (;;) {
       const { done, value } = await reader.read();
@@ -71,7 +97,9 @@ async function tune(generation, url) {
   } catch {
     if (stream.cancelled) return;
     send(stream, "end", { status: 1 });
-    report("The browser could not open this station. Try another station or Demo radio.");
+    report(relayUrl
+      ? "The stream could not be reached. Try again or choose another station."
+      : "This stream is unavailable in the browser. Some providers block cross-site audio. Try FIP, Radio Paradise, or Demo radio.");
   }
 }
 
