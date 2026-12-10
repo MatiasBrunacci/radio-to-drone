@@ -1,0 +1,9 @@
+/* Set the release links and demo video when they are available. */
+window.radioToDroneSite = {
+  githubUrl: "https://github.com/MatiasBrunacci/radio-to-drone",
+  demoVideoUrl: "",
+  installerUrl: "",
+  firmwareUrl: "",
+};
+
+Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.0.0.fwsc", "releaseStatus": "Radio To Drone 1.0.0 for the M-VAVE FM-1."});

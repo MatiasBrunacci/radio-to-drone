@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <meta name="description" content="Turn the M-VAVE FM-1 into a generative ambient instrument. Explore Radio To Drone, play it in a browser, and learn the controls with the illustrated manual.">
+  <title>Radio To Drone — Firmware for M-VAVE FM-1</title>
+  <link rel="icon" href="assets/mark.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site-config.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span>Radio To Drone</a>
+      <nav aria-label="Main navigation">
+        <a href="#instrument">Instrument</a>
+        <a href="#manual">Manual</a>
+        <span class="nav-github" data-github title="GitHub repository coming soon">GitHub <small>Soon</small></span>
+        <a href="#emulator">Emulator</a>
+        <a class="nav-release" href="#release">Install</a>
+      </nav>
+    </div>
+  </header>
+  <main id="content">
+    <section class="hero" id="home">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> Version 1.0 for M-VAVE FM-1</p>
+          <h1>RADIO TO<br><em>DRONE</em></h1>
+          <p class="lede">Turn radio into a generative ambient instrument.</p>
+          <p class="creator">Created by <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a></p>
+          <p class="intro">Tune in to radio stations and field recordings over Wi-Fi. Capture a fragment, stretch it into a texture, and play three tracks while the radio stays live.</p>
+          <div class="actions"><a class="button primary" href="#emulator">Try the emulator</a><a class="button secondary" href="#first-session">Read the manual</a></div>
+        </div>
+        <figure class="hero-figure">
+          <div class="product-photo">
+            <img class="product-body" src="assets/fm-1.webp" width="1000" height="1000" alt="M-VAVE FM-1 photographed from above, with its eight knobs, transport buttons, and 27-key touch keyboard" fetchpriority="high">
+            <img class="product-lcd" src="assets/screens-web/home.png" width="720" height="720" alt="Radio To Drone on the FM-1 display, with a coral marker highlighting a soundscape on the globe" fetchpriority="high">
+          </div>
+          <figcaption>M-VAVE FM-1 <a class="caption-right" href="https://www.m-vave.com/product?id=fm-1">Photo by M-VAVE</a></figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="signal" aria-label="Workflow"><div class="shell signal-inner"><a href="#radio">Tune</a><a href="#capture">Capture</a><a href="#engines">Transform</a><a href="#sequencers">Sequence</a><a href="#mix">Mix</a></div></div>
+    <section class="section demo-section" id="demo">
+      <div class="shell demo-grid">
+        <div>
+          <p class="eyebrow"><span></span> Hardware demo</p>
+          <h2>Radio To Drone in action.</h2>
+          <p class="section-intro" id="demo-caption">A hands-on session with creator <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a> on the FM-1.<span id="demo-availability"> The video is coming soon.</span></p>
+          <a class="button secondary" href="#emulator">Play it in your browser</a>
+        </div>
+        <figure class="demo-media" id="demo-media">
+          <img src="assets/screens-web/startup.png" width="720" height="720" alt="Radio To Drone startup screen with the globe, coral sweep, and creator credit" loading="lazy">
+          <figcaption>Radio To Drone startup screen</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="section shell" id="instrument">
+      <p class="eyebrow"><span></span> The instrument</p>
+      <h2>From signal to texture.</h2>
+      <p class="section-intro">Record sounds as you find them and turn each take into a layer with its own playback engine and effects. The radio has its own channel, so the live source can stay in the mix.</p>
+      <div class="feature-grid">
+        <a class="feature" href="#radio"><img src="assets/screens-web/home.png" width="720" height="720" loading="lazy" alt="The globe on the RADIO screen"><div><small>HOME</small><h3>Explore the airwaves</h3><p>Browse stations by genre or country, explore radio aporee by theme and region, and save favorites.</p></div></a>
+        <a class="feature" href="#engines"><img src="assets/screens-web/grain.png" width="720" height="720" loading="lazy" alt="Waveform and reading window on GRAIN"><div><small>EDIT</small><h3>Three playback engines</h3><p>Trim and loop with Clip, build clouds with Grain, or slow time with Stretch.</p></div></a>
+        <a class="feature" href="#sequencers"><img src="assets/screens-web/euclid.png" width="720" height="720" loading="lazy" alt="Four concentric rings of the Euclid sequencer"><div><small>SEQ / LFO</small><h3>Patterns that evolve</h3><p>Play step patterns, Euclidean rhythms, three Orbit playheads, or an arpeggiator. Shape pitches with scales and automate parameters with Morph.</p></div></a>
+        <a class="feature" href="#mix"><img src="assets/screens-web/mix.png" width="720" height="720" loading="lazy" alt="Meters for the three tracks and radio channel"><div><small>GLO / FX</small><h3>Three tracks plus radio</h3><p>Mix four signals, shape them with Filter, Delay, and Reverb, and resample the result to a track.</p></div></a>
+      </div>
+    </section>
+    <section class="section emulator-section" id="emulator">
+      <div class="shell">
+        <p class="eyebrow"><span></span> Browser emulator</p>
+        <h2>Play Radio To Drone.</h2>
+        <p class="section-intro">Play Radio To Drone 1.0 in your browser. Click <kbd>OCT−</kbd> or <kbd>OCT+</kbd> to hold it, and click again to release. To load the example, press <kbd>SAVE</kbd>, turn <kbd>SELECT</kbd> to LOAD SCENE, then press <kbd>SEL</kbd>.</p>
+        <p class="local-help" id="local-help" hidden>Run <code>python3 site/serve.py</code> from the project root and open <a href="http://127.0.0.1:8767/#emulator">localhost:8767</a> to enable the emulator.</p>
+        <div id="emulator-frame"></div>
+        <noscript><p>Enable JavaScript and <a href="emulator/">open the emulator</a> to play the firmware.</p></noscript>
+        <a class="emulator-link" href="emulator/">Open emulator on its own page</a>
+      </div>
+    </section>
+    <section class="manual section" id="manual">
+      <div class="shell">
+        <p class="eyebrow"><span></span> User manual</p>
+        <h2>Learn to play.</h2>
+        <p class="section-intro">Labels in capitals match the FM-1 panel and display. Select a capture to enlarge it or view the original 240 × 240 pixels.</p>
+        <div class="manual-layout">
+          <nav class="manual-nav" aria-label="Manual chapters">
+            <a href="#first-session">First session</a><a href="#radio">Radio and Wi-Fi</a><a href="#capture">Capture and trim</a><a href="#engines">Grain and Stretch</a><a href="#sequencers">Sequencers and ARP</a><a href="#morph">Morph modulation</a><a href="#mix">Mix and effects</a><a href="#scenes">Scenes and USB audio</a>
+          </nav>
+          <div class="chapters">
+            <article class="chapter" id="first-session">
+              <h3>Your first session</h3>
+              <p class="chapter-intro">Start with the example scene, or turn a voice, instrument, or noise from the radio into your first layer.</p>
+              <h4>Load the demo scene</h4>
+              <p>In a fresh emulator session, press <kbd>SAVE</kbd>, turn <kbd>SELECT</kbd> one notch to LOAD SCENE, and press <kbd>SEL</kbd>. The local FM-1 session opens in MIX with three Stretch layers. The three layers use the recorded takes, so you can hear the scene even if the original radio stream is unavailable in your browser. With the built-in example, the screen opens in EUCLID. Press <kbd>PLAY</kbd> to hear it and <kbd>GLO</kbd> to explore the mix. If you’ve saved a scene, LOAD SCENE opens that scene. On the FM-1, press <kbd>SEQ</kbd> from HOME and then <kbd>SEL</kbd> with empty tracks to open the built-in example.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/demo-menu.png" data-screen aria-label="Enlarge capture: LOAD SCENE highlighted"><img src="assets/screens-web/demo-menu.png" alt="LOAD SCENE highlighted" width="720" height="720" loading="lazy"></a><figcaption>LOAD SCENE in the SAVE menu</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/euclid.png" data-screen aria-label="Enlarge capture: EUCLID with three tracks from the example scene"><img src="assets/screens-web/euclid.png" alt="EUCLID with three tracks from the example scene" width="720" height="720" loading="lazy"></a><figcaption>EUCLID with three tracks from the example scene</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/mix.png" data-screen aria-label="Enlarge capture: The example scene in MIX"><img src="assets/screens-web/mix.png" alt="The example scene in MIX" width="720" height="720" loading="lazy"></a><figcaption>The example scene in MIX</figcaption></figure>
+              </div>
+              <h4>Make a layer from the radio</h4>
+              <ol>
+                <li><a href="#wifi">Connect to Wi-Fi</a>. In <kbd>HOME</kbd>, choose LIVE with <kbd>ALGORITHM</kbd>, browse with <kbd>SELECT</kbd>, then press <kbd>SEL</kbd> to tune in.</li>
+                <li>Open <kbd>EDIT</kbd> and turn <kbd>PRESETS</kbd> to choose a track. Return to <kbd>HOME</kbd> and press <kbd>REC</kbd> when you hear something you want to keep.</li>
+                <li>In CLIP, trim the take with <kbd>K1</kbd> and <kbd>K2</kbd>. Set <kbd>K3</kbd> to FORWARD to loop it. Switch to GRAIN with <kbd>EDIT</kbd> and press <kbd>PLAY</kbd>. Try turning <kbd>K2</kbd> and <kbd>K3</kbd> as it plays.</li>
+                <li>When you want to keep the scene, press <kbd>SAVE</kbd>, choose SAVE SCENE, and press <kbd>SEL</kbd>.</li>
+              </ol>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/rec.png" data-screen aria-label="Enlarge capture: Recording a take on Track 1"><img src="assets/screens-web/rec.png" alt="Recording a take on Track 1" width="720" height="720" loading="lazy"></a><figcaption>Recording a take on Track 1</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/grain.png" data-screen aria-label="Enlarge capture: GRAIN playing the recorded clip"><img src="assets/screens-web/grain.png" alt="GRAIN playing the recorded clip" width="720" height="720" loading="lazy"></a><figcaption>GRAIN playing the recorded clip</figcaption></figure>
+              </div>
+            </article>
+            <article class="chapter" id="radio">
+              <h3>Radio and Wi-Fi</h3>
+              <p class="chapter-intro">In HOME, the globe shows the source’s location. The source and its active browser filter appear above the control hints. Long station names scroll within the title row.</p>
+              <h4><span id="wifi">Connect the FM-1</span></h4>
+              <p>Hold <kbd>OCT−</kbd> and press <kbd>GLO</kbd>. Press <kbd>SEL</kbd> to scan for networks, turn <kbd>SELECT</kbd> to find yours, and press <kbd>PLAY</kbd>. If prompted, use the FM-1 keys to enter the password. Hold <kbd>OCT−</kbd> for uppercase letters or <kbd>OCT+</kbd> for numbers and symbols. Press <kbd>PLAY</kbd> to save and connect, then return to <kbd>HOME</kbd> once you see CONNECTED.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/wifi.png" data-screen aria-label="Enlarge capture: Wi-Fi settings"><img src="assets/screens-web/wifi.png" alt="Wi-Fi settings" width="720" height="720" loading="lazy"></a><figcaption>Wi-Fi settings</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/networks.png" data-screen aria-label="Enlarge capture: Available Wi-Fi networks"><img src="assets/screens-web/networks.png" alt="Available Wi-Fi networks" width="720" height="720" loading="lazy"></a><figcaption>Available Wi-Fi networks</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/password.png" data-screen aria-label="Enlarge capture: Password entry keyboard"><img src="assets/screens-web/password.png" alt="Password entry keyboard" width="720" height="720" loading="lazy"></a><figcaption>Password entry keyboard</figcaption></figure>
+              </div>
+              <h4>Choose a source</h4>
+              <dl>
+                <dt>LIVE</dt><dd>Turn <kbd>PRESETS</kbd> to filter by genre and <kbd>SELECT</kbd> to browse stations. Press <kbd>SEL</kbd> to tune in.</dd>
+                <dt>SOUNDSCAPES</dt><dd>Browse 98 radio aporee field recordings. Turn <kbd>PRESETS</kbd> to choose ALL, WEATHER, BIRDS, WATER, or URBAN. Turn <kbd>SELECT</kbd> to browse matches. <kbd>PLAY</kbd> opens the focused recording and <kbd>SEL</kbd> finds a random match. The white countdown above the bitrate shows the time remaining.</dd>
+                <dt>WORLD</dt><dd>Turn <kbd>PRESETS</kbd> to change country. Pick a station with <kbd>SELECT</kbd> and press <kbd>SEL</kbd> to tune in.</dd>
+                <dt>FAVORITES</dt><dd>Hold <kbd>OCT+</kbd> and press the lit <kbd>SAVE</kbd> button in HOME to add or remove the focused source. Return to your favorites with <kbd>ALGORITHM</kbd>. The list starts empty.</dd>
+              </dl>
+              <p>In HOME, <kbd>PLAY</kbd> starts or stops the radio. If it is tuned in with monitoring turned off, the first press turns monitoring back on.</p>
+              <p>HOME remembers your last source and selection. If the radio was playing, it resumes after Wi-Fi connects.</p>
+              <h4>Reveal the HOME controls</h4>
+              <p>Hold <kbd>OCT−</kbd> to show <kbd>K1–K4</kbd> and adjust them immediately. You can also turn a K knob once to reveal the controls. The next step of that knob adjusts its value. The controls close after three seconds without a turn.</p>
+              <dl>
+                <dt>SOUNDSCAPES</dt><dd><kbd>K1</kbd> sets LENGTH and <kbd>K2</kbd> sets REGION. These filters apply when you choose the next recording. <kbd>K3</kbd> sets END to LOOP, NEXT, or STOP. NEXT chooses another matching recording at the natural end. <kbd>K4</kbd> sets the loop FADE to 35, 70, or 140 ms.</dd>
+                <dt>LIVE, WORLD, FAVORITES</dt><dd><kbd>K1</kbd> sets LEVEL, <kbd>K2</kbd> sets PAN, <kbd>K3</kbd> sets the radio’s FX SEND, and <kbd>K4</kbd> switches MON monitoring on or off. LEVEL, PAN, and SEND share their settings with MIX. Turning MON off leaves the stream running.</dd>
+              </dl>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/soundscapes-options.png" data-screen aria-label="Enlarge capture: Soundscapes length, region, end behavior, and loop fade"><img src="assets/screens-web/soundscapes-options.png" alt="Soundscapes length, region, end behavior, and loop fade" width="720" height="720" loading="lazy"></a><figcaption>Soundscapes length, region, end behavior, and loop fade</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/live-options.png" data-screen aria-label="Enlarge capture: Radio level, pan, effect send, and monitoring in HOME"><img src="assets/screens-web/live-options.png" alt="Radio level, pan, effect send, and monitoring in HOME" width="720" height="720" loading="lazy"></a><figcaption>Radio level, pan, effect send, and monitoring in HOME</figcaption></figure>
+              </div>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/live.png" data-screen aria-label="Enlarge capture: LIVE with the genre filter"><img src="assets/screens-web/live.png" alt="LIVE with the genre filter" width="720" height="720" loading="lazy"></a><figcaption>LIVE with the genre filter</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/home.png" data-screen aria-label="Enlarge capture: SOUNDSCAPES playing a radio aporee recording"><img src="assets/screens-web/home.png" alt="SOUNDSCAPES playing a radio aporee recording" width="720" height="720" loading="lazy"></a><figcaption>SOUNDSCAPES playing a radio aporee recording</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/world.png" data-screen aria-label="Enlarge capture: WORLD with the country filter"><img src="assets/screens-web/world.png" alt="WORLD with the country filter" width="720" height="720" loading="lazy"></a><figcaption>WORLD with the country filter</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/favorites.png" data-screen aria-label="Enlarge capture: Empty FAVORITES page"><img src="assets/screens-web/favorites.png" alt="The empty FAVORITES page" width="720" height="720" loading="lazy"></a><figcaption>Empty FAVORITES page</figcaption></figure>
+              </div>
+            </article>
+            <article class="chapter" id="capture">
+              <h3>Capture and trim a clip</h3>
+              <p class="chapter-intro">Each take lives on one of the three tracks. In EDIT, turn PRESETS to switch tracks.</p>
+              <h4>Record a take</h4>
+              <p>Tune in from HOME and press <kbd>REC</kbd>. The take can run for up to two seconds. Press <kbd>REC</kbd> again to stop early. To keep an existing take, select a free track before recording. Radio captures use the clean signal, even when you’re listening through effects.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/rec.png" data-screen aria-label="Enlarge capture: CLIP while recording"><img src="assets/screens-web/rec.png" alt="CLIP while recording" width="720" height="720" loading="lazy"></a><figcaption>CLIP while recording</figcaption></figure>
+              </div>
+              <h4>Edit the waveform</h4>
+              <p>In CLIP, adjust the start and end with <kbd>K1</kbd> IN and <kbd>K2</kbd> OUT. Hold <kbd>OCT+</kbd> for finer adjustments. Use <kbd>K3</kbd> to select ONE SHOT, FORWARD, REVERSE, or PING PONG. <kbd>K4</kbd> switches radio monitoring on or off.</p>
+              <p>Press <kbd>PLAY</kbd> to play the clip, or use the keys to trigger pitched notes. <kbd>SEL</kbd> toggles the track between DRY and FX. Hold <kbd>OCT−</kbd> for SLICES, AUTO PLAY, FADE, and CLIP GAIN. When AUTO PLAY is enabled, finishing a radio take turns off monitoring and starts the clip.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/clip.png" data-screen aria-label="Enlarge capture: Trim points, loop direction, and radio monitor"><img src="assets/screens-web/clip.png" alt="Trim points, loop direction, and radio monitor" width="720" height="720" loading="lazy"></a><figcaption>Trim points, loop direction, and radio monitor</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/clip-options.png" data-screen aria-label="Enlarge capture: CLIP options while holding OCT−"><img src="assets/screens-web/clip-options.png" alt="CLIP options while holding OCT−" width="720" height="720" loading="lazy"></a><figcaption>CLIP options while holding OCT−</figcaption></figure>
+              </div>
+            </article>
+            <article class="chapter" id="engines">
+              <h3>Grain and Stretch</h3>
+              <p class="chapter-intro">Press EDIT or turn SELECT in the editor to cycle through CLIP, GRAIN, and STRETCH. The current engine keeps playing as you browse. Press PLAY on the page of the engine you want to use.</p>
+              <h4>Grain · build clouds of sound</h4>
+              <p><kbd>K1</kbd> POSITION chooses where to read the clip. <kbd>K2</kbd> SIZE sets grain length, <kbd>K3</kbd> DENSITY sets how many grains start per second, and <kbd>K4</kbd> SPREAD changes how widely they are scattered. Press <kbd>SEL</kbd> to freeze or release the reading position.</p>
+              <p>Hold <kbd>OCT−</kbd> for SCAN speed, DRY/WET balance, and INTERVAL between grains. QUALITY applies across all Grain tracks. Choose 22 kHz, 44 kHz, or AUTO to let the firmware adapt to the current load.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/grain.png" data-screen aria-label="Enlarge capture: Grain position, size, density, and spread"><img src="assets/screens-web/grain.png" alt="Grain position, size, density, and spread" width="720" height="720" loading="lazy"></a><figcaption>Grain position, size, density, and spread</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/grain-options.png" data-screen aria-label="Enlarge capture: Grain scan speed, mix, interval, and quality"><img src="assets/screens-web/grain-options.png" alt="Grain scan speed, mix, interval, and quality" width="720" height="720" loading="lazy"></a><figcaption>Grain scan speed, mix, interval, and quality</figcaption></figure>
+              </div>
+              <h4>Stretch · slow time</h4>
+              <p>Use <kbd>K1</kbd> to choose 8×, 16×, or 32×, and <kbd>K2</kbd> to select the quality profile. Start on AUTO to let the firmware adjust to the current load. Stretch follows the clip’s trim, loop, and fade settings.</p>
+              <p>Turn <kbd>K3</kbd> (PITCH) to transpose from −24 to +24 semitones. Turn <kbd>K4</kbd> (FINE) for an offset of −600 to +600 cents in one-cent steps. You can tune a playing track while the playhead and stretch ratio carry on. SAVE SCENE keeps each track’s tuning.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/stretch.png" data-screen aria-label="Enlarge capture: STRETCH with PITCH and FINE controls"><img src="assets/screens-web/stretch.png" alt="STRETCH at 16× in AUTO, transposed down 12 semitones and 25 cents" width="720" height="720" loading="lazy"></a><figcaption>Stretch ratio, quality, pitch, and fine tuning</figcaption></figure>
+              </div>
+            </article>
+            <article class="chapter" id="sequencers">
+              <h3>Sequencers and ARP</h3>
+              <p class="chapter-intro">Press SEQ to cycle through STEPS, EUCLID, and ORBIT. PLAY starts or stops the pattern. To switch between Orbit and Steps/Euclid, stop playback first and then start it from the desired page.</p>
+              <h4>Steps and Euclid</h4>
+              <p>In STEPS, turn <kbd>PRESETS</kbd> to choose the track and press the white keys to toggle steps. Set the tempo with <kbd>K1</kbd>. If the clip uses slices, pick which one to trigger with <kbd>K2</kbd>. In EUCLID, the four knobs adjust steps, pulses, rotation, and probability. Track 1 is the inner ring and RADIO is the outer ring. Turn <kbd>ALGORITHM</kbd> to choose a scale. Pitched modes move sampler hits through the scale as the pattern advances. The RADIO ring still controls its rhythmic gate.</p>
+              <p>Choose RADIO with <kbd>PRESETS</kbd> to sequence the live signal’s gate. In STEPS, the gate opens on marked steps. An empty row lets the radio through continuously. In EUCLID, <kbd>SEL</kbd> toggles the radio between the Euclidean gate and the STEPS row.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/steps.png" data-screen aria-label="Enlarge capture: Step grid with four lanes"><img src="assets/screens-web/steps.png" alt="Step grid with four lanes" width="720" height="720" loading="lazy"></a><figcaption>Step grid with four lanes</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/euclid.png" data-screen aria-label="Enlarge capture: Euclidean pulses arranged in four rings"><img src="assets/screens-web/euclid.png" alt="Euclidean pulses arranged in four rings" width="720" height="720" loading="lazy"></a><figcaption>Euclidean pulses arranged in four rings</figcaption></figure>
+              </div>
+              <h4>Orbit · one phrase, three playheads</h4>
+              <p>Enter notes with the keys, move the cursor with <kbd>SELECT</kbd>, and clear the highlighted note with <kbd>SEL</kbd>. Each playhead triggers its track’s clip along the same phrase. Choose a playhead with <kbd>PRESETS</kbd> and use <kbd>K1–K4</kbd> for speed, direction, transposition, and enable. Turn <kbd>ALGORITHM</kbd> to choose the scale for the phrase. Orbit adjusts notes to that scale after transposition.</p>
+              <p>FWD and REV play in opposite directions. BOUNCE travels back and forth. PARTICLE chooses a programmed note when it reaches an edge. Hold <kbd>OCT−</kbd> to adjust length, BPM, swing, and the playhead’s starting position.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/orbit.png" data-screen aria-label="Enlarge capture: Orbit phrase and playhead controls"><img src="assets/screens-web/orbit.png" alt="Orbit phrase and playhead controls" width="720" height="720" loading="lazy"></a><figcaption>Orbit phrase and playhead controls</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/orbit-options.png" data-screen aria-label="Enlarge capture: Orbit length, BPM, swing, and starting offset"><img src="assets/screens-web/orbit-options.png" alt="Orbit length, BPM, swing, and starting offset" width="720" height="720" loading="lazy"></a><figcaption>Orbit length, BPM, swing, and starting offset</figcaption></figure>
+              </div>
+              <h4>ENV and ARP</h4>
+              <p>In <kbd>ENV</kbd>, pick a track and use <kbd>K1–K3</kbd> for the attack, duration, and release of its Euclidean pulses.</p>
+              <p>In <kbd>ARP</kbd>, one key triggers a pitched clip. Two or more arpeggiate at the scene’s tempo. Turn <kbd>PRESETS</kbd> to switch tracks and <kbd>SELECT</kbd> to choose the ARP scale. <kbd>K1–K4</kbd> control rate, order, gate length, and HOLD. Press <kbd>SEL</kbd> or <kbd>PLAY</kbd> to clear the selected track’s arpeggio.</p>
+              <p>ARP, ORBIT, and EUCLID each remember their own scale in a saved scene. Choose Chromatic, Major, Minor, Major Pentatonic, Minor Pentatonic, or Dorian. Chromatic keeps the entered notes in ARP and ORBIT and uses the clip pitch for EUCLID.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/env.png" data-screen aria-label="Enlarge capture: Attack, duration, and release in ENV"><img src="assets/screens-web/env.png" alt="Attack, duration, and release in ENV" width="720" height="720" loading="lazy"></a><figcaption>Attack, duration, and release in ENV</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/arp.png" data-screen aria-label="Enlarge capture: ARP keyboard with held notes"><img src="assets/screens-web/arp.png" alt="ARP keyboard with held notes" width="720" height="720" loading="lazy"></a><figcaption>ARP keyboard with held notes</figcaption></figure>
+              </div>
+            </article>
+            <article class="chapter" id="morph">
+              <h3>Modulate with Morph</h3>
+              <p class="chapter-intro">LFO opens MORPH. A parameter can move between two values, A and B, over time.</p>
+              <h4>Set up a route</h4>
+              <ol>
+                <li>Choose a track or RADIO with <kbd>PRESETS</kbd> and a destination with <kbd>SELECT</kbd>.</li>
+                <li>Set A with <kbd>K1</kbd>, B with <kbd>K4</kbd>, the curve with <kbd>K2</kbd>, and the full A → B → A cycle time with <kbd>K3</kbd>.</li>
+                <li>Hold <kbd>OCT−</kbd>. Enable ROUTE with <kbd>K3</kbd> and set the track to LOOP with <kbd>K2</kbd>. In HOLD, <kbd>K4</kbd> selects the fixed endpoint. Press <kbd>SEL</kbd> to copy the current parameter value into the selected endpoint.</li>
+              </ol>
+              <p>Modulate level, pan, filter cutoff, and Delay and Reverb sends. Grain adds position, size, density, and spread. Turn the filter on in FX to hear cutoff modulation.</p>
+              <p>On a Stretch track, select FINE as the Morph destination. Set the A and B offsets from −600 to +600 cents. Press <kbd>SEL</kbd> to copy the track’s current FINE setting to the selected endpoint. The PITCH setting still controls the base transposition.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/morph-fine.png" data-screen aria-label="Enlarge capture: FINE as a Stretch Morph destination"><img src="assets/screens-web/morph-fine.png" alt="Morph FINE with endpoints at −100 and +100 cents on a Stretch track" width="720" height="720" loading="lazy"></a><figcaption>FINE modulation on a Stretch track</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/morph.png" data-screen aria-label="Enlarge capture: Morph endpoints, curve, and cycle time"><img src="assets/screens-web/morph.png" alt="Morph endpoints, curve, and cycle time" width="720" height="720" loading="lazy"></a><figcaption>Morph endpoints, curve, and cycle time</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/morph-route.png" data-screen aria-label="Enlarge capture: Morph route and track mode"><img src="assets/screens-web/morph-route.png" alt="Morph route and track mode" width="720" height="720" loading="lazy"></a><figcaption>Morph route and track mode</figcaption></figure>
+              </div>
+            </article>
+            <article class="chapter" id="mix">
+              <h3>Mix and process</h3>
+              <p class="chapter-intro">MIX has four channels. K1–K3 correspond to the three tracks and K4 controls RADIO.</p>
+              <h4>Level, pan, and sends</h4>
+              <p>Press <kbd>GLO</kbd> or turn <kbd>SELECT</kbd> to cycle through LEVEL, PAN, and FX SEND. In FX SEND, use <kbd>PRESETS</kbd> to select a channel and press <kbd>SEL</kbd> to bypass or re-enable its effects. The send amount is retained while the channel shows FX OFF. To mute or solo a channel, hold <kbd>OCT−</kbd> and turn its knob left or right. <kbd>OCT−</kbd> + <kbd>SEL</kbd> clears solo.</p>
+              <p>The RADIO Delay and Reverb sends follow its channel level. Turning RADIO down to zero or muting it stops new audio from feeding the effects. Existing tails decay naturally. REC in HOME still captures the clean input.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/mix.png" data-screen aria-label="Enlarge capture: Channel levels and meters"><img src="assets/screens-web/mix.png" alt="Channel levels and meters" width="720" height="720" loading="lazy"></a><figcaption>Channel levels and meters</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/pan.png" data-screen aria-label="Enlarge capture: Pan controls for tracks and RADIO"><img src="assets/screens-web/pan.png" alt="Pan controls for tracks and RADIO" width="720" height="720" loading="lazy"></a><figcaption>Pan controls for tracks and RADIO</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/send.png" data-screen aria-label="Enlarge capture: FX SEND with Track 1 bypassed"><img src="assets/screens-web/send.png" alt="FX SEND shows FX OFF for Track 1 with its send still at 100%" width="720" height="720" loading="lazy"></a><figcaption>Track 1 bypassed with its send amount retained</figcaption></figure>
+              </div>
+              <h4>Filter, Delay, and Reverb</h4>
+              <p>Press <kbd>FX</kbd> or turn <kbd>SELECT</kbd> to change effect pages. Use <kbd>PRESETS</kbd> to select a track or RADIO. The control columns on screen follow <kbd>K1–K4</kbd> from left to right.</p>
+              <dl>
+                <dt>FILTER</dt><dd>Choose a filter type, cutoff, and resonance.</dd>
+                <dt>DELAY</dt><dd>SEND is per channel. TIME, FB, and TONE adjust the shared stereo delay. Hold <kbd>OCT−</kbd> for stereo or ping-pong, BPM sync, width, and return level.</dd>
+                <dt>REVERB</dt><dd>Set SEND per channel and shape the shared plate with DECAY, DAMP, and PRE DLY. Hold <kbd>OCT−</kbd> for return level, tone, modulation, and how much Delay feeds the Reverb. Press <kbd>SEL</kbd> to freeze or release the tail.</dd>
+              </dl>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/filter.png" data-screen aria-label="Enlarge capture: Filter cutoff and resonance"><img src="assets/screens-web/filter.png" alt="Filter cutoff and resonance" width="720" height="720" loading="lazy"></a><figcaption>Filter cutoff and resonance</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/delay.png" data-screen aria-label="Enlarge capture: Delay send and repeats"><img src="assets/screens-web/delay.png" alt="Delay send and repeats" width="720" height="720" loading="lazy"></a><figcaption>Delay send and repeats</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/reverb.png" data-screen aria-label="Enlarge capture: Plate reverb and its tail"><img src="assets/screens-web/reverb.png" alt="Plate reverb and its tail" width="720" height="720" loading="lazy"></a><figcaption>Plate reverb and its tail</figcaption></figure>
+              </div>
+            </article>
+            <article class="chapter" id="scenes">
+              <h3>Scenes and USB audio</h3>
+              <p class="chapter-intro">Save a scene to recall its clips, playback engines, settings, effects, and patterns.</p>
+              <h4>Save and recall</h4>
+              <p>Press <kbd>SAVE</kbd>, turn <kbd>SELECT</kbd> to choose SAVE SCENE or LOAD SCENE, and confirm with <kbd>SEL</kbd>.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/save.png" data-screen aria-label="Enlarge capture: Scene and USB audio menu"><img src="assets/screens-web/save.png" alt="Scene and USB audio menu" width="720" height="720" loading="lazy"></a><figcaption>Scene and USB audio menu</figcaption></figure>
+              </div>
+              <h4>Resample or record via USB</h4>
+              <p>To turn the mix into another clip, open GLO with at least one track playing and press <kbd>REC</kbd>. RESAMPLE captures up to two seconds of the tracks and effects returns. It uses a free track and opens the new clip in the editor. The direct radio monitor and MASTER level are outside the resampling path.</p>
+              <p>To record incoming USB audio on the FM-1, select a track in EDIT, send audio to the FM-1 from your computer, and press <kbd>OCT−</kbd> + <kbd>REC</kbd>. You can also choose <kbd>SAVE</kbd> → IMPORT USB AUDIO, then press <kbd>REC</kbd>.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/resample.png" data-screen aria-label="Enlarge capture: A resampled take in CLIP"><img src="assets/screens-web/resample.png" alt="A resampled take in CLIP" width="720" height="720" loading="lazy"></a><figcaption>A resampled take in CLIP</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/usb.png" data-screen aria-label="Enlarge capture: USB audio capture mode"><img src="assets/screens-web/usb.png" alt="USB audio capture mode" width="720" height="720" loading="lazy"></a><figcaption>USB audio capture mode</figcaption></figure>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section release" id="release">
+      <div class="shell release-inner">
+        <div>
+          <p class="eyebrow"><span></span> M-VAVE FM-1</p>
+          <h2>Install Radio To Drone.</h2>
+          <p class="section-intro" id="release-status">Radio To Drone 1.0 for the M-VAVE FM-1 includes the radio catalogs, three sampler tracks, and the built-in example scene. Connect to Wi-Fi to stream audio.</p>
+          <div class="actions">
+            <a class="button primary" id="release-install" hidden>Open installer</a>
+            <a class="button secondary" id="release-download" hidden>Download firmware</a>
+            <a class="button secondary" href="#emulator">Try in the browser</a>
+          </div>
+        </div>
+        <div class="install-guide">
+          <h3>Before you install</h3>
+          <p>Export any scenes, takes, or presets you want to keep before switching firmware. Returning to official V15 can erase Radio To Drone scenes, takes, and saved Wi-Fi settings.</p>
+          <h3>Install over USB</h3>
+          <p>Charge your FM-1, connect it with a USB data cable, and close other apps or tabs using MIDI. Follow the installer and keep the cable connected until the FM-1 restarts. Confirm the Radio To Drone startup screen before unplugging.</p>
+          <h3>Return to official V15</h3>
+          <p>Export your Radio To Drone session first. Then use <strong>Back to official V15</strong> in the Firmware Hub’s Official firmware section.</p>
+          <p><a href="https://thefirmwarehub.com/kb/#back-to-the-official-firmware">Firmware Hub’s V15 restoration guide</a></p>
+        </div>
+      </div>
+    </section>
+    <section class="section creator-section" id="creator">
+      <div class="shell release-inner">
+        <div><p class="eyebrow"><span></span> Creator</p><h2><a href="https://www.matiasbrunacci.com/">Matias Brunacci</a></h2><p class="section-intro">Creator of Radio To Drone, an independent firmware project built on FM1 Field.</p></div>
+        <div class="project-links">
+          <div class="actions">
+            <a class="button primary" href="https://paypal.me/matiasbrunacci">Donate via PayPal</a>
+            <span class="button pending-link" data-github>GitHub coming soon</span>
+          </div>
+          <p class="license-note">Firmware components follow their own licenses, including <a href="https://www.mozilla.org/en-US/MPL/2.0/">MPL 2.0</a> for FM1 Field. The original text of this website and manual is © Matias Brunacci. See the release repository for source and component notices when it opens.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner">
+    <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span>Radio To Drone</a>
+    <p>Firmware by <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a> · Built on FM1 Field.</p>
+    <span data-github>GitHub coming soon</span>
+    <a href="#home">Back to top</a>
+  </div></footer>
+  <dialog class="viewer" aria-labelledby="viewer-label">
+    <div class="viewer-head"><h2 id="viewer-label"></h2><form method="dialog"><button class="button secondary" autofocus>Close</button></form></div>
+    <img alt="" width="720" height="720">
+    <a class="viewer-original" target="_blank" rel="noopener">View original (240 × 240)</a>
+  </dialog>
+</body>
+</html>
