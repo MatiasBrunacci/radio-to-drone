@@ -3,6 +3,7 @@
      Copyright (C) 2026 Charles Vestal -->
 <html lang="en">
 <head>
+<meta name="radio-stream-relay" content="https://matiasbrunacci.com/radio-to-drone-stream.php">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radio To Drone in the browser</title>
@@ -681,7 +682,7 @@ async function switchOn() {
     });
     // the app's own part of the page (APP_DIR/web/emu/app.js), if it has one: attach({ node, ac, status }), and
     // message(m) for the worklet's { type: "app" } messages
-    appPart = await import("./app.js");
+    appPart = await import("./app.js?relay=1");
     if (appPart && appPart.attach) appPart.attach({ node, ac, status: (t) => showAlert(t) });
     node.port.postMessage({ type: "load", wasm, store: loadStore(), catalog, demo, master }, demo ? [wasm, catalog, demo] : [wasm, catalog]);
     await ready;
