@@ -9,5 +9,6 @@
   "color": "#FF765E",
   "play": "https://matiasbrunacci.github.io/radio-to-drone/#emulator",
   "cheat": "https://matiasbrunacci.github.io/radio-to-drone/#manual",
-  "sounds": "none"
+  "sounds": "none",
+  "verify": "hub-55d613aa"
 }
