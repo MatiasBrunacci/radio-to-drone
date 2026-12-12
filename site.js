@@ -91,8 +91,8 @@ if (demoVideoUrl) {
   video.preload = "metadata";
   video.controls = true;
   video.playsInline = true;
-  video.setAttribute("aria-label", "Radio To Drone hardware demonstration");
+  video.setAttribute("aria-label", "Radio To Drone 1.0 launch trailer");
   poster.replaceWith(video);
-  figure.querySelector("figcaption").textContent = "Radio To Drone hardware demo";
+  figure.querySelector("figcaption").textContent = "Radio To Drone 1.0 launch trailer";
   document.querySelector("#demo-availability").hidden = true;
 }
