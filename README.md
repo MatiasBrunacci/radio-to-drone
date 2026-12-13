@@ -1,27 +1,34 @@
 # Radio To Drone
 
-Radio To Drone turns the M-VAVE FM-1 into a Wi-Fi soundscape machine. Stream internet radio and radio aporee soundscapes over Wi-Fi, capture fragments on three tracks, and process them with granular synthesis, stretching, sequencers and effects.
+[![Radio To Drone — Wi-Fi Soundscape Machine. A glowing globe tuned to Berlin.](https://matiasbrunacci.github.io/radio-to-drone/assets/share-wifi-soundscape.jpg)](https://matiasbrunacci.github.io/radio-to-drone/)
 
-Created by [Matias Brunacci](https://www.matiasbrunacci.com/). Built on [FM1 Field](https://github.com/AveyCole/FM1-Field).
+**A Wi-Fi soundscape machine for the M-VAVE FM-1.** Tune in to live internet radio and field recordings from radio aporee directly on the FM-1 over Wi-Fi. Capture a fragment, turn it into a loop, a cloud of grains, or a stretched drone, and keep the original stream playing underneath.
 
-[User manual](docs/manual.md) · [Installation](docs/release.md)
+[Try it in your browser](https://matiasbrunacci.github.io/radio-to-drone/#emulator) · [Watch the trailer](https://matiasbrunacci.github.io/radio-to-drone/#demo) · [Install on your FM-1](docs/release.md) · [Read the illustrated manual](https://matiasbrunacci.github.io/radio-to-drone/#manual)
 
-## Play
+## What you can do
 
-| Task | Panel controls |
-| --- | --- |
-| Connect to Wi-Fi | Hold **OCT−** and press **GLO**. Press **SEL** to scan, turn **SELECT** to choose a network, then press **PLAY** to join. |
-| Find a source | In **HOME**, turn **ALGORITHM** to choose LIVE, SOUNDSCAPES, WORLD or FAVORITES. Browse with **SELECT**. Press **SEL** to tune in or choose a random soundscape. Hold **OCT−** to reach the four HOME controls. |
-| Grab a sample | Choose a track with **PRESETS** in **EDIT**. Return to **HOME** and press **REC**. Press it again to stop before the two-second limit. |
-| Shape the sample | In **EDIT**, use the knobs to trim and loop in CLIP. Press **EDIT** again to reach GRAIN or STRETCH, then press **PLAY**. |
-| Play the demo on hardware | With empty tracks, press **SEQ** to open STEPS, then **SEL** to load the example and **PLAY** to start it. |
-| Sequence and mix | **SEQ** cycles through STEPS, EUCLID and ORBIT. **GLO** opens the mixer, **FX** cycles through effects, and **LFO** opens Morph. Choose scales with **ALGORITHM** in EUCLID and ORBIT or with **SELECT** in ARP. |
-| Keep a scene | Press **SAVE**, turn **SELECT** to choose SAVE SCENE or LOAD SCENE, then confirm with **SEL**. |
+- **Tune in over Wi-Fi.** Browse live stations and field recordings around the world, then save sources to Favorites.
+- **Capture and transform.** Record into three tracks. Use **Clip** to trim and loop, **Grain** to scatter a fragment, or **Stretch** to turn it into a sustained texture.
+- **Build a scene.** Sequence with **Steps**, **Euclid**, or **Orbit**. Animate parameters with **Morph**, mix the three tracks and the live radio channel, then shape them with filter, delay, and plate reverb.
 
-## Build
+## Your first soundscape
 
-Run `bash build.sh host` with Python 3 and Pillow, a C compiler and FFmpeg. It runs the native simulator scenarios and writes their output to `build/`.
+1. **Get online.** Hold **OCT−** and press **GLO** to open Wi-Fi settings. Press **SEL** to scan, choose a network with **SELECT**, then press **PLAY** to join.
+2. **Find a source.** In **HOME**, use **ALGORITHM** to choose **LIVE**, **SOUNDSCAPES**, **WORLD**, or **FAVORITES**. Browse with **SELECT** and press **SEL** to tune in.
+3. **Grab a fragment.** In **EDIT**, select a track with **PRESETS**. Return to **HOME** and press **REC**. Press it again to stop before the two-second limit.
+4. **Make it yours.** In **EDIT**, trim the take in **CLIP**, or press **EDIT** again to reach **GRAIN** or **STRETCH**. Start playback with **PLAY** and use **SAVE** to keep the scene.
 
-For an FM-1 build, set `AC79_SDK` to the AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. The tools can build the firmware without a connected instrument. To reproduce the official 1.0.0 package, use `RADIO_BUILD_REVISION=LOCAL bash build.sh device`.
+To hear the built-in example on hardware, start with empty tracks, press **SEQ** to open **STEPS**, then press **SEL** to load the example and **PLAY** to start it. The [manual in this repository](docs/manual.md) covers the full set of controls.
 
-Read [licensing and reuse](LICENSE.md) before reusing files. For installation and the Firmware Hub listing, see the [release notes](docs/release.md).
+## Build from source
+
+Run `bash build.sh host` with Python 3 and Pillow, a C compiler, and FFmpeg. It runs the native simulator scenarios and writes their output to `build/`.
+
+For an FM-1 build, set `AC79_SDK` to the JieLi AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. To reproduce the official 1.0.0 package, use the [v1.0.0 source](https://github.com/MatiasBrunacci/radio-to-drone/tree/v1.0.0) and run `RADIO_BUILD_REVISION=LOCAL bash build.sh device`.
+
+## Credits and licensing
+
+Created by [Matias Brunacci](https://www.matiasbrunacci.com/). Built on [FM1 Field](https://github.com/AveyCole/FM1-Field), [fm1-base](https://github.com/charlesvestal/fm1-base), and [felucca-bsp](https://github.com/hugelton/felucca-bsp). Field recordings come from radio aporee contributors.
+
+The firmware source uses [MPL 2.0](LICENSE), with individual notices for third-party components. See [licensing and reuse](LICENSE.md) and [source provenance](PROVENANCE.md) for details.
