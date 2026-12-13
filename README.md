@@ -1,6 +1,6 @@
 # Radio To Drone
 
-Radio To Drone turns the M-VAVE FM-1 into a generative ambient instrument. Browse internet radio and radio aporee soundscapes, capture fragments on three tracks, and process them with granular synthesis, stretching, sequencers and effects.
+Radio To Drone turns the M-VAVE FM-1 into a Wi-Fi soundscape machine. Stream internet radio and radio aporee soundscapes over Wi-Fi, capture fragments on three tracks, and process them with granular synthesis, stretching, sequencers and effects.
 
 Created by [Matias Brunacci](https://www.matiasbrunacci.com/). Built on [FM1 Field](https://github.com/AveyCole/FM1-Field).
 

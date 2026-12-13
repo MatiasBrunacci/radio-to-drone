@@ -9,7 +9,7 @@ Radio To Drone 1.0 is a free firmware release for the M-VAVE FM-1. The package u
 
 [User manual](manual.md) · [Component licenses](../LICENSE.md)
 
-The corresponding source and license notices are included with the release tree. Firmware Hub uses `fmhub.json` and the startup image at `docs/card.png` for its listing. The website has a separate browser demo asset.
+The corresponding source and license notices are included with the release tree. Firmware Hub uses `fmhub.json` and the Wi-Fi Soundscape Machine artwork at `docs/hub-wifi-soundscape.webp` for its listing. The website has a separate browser demo asset.
 
 ## Restore the stock firmware
 

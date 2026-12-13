@@ -1,10 +1,10 @@
 {
   "author": "Matias Brunacci",
-  "what": "Turn live radio and field recordings into ambient music on the M-VAVE FM-1. Sample a source into three tracks, shape it with Clip, Grain and Stretch, and layer it with Euclidean patterns, Orbit and effects.",
+  "what": "Stream live radio and field recordings from around the world over Wi-Fi, directly on the M-VAVE FM-1. Sample them across three tracks, shape them with Clip, Grain and Stretch, and build evolving soundscapes with Euclidean patterns, Orbit and effects.",
   "kinds": [
     "other"
   ],
-  "image": "docs/hub-berlin.webp",
+  "image": "docs/hub-wifi-soundscape.webp",
   "color": "#FF765E",
   "play": "https://matiasbrunacci.github.io/radio-to-drone/#emulator",
   "cheat": "https://matiasbrunacci.github.io/radio-to-drone/#manual",
