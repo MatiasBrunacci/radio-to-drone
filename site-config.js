@@ -6,4 +6,4 @@ window.radioToDroneSite = {
   firmwareUrl: "",
 };
 
-Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.0.0.fwsc", "releaseStatus": "Radio To Drone 1.0.0 for the M-VAVE FM-1."});
+Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.0.8.fwsc", "releaseStatus": "Radio To Drone 1.0.8 for the M-VAVE FM-1."});

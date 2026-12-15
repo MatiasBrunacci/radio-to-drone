@@ -46,7 +46,7 @@ if (location.protocol === "file:") {
 } else {
   const panel = document.createElement("iframe");
   panel.title = "Interactive Radio To Drone emulator";
-  panel.src = "emulator/?embedded";
+  panel.src = "emulator/?embedded&v=1.0.8";
   panel.loading = "lazy";
   panel.addEventListener("load", () => {
     const page = panel.contentDocument;

@@ -27,7 +27,7 @@
   </div>
 </header>
 <main class="installer" id="install-content">
-  <p class="eyebrow"><span aria-hidden="true"></span>M-VAVE FM-1 · Local installer 1.0.0</p>
+  <p class="eyebrow"><span aria-hidden="true"></span>M-VAVE FM-1 · Local installer 1.0.8</p>
   <h1>Install <em>Radio To Drone.</em></h1>
   <div class="installer-grid">
     <section class="installer-panel" aria-label="Install Radio To Drone">
@@ -680,7 +680,7 @@ async function sha256Hex(raw) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", raw));
   return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
-const meta = {"version": "1.0.0", "product": "FM-1_81010000", "pkg": "../firmware/radio-1.0.0.fwsc", "sha256": "8b82ba9841041eecdc3ea1832500bcdcbd86a57c91fa16bc32f3a1ca8f6ec17e", "stockSha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a", "backup": false};
+const meta = {"version": "1.0.8", "product": "FM-1_81010008", "pkg": "../firmware/radio-1.0.8.fwsc", "sha256": "3f431f1957fd4fbe899e5d7efe9420694edaf857a72a70c5afe178b9ab554454", "stockSha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a", "backup": false};
 
 /* the backup: a requirement before every install; the link where the site has the backup page */
 document.querySelectorAll(".baklink").forEach((a) => { a.hidden = !meta.backup; });

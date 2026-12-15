@@ -22,8 +22,8 @@
   <meta name="twitter:image:alt" content="Radio To Drone Wi-Fi Soundscape Machine artwork with a glowing globe tuned to Berlin.">
   <link rel="icon" href="assets/mark.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
-  <script src="site-config.js" defer></script>
-  <script src="site.js" defer></script>
+  <script src="site-config.js?v=1.0.8" defer></script>
+  <script src="site.js?v=1.0.8" defer></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -43,7 +43,7 @@
     <section class="hero" id="home">
       <div class="shell hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow"><span></span> Version 1.0 for M-VAVE FM-1</p>
+          <p class="eyebrow"><span></span> Version 1.0.8 for M-VAVE FM-1</p>
           <h1>RADIO TO<br><em>DRONE</em></h1>
           <p class="lede">Wi-Fi Soundscape Machine</p>
           <p class="creator">Created by <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a></p>
@@ -122,7 +122,7 @@
               <h4>Make a layer from the radio</h4>
               <ol>
                 <li><a href="#wifi">Connect to Wi-Fi</a>. In <kbd>HOME</kbd>, choose LIVE with <kbd>ALGORITHM</kbd>, browse with <kbd>SELECT</kbd>, then press <kbd>SEL</kbd> to tune in.</li>
-                <li>Open <kbd>EDIT</kbd> and turn <kbd>PRESETS</kbd> to choose a track. Return to <kbd>HOME</kbd> and press <kbd>REC</kbd> when you hear something you want to keep.</li>
+                <li>With a track free, press <kbd>REC</kbd> from HOME when you hear something you want to keep. Press <kbd>REC</kbd> again to stop early.</li>
                 <li>In CLIP, trim the take with <kbd>K1</kbd> and <kbd>K2</kbd>. Set <kbd>K3</kbd> to FORWARD to loop it. Switch to GRAIN with <kbd>EDIT</kbd> and press <kbd>PLAY</kbd>. Try turning <kbd>K2</kbd> and <kbd>K3</kbd> as it plays.</li>
                 <li>When you want to keep the scene, press <kbd>SAVE</kbd>, choose SAVE SCENE, and press <kbd>SEL</kbd>.</li>
               </ol>
@@ -150,6 +150,8 @@
               </dl>
               <p>In HOME, <kbd>PLAY</kbd> starts or stops the radio. If it is tuned in with monitoring turned off, the first press turns monitoring back on.</p>
               <p>HOME remembers your last source and selection. If the radio was playing, it resumes after Wi-Fi connects.</p>
+              <h4 id="scan-radios">Restore the station catalog</h4>
+              <p>If LIVE or WORLD shows only a few stations, connect the FM-1 to Wi-Fi and press <kbd>SAVE</kbd>. Turn <kbd>SELECT</kbd> to SCAN RADIOS, below IMPORT USB AUDIO, and press <kbd>SEL</kbd>. Wait for RADIOS READY, then return to LIVE or WORLD. SCAN RADIOS is dimmed when the catalog is complete. This recovery option runs on the FM-1.</p>
               <h4>Reveal the HOME controls</h4>
               <p>Hold <kbd>OCT−</kbd> to show <kbd>K1–K4</kbd> and adjust them immediately. You can also turn a K knob once to reveal the controls. The next step of that knob adjusts its value. The controls close after three seconds without a turn.</p>
               <dl>
@@ -171,10 +173,12 @@
               <h3>Capture and trim a clip</h3>
               <p class="chapter-intro">Each take lives on one of the three tracks. In EDIT, turn PRESETS to switch tracks.</p>
               <h4>Record a take</h4>
-              <p>Tune in from HOME and press <kbd>REC</kbd>. The take can run for up to two seconds. Press <kbd>REC</kbd> again to stop early. To keep an existing take, select a free track before recording. Radio captures use the clean signal, even when you’re listening through effects.</p>
+              <p>Press <kbd>REC</kbd> from HOME, FX, LFO, or another page outside EDIT. If a track is free, recording starts there immediately. MIX records the mix. Other pages capture the clean radio signal when it’s playing, or resample the playing tracks if the radio is stopped. A take runs for up to two seconds. Press <kbd>REC</kbd> again to stop early.</p>
               <div class="screens">
                 <figure class="manual-screen"><a href="assets/screens-web/rec.png" data-screen aria-label="Enlarge capture: CLIP while recording"><img src="assets/screens-web/rec.png" alt="CLIP while recording" width="720" height="720" loading="lazy"></a><figcaption>CLIP while recording</figcaption></figure>
               </div>
+              <h4>Record to a specific track in EDIT</h4>
+              <p>Turn <kbd>PRESETS</kbd> to choose the track and press <kbd>REC</kbd>. An empty track records immediately. If it contains a take, REC TO REPLACE shows its name and <kbd>REC</kbd> blinks. Press <kbd>REC</kbd> again or <kbd>SEL</kbd> to confirm. Press <kbd>HOME</kbd> to dismiss the prompt and stay in EDIT, or press another section button to open that section.</p>
               <h4>Edit the waveform</h4>
               <p>In CLIP, adjust the start and end with <kbd>K1</kbd> IN and <kbd>K2</kbd> OUT. Hold <kbd>OCT+</kbd> for finer adjustments. Use <kbd>K3</kbd> to select ONE SHOT, FORWARD, REVERSE, or PING PONG. <kbd>K4</kbd> switches radio monitoring on or off.</p>
               <p>Press <kbd>PLAY</kbd> to play the clip, or use the keys to trigger pitched notes. <kbd>SEL</kbd> toggles the track between DRY and FX. Hold <kbd>OCT−</kbd> for SLICES, AUTO PLAY, FADE, and CLIP GAIN. When AUTO PLAY is enabled, finishing a radio take turns off monitoring and starts the clip.</p>
@@ -276,7 +280,8 @@
                 <figure class="manual-screen"><a href="assets/screens-web/save.png" data-screen aria-label="Enlarge capture: Scene and USB audio menu"><img src="assets/screens-web/save.png" alt="Scene and USB audio menu" width="720" height="720" loading="lazy"></a><figcaption>Scene and USB audio menu</figcaption></figure>
               </div>
               <h4>Resample or record via USB</h4>
-              <p>To turn the mix into another clip, open GLO with at least one track playing and press <kbd>REC</kbd>. RESAMPLE captures up to two seconds of the tracks and effects returns. It uses a free track and opens the new clip in the editor. The direct radio monitor and MASTER level are outside the resampling path.</p>
+              <p>When all three tracks contain takes, press <kbd>REC</kbd> outside EDIT to open RESAMPLE TO. Turn <kbd>SELECT</kbd> to choose a destination and press <kbd>SEL</kbd> to start. The destination keeps playing during capture and is replaced when the new take is ready. Press <kbd>HOME</kbd> to dismiss the prompt and stay on the same page, or press a section button to go there directly.</p>
+              <p>INCLUDE LIVE RADIO is off by default. To include the direct radio with the tracks and effects returns, select INCLUDE LIVE RADIO in RESAMPLE TO and press <kbd>SEL</kbd> to toggle it. You can also hold <kbd>OCT+</kbd> and press <kbd>REC</kbd> in MIX. The resample is captured before the MASTER level.</p>
               <p>To record incoming USB audio on the FM-1, select a track in EDIT, send audio to the FM-1 from your computer, and press <kbd>OCT−</kbd> + <kbd>REC</kbd>. You can also choose <kbd>SAVE</kbd> → IMPORT USB AUDIO, then press <kbd>REC</kbd>.</p>
               <div class="screens">
                 <figure class="manual-screen"><a href="assets/screens-web/resample.png" data-screen aria-label="Enlarge capture: A resampled take in CLIP"><img src="assets/screens-web/resample.png" alt="A resampled take in CLIP" width="720" height="720" loading="lazy"></a><figcaption>A resampled take in CLIP</figcaption></figure>
@@ -292,7 +297,7 @@
         <div>
           <p class="eyebrow"><span></span> M-VAVE FM-1</p>
           <h2>Install Radio To Drone.</h2>
-          <p class="section-intro" id="release-status">Radio To Drone 1.0 for the M-VAVE FM-1 includes the radio catalogs, three sampler tracks, and the built-in example scene. Connect to Wi-Fi to stream audio.</p>
+          <p class="section-intro" id="release-status">Radio To Drone 1.0.8 for the M-VAVE FM-1 includes the radio catalogs, three sampler tracks, and the built-in example scene. Connect to Wi-Fi to stream audio.</p>
           <div class="actions">
             <a class="button primary" id="release-install" hidden>Open installer</a>
             <a class="button secondary" id="release-download" hidden>Download firmware</a>
