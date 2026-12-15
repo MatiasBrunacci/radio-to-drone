@@ -60,16 +60,14 @@ static int mosaic_usb_live_catalog(const uint8_t *p,unsigned n,uint8_t *data,uns
         mosaic_usb_u32(data+3,old?old->crc:0);
         *count=7;return 0;
     }
-    if(n<2 || radio_recording || radio_want || radio_demo_on || radio_pattern || m->usb_receiving) return 1;
+    if(n<2 || radio_recording || radio_want || radio_demo_on || radio_pattern || m->usb_receiving || m->live_scan) return 1;
     for(unsigned i=0;i<RADIO_TRACKS;i++) if(radio_voices[i].kind) return 1;
     if(p[1]==1 && n==5) {
         unsigned size=mosaic_usb_offset(p+2);
         if(!size || size>LIVE_BANK_BYTES-LIVE_DATA_OFFSET) return 1;
-        uint32_t base=old==(const LiveCatalog *)plat_data(LIVE_BANK_A)?LIVE_BANK_B:LIVE_BANK_A;
         m->catalog_write_size=0;
-        if(!plat_data(base)) return 1;
-        for(unsigned off=0;off<size+LIVE_DATA_OFFSET;off+=4096)
-            if(plat_data_erase(base+off)) return 1;
+        uint32_t base=live_catalog_erase(size);
+        if(!base) return 1;
         m->catalog_write_size=(uint16_t)size;
         m->catalog_write_base=base;m->catalog_write_pos=0;
     } else {
@@ -87,21 +85,12 @@ static int mosaic_usb_live_catalog(const uint8_t *p,unsigned n,uint8_t *data,uns
         } else if(p[1]==3 && n==18 && m->catalog_write_pos==m->catalog_write_size) {
             uint8_t raw[8];
             mosaic_usb_unpack(raw,p+2,sizeof raw);
-            LiveCatalog header={.magic=LIVE_CATALOG_MAGIC,.generation=old?old->generation+1u:1u,
-                .size=m->catalog_write_size};
+            LiveCatalog header={.magic=LIVE_CATALOG_MAGIC,.size=m->catalog_write_size};
             memcpy(&header.crc,raw,4);
             memcpy(&header.stations,raw+4,2);
             memcpy(&header.countries,raw+6,2);
             m->catalog_write_size=0;
-            if(clip_crc(base+LIVE_DATA_OFFSET,header.size)!=header.crc ||
-               plat_data_write(m->catalog_write_base,&header,sizeof header) ||
-               !live_catalog_valid((const LiveCatalog *)base)) return 1;
-            m->live_catalog=base;
-            m->live_country=m->live_genre=0;
-            mosaic_focus[SOURCE_LIVE]=mosaic_focus[SOURCE_WORLD]=0;
-            mosaic_tuned_source=SOURCE_COUNT;
-            ui_dirty=1;
-            return 0;
+            return live_catalog_publish(m->catalog_write_base,&header);
         } else return 1;
     }
     m->catalog_write_until=plat_ms()+10000u;
@@ -254,8 +243,7 @@ static int mosaic_usb_command(const uint8_t *p,unsigned n)
             for(i=0;i<radio_memory->usb_pos;i+=SAM_BLOCK) if(sam_data[i+2]>88) break;
             if(i<radio_memory->usb_pos) break;
             slot=radio_memory->usb_slot;
-            mosaic_stop(slot);radio_ram_slot=(uint8_t)slot;
-            mosaic.layer[slot].in=0;mosaic.layer[slot].out=127;
+            radio_ram_slot=(uint8_t)slot;
             mosaic_publish_capture(slot,radio_memory->usb_frames,radio_memory->usb_rate,radio_memory->usb_name);
             radio_memory->usb_receiving=0;status=0;mosaic_notice("USB CLIP IMPORTED");
         }
@@ -265,7 +253,7 @@ static int mosaic_usb_command(const uint8_t *p,unsigned n)
         if(clip && n==2 && !radio_memory->usb_receiving) {
             mosaic_stop(slot);
             if(radio_ram_slot==slot) radio_ram_slot=RADIO_SLOTS;
-            mosaic_publish(slot,0,0,1,"",0);
+            mosaic_publish(slot,0,0,1,"",0,0);
             status=0;
         }
         break;

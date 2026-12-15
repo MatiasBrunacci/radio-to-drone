@@ -110,7 +110,7 @@ tap REC
 expect rec_led 1
 expect play_led 0
 wait 2200
-expect rec_led 0
+expect rec_led 1
 expect play_led 1
 tap PLAY
 expect play_led 0

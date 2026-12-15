@@ -22,7 +22,7 @@ import os
 import struct
 from pathlib import Path
 
-APP_SLOT = 0x8E3BC
+APP_SLOT = 0x8EA80
 FLASH_SIZE = 0x93000
 KEY = 0x980F
 # flash header: JieLi SDK defaults (burner_size 544, VID "0.01", flash_size 0xFF000,
@@ -149,8 +149,15 @@ def flash_image(app, key):
     return bytes(f)
 
 
-def ufw(flash, ota, product):
+WORLD_CATALOG_TYPE = 0x66
+
+
+def ufw(flash, ota, product, world_catalog=None):
     files = [(0, "flash.bin", flash), (100, "ota.bin", ota)]
+    if world_catalog is not None:
+        # A separate member lets recovery loaders keep their raw write inside
+        # the app area, and lets Firmware Hub run the packaged loader afterward.
+        files.append((WORLD_CATALOG_TYPE, "world.bin", world_catalog))
     off, ents, data = 0x400, [], bytearray()
     for i, (typ, name, d) in enumerate(files):
         off = (off + 0xFF) & ~0xFF

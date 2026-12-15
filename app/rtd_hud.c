@@ -144,7 +144,9 @@ static void hud_footer(Hud h,const char *left,const char *right)
         hud_text(h,(240-width)/2,y,&FONT_T,mosaic_notice_text,240,HUD_RED);
         return;
     }
-    if(mosaic_bank) {left="SELECT:ITEM|SEL:CONFIRM";right="HOME:CLOSE";}
+    if(radio_memory->live_scan) {left="SCANNING RADIOS";right="HOME:CANCEL";}
+    else if(mosaic_bank==REPLACE_MENU) {left="REC/SEL:REPLACE";right="HOME:CANCEL";}
+    else if(mosaic_bank) {left="SELECT:ITEM|SEL:CONFIRM";right="HOME:CLOSE";}
     else if(radio_recording) {left="REC:STOP";right="K4:MON";}
     ui_hint_text(left,right,y-h.origin);
 }
@@ -1500,7 +1502,7 @@ static void hud_pattern(Hud h)
             footer=radio_memory->solo_mask?"SEL:CLEAR SOLO":"K1-K4:MUTE/SOLO";
         } else {
             hud_mix(h,0);
-            footer=mosaic_mix_page==MIX_FX?"SEL:FX ON/OFF|OCT-:MUTE":"SELECT:PAGE|OCT-:MUTE";
+            footer=mosaic_mix_page==MIX_FX?"SEL:FX ON/OFF|OCT-:MUTE":"SELECT:PAGE|OCT+ REC:RADIO";
         }
         break;
     case PAT_MORPH: {
@@ -1557,20 +1559,37 @@ static void hud_overlay(Hud h)
     int wifi_prompt=!mosaic_bank && (ui_page==PG_HOME || ui_page==PG_REGION) && hud_wifi_prompt();
     if(!mosaic_bank && !wifi_prompt) return;
 
-    int x=wifi_prompt?25:35, y=wifi_prompt?78:59;
-    int width=240-2*x, height=wifi_prompt?84:119;
+    int resample=mosaic_bank==RESAMPLE_MENU;
+    int replace=mosaic_bank==REPLACE_MENU;
+    int x=replace?22:wifi_prompt?25:35, y=replace?76:wifi_prompt?78:resample?47:59;
+    int width=240-2*x, height=replace?83:wifi_prompt?84:resample?137:119;
     hud_rect(h,x,y,width,height,HUD_PANEL);
     hud_frame(h,x,y,width,height,5,HUD_DIM);
-    if(wifi_prompt) {
+    if(replace) {
+        const char *name=takes[mosaic_bank_item].name;
+        char fitted[44];
+        hud_fit_text(fitted,sizeof fitted,&FONT_S,name,width-32);
+        if(strcmp(fitted,name)) w_cpy(fitted+strlen(fitted),"...",4);
+        hud_text(h,38,88,&FONT_S,"REC TO REPLACE",width-32,HUD_WHITE);
+        hud_line(h,38,111,201,111,HUD_RED);
+        hud_text(h,38,123,&FONT_S,fitted,width-24,HUD_DIM);
+    } else if(wifi_prompt) {
         hud_text(h,38,91,&FONT_B,"RADIO REQUIRES WI-FI",164,HUD_WHITE);
         hud_text(h,38,117,&FONT_T,"HOLD OCT- AND PRESS GLO",164,HUD_WHITE);
         hud_text(h,38,135,&FONT_T,"THEN SEL FOR NETWORKS",164,HUD_DIM);
     } else {
-        static const char *const actions[]={"SAVE SCENE","LOAD SCENE","IMPORT USB AUDIO"};
-        for(unsigned i=0;i<3;i++) {
-            int row=73+(int)i*28;
-            if(i==mosaic_bank_item) hud_rect(h,43,row,154,23,HUD_DARK_RED);
-            hud_text(h,51,row+4,&FONT_S,actions[i],140,i==mosaic_bank_item?HUD_WHITE:HUD_DIM);
+        static const char *const actions[]={"SAVE SCENE","LOAD SCENE","IMPORT USB AUDIO","SCAN RADIOS"};
+        if(resample) hud_text(h,51,54,&FONT_T,"RESAMPLE TO",140,HUD_WHITE);
+        for(unsigned i=0;i<4;i++) {
+            char track[]="REPLACE TRACK 1";
+            track[14]=(char)('1'+i);
+            int row=(resample?72:69)+(int)i*25;
+            int enabled=resample || i<3 || live_scan_needed();
+            int selected=enabled && i==mosaic_bank_item;
+            const char *label=resample?(i<RADIO_TRACKS?track:mosaic_resample_radio_label()):actions[i];
+            if(selected) hud_rect(h,43,row,154,23,HUD_DARK_RED);
+            hud_text(h,51,row+4,resample && i==RADIO_TRACKS?&FONT_T:&FONT_S,label,140,
+                selected?HUD_WHITE:enabled?HUD_DIM:RGB(72,72,72));
         }
     }
 }

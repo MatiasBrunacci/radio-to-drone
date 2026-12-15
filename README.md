@@ -25,7 +25,7 @@ To hear the built-in example on hardware, start with empty tracks, press **SEQ**
 
 Run `bash build.sh host` with Python 3 and Pillow, a C compiler, and FFmpeg. It runs the native simulator scenarios and writes their output to `build/`.
 
-For an FM-1 build, set `AC79_SDK` to the JieLi AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. To reproduce the official 1.0.0 package, use the [v1.0.0 source](https://github.com/MatiasBrunacci/radio-to-drone/tree/v1.0.0) and run `RADIO_BUILD_REVISION=LOCAL bash build.sh device`.
+For an FM-1 build, set `AC79_SDK` to the JieLi AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. To reproduce the official 1.0.8 package, use the [v1.0.8 source](https://github.com/MatiasBrunacci/radio-to-drone/tree/v1.0.8) and run `RADIO_BUILD_REVISION=LOCAL bash build.sh device`.
 
 ## Credits and licensing
 

@@ -1,19 +1,19 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal */
 /* The update loader's screen: "UPDATING", "DO NOT UNPLUG" (smaller) and a bar that fills as the app area is written
- * (ldr_progress), in the installer page's colours. The panel is started as the app's lcd.c does (fm1-base
+ * (ldr_progress), in Radio To Drone's colours. The panel is started as the app's lcd.c does (fm1-base
  * device/lcd.c: reset, sleep out, RGB565, IPS inversion), polled, at Felucca's SPI1 rate (BAUD 4).
  * Part of loader.c's single unit; every buffer is in RAM (the SPI DMA reads RAM only). */
 #include "../boards/fm1/fm1_lcd_hw.h"
 
-#define SCR_BG 0xFFBDu                              /* #faf4e8 cream */
-#define SCR_FG 0x49C5u                              /* #48392f brown */
-#define SCR_BAR 0xBA43u                             /* #b84a1e coral */
-#define SCR_TRACK 0xEEF9u                           /* #e8dcc8, the empty bar */
-#define SCR_BAR_X 30u
-#define SCR_BAR_Y 150u
-#define SCR_BAR_W 180u
-#define SCR_BAR_H 12u
+#define SCR_BG 0x0841u       /* near black */
+#define SCR_FG 0xF79Eu       /* warm white */
+#define SCR_BAR 0xE2C8u      /* Radio To Drone coral */
+#define SCR_TRACK 0x3186u    /* charcoal */
+#define SCR_BAR_X 24u
+#define SCR_BAR_Y 181u
+#define SCR_BAR_W 192u
+#define SCR_BAR_H 5u
 #define SCR_ROWS 21u                                /* the tallest line: 5x7 glyphs at 3x */
 
 static uint16_t scr_strip[240u * SCR_ROWS];         /* one line of text, byte-swapped (the panel takes MSB first) */
@@ -25,12 +25,14 @@ static uint8_t scr_on;
 static const struct { char c; uint8_t rows[7]; } SCR_FONT[] = {
     { 'A', { 0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11 } },
     { 'D', { 0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E } },
+    { 'E', { 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F } },
     { 'G', { 0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F } },
     { 'I', { 0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E } },
     { 'L', { 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F } },
     { 'N', { 0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11 } },
     { 'O', { 0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E } },
     { 'P', { 0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10 } },
+    { 'R', { 0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11 } },
     { 'T', { 0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04 } },
     { 'U', { 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E } },
 };
@@ -122,8 +124,14 @@ static void ldr_screen_init(void)
     scr_cmd(0x21);                                  /* INVON: IPS panel */
     scr_cmd(0x13);                                  /* NORON */
     scr_fill(0, 0, 240, 240, SCR_BG);
-    scr_text(76, "UPDATING", 3);
-    scr_text(110, "DO NOT UNPLUG", 2);
+    static const uint8_t wave[] = {4, 8, 14, 9, 22, 38, 17, 28, 48, 34, 20, 32, 13, 19, 9, 5};
+    scr_fill(24, 25, 192, 1, SCR_TRACK);
+    scr_text(42, "RADIO TO DRONE", 2);
+    scr_fill(24, 105, 192, 1, SCR_TRACK);
+    for (unsigned i = 0; i < sizeof wave; i++)
+        scr_fill(61u + i * 7u, 105u - wave[i] / 2u, 3, wave[i], SCR_BAR);
+    scr_text(143, "UPDATING", 2);
+    scr_text(205, "DO NOT UNPLUG", 2);
     scr_fill(SCR_BAR_X, SCR_BAR_Y, SCR_BAR_W, SCR_BAR_H, SCR_TRACK);
     scr_cmd(0x29);                                  /* DISPON */
     scr_on = 1;

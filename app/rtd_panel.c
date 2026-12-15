@@ -52,6 +52,11 @@ static void mosaic_notice(const char *message)
     mosaic_notice_until=plat_ms()+2500u;
     ui_dirty=1;
 }
+enum { SAVE_MENU=1, RESAMPLE_MENU=2, REPLACE_MENU=3 };
+static const char *mosaic_resample_radio_label(void)
+{
+    return radio_memory->resample_live?"INCLUDE LIVE RADIO: ON":"INCLUDE LIVE RADIO: OFF";
+}
 #include "rtd_world.c"
 #include "rtd_radio_quality.c"
 
@@ -462,7 +467,6 @@ static void mosaic_capture_event(void)
         radio_ram_slot=RADIO_SLOTS;
         mosaic_notice("NO AUDIO CAPTURED");return;
     }
-    mosaic.layer[slot].in=0;mosaic.layer[slot].out=127;
     mosaic_publish_capture(slot,frames,sam_rate_shift,mosaic_capture_name);
     if(audition) {
         radio_monitor=0;
@@ -478,16 +482,32 @@ static void mosaic_capture_button(uint32_t now)
         mosaic_close_capture(1);
         mosaic_capture_event();return;
     }
-    radio_usb=(now&MOSAIC_SHIFT)!=0 || mosaic_usb_view;
-    int resample=!radio_usb && ui_page==PG_PATTERN && mosaic_patpage==PAT_MIX;
+    int choosing=mosaic_bank==RESAMPLE_MENU, confirmed=mosaic_bank==REPLACE_MENU;
+    int editing=mosaic_sampler_page(ui_page);
+    if(!confirmed) radio_usb=!choosing && ((now&MOSAIC_SHIFT)!=0 || mosaic_usb_view);
+    unsigned active=0;
+    while(active<RADIO_TRACKS && (!radio_voices[active].kind || mosaic.layer[active].mute ||
+          mosaic_solo_excludes(active))) active++;
+    unsigned i=0;
+    while(i<RADIO_TRACKS && takes[(slot+i)%RADIO_TRACKS].frames) i++;
+    if(choosing) slot=mosaic_bank_item;
+    else if(!editing && !confirmed && i<RADIO_TRACKS) slot=(slot+i)%RADIO_TRACKS;
+    else if(!confirmed && takes[slot].frames) {
+        if(!mosaic_page(ui_page)) mosaic_open(PG_HOME);
+        mosaic_bank_item=(uint8_t)slot;
+        mosaic_bank=editing || radio_usb?REPLACE_MENU:RESAMPLE_MENU;
+        mosaic_notice_until=0;
+        ui_dirty=1;
+        return;
+    }
+    if(confirmed) slot=mosaic_bank_item;
+    mosaic_bank=0;
+    int resample=choosing || (!radio_usb && !editing &&
+        ((ui_page==PG_PATTERN && mosaic_patpage==PAT_MIX) ||
+         (!mosaic_receiving() && active<RADIO_TRACKS)));
     mosaic_storage_error=0;
     if(resample) {
-        unsigned i=0;
-        while(i<RADIO_TRACKS && takes[(slot+i)%RADIO_TRACKS].frames) i++;
-        if(i==RADIO_TRACKS) {mosaic_notice("RESAMPLE NEEDS EMPTY SLOT");return;}
-        slot=(slot+i)%RADIO_TRACKS;
-        for(i=0;i<RADIO_TRACKS;i++) if(radio_voices[i].kind && !mosaic.layer[i].mute && !mosaic_solo_excludes(i)) break;
-        if(i==RADIO_TRACKS) {mosaic_notice("PLAY A TRACK FIRST");return;}
+        if(active==RADIO_TRACKS) {mosaic_notice("PLAY A TRACK FIRST");return;}
     } else if(!mosaic_receiving() && !radio_usb) {
         mosaic_notice("TUNE FIRST");return;
     }
@@ -605,7 +625,7 @@ static void mosaic_scene_demo(void)
         memset(mosaic.morph_timing[i].seconds,l->seconds,MORPH_COUNT);
         morph_time[i]=0;
         memset(morph_offsets[i],0,sizeof morph_offsets[i]);
-        mosaic_publish(i,0,16000,1,mosaic_demo_names[i],DEMO_SERIAL+i);
+        mosaic_publish(i,0,16000,1,mosaic_demo_names[i],DEMO_SERIAL+i,0);
     }
     mosaic.layer[0].morph=2;mosaic.layer[0].b[0]=90;mosaic.layer[0].b[3]=62;mosaic.layer[0].b[4]=72;
     mosaic.layer[2].steps=13;mosaic.layer[2].rotation=2;
@@ -908,7 +928,6 @@ static unsigned mosaic_shift_led(void)
 
 static uint32_t mosaic_section_led(void)
 {
-    if(mosaic_bank) return RB(SAVE);
     if(mosaic_sampler_page(ui_page)) return RB(EDIT);
     if(ui_page==PG_FILTER) return RB(FX);
     if(ui_page==PG_PATTERN) {
@@ -1139,6 +1158,13 @@ static int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_t algo,
     int shift_edge=shifted!=mosaic_shift_down;
     mosaic_shift_down=(uint8_t)shifted;
     mosaic_keys=keys;
+    if(radio_memory->live_scan) {
+        if(down&RB(HOME)) {
+            radio_net_stop();
+            live_scan_finish("RADIO SCAN CANCELLED");
+        }
+        return 1;
+    }
     int arp_here=ui_page==PG_PATTERN && mosaic_patpage==PAT_ARP;
     if((!arp_here || radio_recording) && radio_memory->arp_key_slot<RADIO_TRACKS)
         mosaic_arp_release_keys();
@@ -1153,7 +1179,8 @@ static int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_t algo,
         }
     }
     mosaic_capture_event();
-    if(!mosaic_page(ui_page)) {
+    if(!mosaic_page(ui_page) && !mosaic_bank) {
+        if(down&RB(REC)) {mosaic_capture_button(now);return 1;}
         mosaic_clip_shift_update(0);
         if(down&RB(HOME)) {mosaic_open(PG_HOME);return 1;}
         if(down&RB(EDIT)) {mosaic_edit_open(1);return 1;}
@@ -1181,14 +1208,32 @@ static int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_t algo,
         if(down&RB(REC)) mosaic_capture_button(now);
         return 1;
     }
-    if((down&RB(GLO)) && shifted) {ui_page_set(PG_WIFI);return 1;}
-    if((down&RB(SAVE)) && (now&RB(OCTUP)) && (ui_page==PG_HOME || ui_page==PG_REGION)) {
-        mosaic_favorite_toggle();return 1;
+    if(!mosaic_bank && (down&RB(SAVE))) {
+        if((now&RB(OCTUP)) && (ui_page==PG_HOME || ui_page==PG_REGION)) mosaic_favorite_toggle();
+        else {mosaic_bank=SAVE_MENU;mosaic_bank_item=0;}
+        return 1;
     }
-    if(down&RB(SAVE)) {mosaic_bank=!mosaic_bank;mosaic_bank_item=0;return 1;}
+    if(mosaic_bank>=RESAMPLE_MENU) {
+        int replace=mosaic_bank==REPLACE_MENU;
+        if(!replace && turn) mosaic_bank_item=(uint8_t)mosaic_wrap(mosaic_bank_item+turn,RADIO_TRACKS+1);
+        if(down&~(RB(SEL)|(replace?RB(REC):0u))) {
+            mosaic_bank=0;
+            ui_dirty=1;
+            down&=RB(EDIT)|RB(FX)|RB(GLO)|RB(SEQ)|RB(LFO)|RB(ENV)|RB(ARP);
+            if(!down) return 1;
+        } else {
+            if(down) {
+                if(!replace && mosaic_bank_item==RADIO_TRACKS) radio_memory->resample_live^=1u;
+                else mosaic_capture_button(0);
+            }
+            return 1;
+        }
+    }
+    if((down&RB(GLO)) && shifted) {ui_page_set(PG_WIFI);return 1;}
     if(mosaic_bank) {
-        if(turn) mosaic_bank_item=(uint8_t)mosaic_wrap(mosaic_bank_item+turn,3);
-        if(down&RB(SEL)) {
+        unsigned action_count=3u+live_scan_needed();
+        if(turn) mosaic_bank_item=(uint8_t)mosaic_wrap(mosaic_bank_item+turn,action_count);
+        if((down&RB(SEL)) && mosaic_bank_item<action_count) {
             int rc=0;
             if(mosaic_bank_item==0) rc=mosaic_scene_save();
             else if(mosaic_bank_item==1) {
@@ -1204,8 +1249,12 @@ static int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_t algo,
                 mosaic.live_favs=favorites;
                 if(!rc) mosaic_refresh_edit_slot();
             }
-            else {
+            else if(mosaic_bank_item==2) {
                 mosaic_open(PG_SYNTH);mosaic_usb_view=1;mosaic_notice("USB AUDIO / PRESS REC");
+                return 1;
+            } else {
+                mosaic_open(PG_HOME);
+                live_scan_start();
                 return 1;
             }
             mosaic_notice(rc?(volatile_take_bank?"RAM ONLY / USB EXPORT":"SCENE STORAGE ERROR"):
@@ -1215,7 +1264,13 @@ static int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_t algo,
         if(down&RB(HOME)) mosaic_bank=0;
         return 1;
     }
-    if(down&RB(REC)) {mosaic_capture_button(now);return 1;}
+    if(down&RB(REC)) {
+        if((now&RB(OCTUP)) && !shifted && ui_page==PG_PATTERN && mosaic_patpage==PAT_MIX) {
+            radio_memory->resample_live^=1u;
+            mosaic_notice(mosaic_resample_radio_label());
+        } else mosaic_capture_button(now);
+        return 1;
+    }
     if(down&RB(HOME)) {mosaic_open(PG_HOME);return 1;}
     if(down&RB(EDIT)) {
         mosaic_edit_open(1);return 1;

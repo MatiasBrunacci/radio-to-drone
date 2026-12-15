@@ -16,7 +16,7 @@
  *      sectors that are already equal, and verifies each one; a sector that
  *      comes in different from the checked pass is read again, never written;
  *      the flash head (SPL, isd_config) is never written;
- *      When present, a Radio To Drone catalog trailer seeds a reserved data bank.
+ *      Install world.bin into a reserved catalog bank, also accepting legacy trailers.
  *   4. asks 0xF0000000 ("success"), then invalidates the update record (RAM
  *      and flash: 4K boundary - 256 between 0x93000 and 0xFC000, outside
  *      Felucca's store, where only user data lives) so the SPL boots the new
@@ -36,6 +36,7 @@
 #define LDR_DATA_LO 0x97000u                    /* the stock firmware's: 0xE8F00), never in Felucca's store, whose */
 #define LDR_DATA_HI 0xE0000u                    /* bytes (user samples) the host writes */
 #define LDR_NSEC ((LDR_APP_HI - LDR_APP_LO) >> 12)
+#define LDR_CATALOG_TYPE 0x66u  /* world.bin */
 #define LDR_CATALOG_BYTES 0xA000u
 #define LDR_CATALOG_A 0xE7000u
 #define LDR_CATALOG_B 0xF1000u
@@ -121,6 +122,16 @@ static int ldr_check(uint32_t fl_off, uint32_t fl_size, uint32_t want, uint16_t 
     return crc == want ? 0 : -12;
 }
 
+static uint32_t ldr_catalog_crc(uint32_t crc, const uint8_t *buf, uint32_t len)
+{
+    while (len--) {
+        crc ^= *buf++;
+        for (unsigned bit = 0; bit < 8u; bit++)
+            crc = (crc >> 1) ^ ((crc & 1u) ? 0xEDB88320u : 0u);
+    }
+    return crc;
+}
+
 /* Re-read each sector against the verified package before writing it. */
 static int ldr_write_sector(uint32_t source, uint32_t dest, uint16_t crc, uint8_t *sec, uint8_t *cur)
 {
@@ -152,6 +163,28 @@ static int ldr_catalog_header(const uint8_t *header)
         && bytes > stations * 12u + countries * 6u && bytes <= LDR_CATALOG_BYTES - LDR_CATALOG_HEADER;
 }
 
+/* Verify the separate UFW member before writing the app or catalog banks. */
+static int ldr_check_catalog(uint32_t source, uint32_t want, uint16_t *sc, uint8_t *buf)
+{
+    uint32_t crc = 0, payload_crc = ~0u, expected = 0, remaining = 0;
+    for (uint32_t off = 0; off < LDR_CATALOG_BYTES; off += 512u) {
+        if (ota_read(source + off, buf, 512)) return -7;
+        if (!off) {
+            if (!ldr_catalog_header(buf)) return -14;
+            remaining = ota_rd16(buf + 12);
+            expected = ota_rd32(buf + 8);
+        }
+        uint32_t skip = off ? 0u : LDR_CATALOG_HEADER;
+        uint32_t n = remaining < 512u - skip ? remaining : 512u - skip;
+        payload_crc = ldr_catalog_crc(payload_crc, buf + skip, n);
+        remaining -= n;
+        crc = ota_crc16(buf, 512, crc);
+        uint16_t *sector = sc + (off >> 12);
+        *sector = (uint16_t)ota_crc16(buf, 512, (off & 0xFFFu) ? *sector : 0u);
+    }
+    return crc == want && ~payload_crc == expected ? 0 : -14;
+}
+
 /* Return 1 for an existing catalog, 0 for an empty/invalid bank, -8 on read error. */
 static int ldr_catalog_present(uint32_t bank, uint8_t *buf)
 {
@@ -161,11 +194,7 @@ static int ldr_catalog_present(uint32_t bank, uint8_t *buf)
     for (uint32_t off = LDR_CATALOG_HEADER; remaining;) {
         uint32_t n = remaining > 512u ? 512u : remaining;
         if (ldr_fread(bank + off, buf, n)) return -8;
-        for (uint32_t i = 0; i < n; i++) {
-            crc ^= buf[i];
-            for (unsigned bit = 0; bit < 8u; bit++)
-                crc = (crc >> 1) ^ ((crc & 1u) ? 0xEDB88320u : 0u);
-        }
+        crc = ldr_catalog_crc(crc, buf, n);
         remaining -= n;
         off += n;
     }
@@ -221,9 +250,21 @@ static int ldr_session(void)
         return rc;
     if (!fl_off || fl_size < LDR_APP_HI || fl_size > LDR_FL_MAX)
         return -3;
-    for (i = 0; i < ota_rd16(hdr + 8); i++)
-        if (ota_rd16(hdr + 0x40 + i * 0x50u) == 0)
-            want = ota_rd16(hdr + 0x40 + i * 0x50u + 4u);   /* flash.bin's data CRC16 */
+    uint32_t cat_off = 0, cat_crc = 0;
+    for (i = 0; i < ota_rd16(hdr + 8); i++) {
+        const uint8_t *entry = hdr + 0x40 + i * 0x50u;
+        uint32_t type = ota_rd16(entry);
+        if (type == 0) want = ota_rd16(entry + 4);
+        if (type == LDR_CATALOG_TYPE) {
+            uint32_t off = ota_rd32(entry + 8), end = ota_rd32(hdr + 4);
+            if (cat_off || fl_size != LDR_APP_HI || ota_rd32(entry + 12) != LDR_CATALOG_BYTES ||
+                off < fl_off || off - fl_off < fl_size || off < ota_off || off - ota_off < ota_len ||
+                off > end || end - off < LDR_CATALOG_BYTES)
+                return -14;
+            cat_off = off;
+            cat_crc = ota_rd16(entry + 4);
+        }
+    }
     /* 2. the package's app area must decrypt with this chip's key */
     if ((rc = ldr_chip_key(&key)) != 0)
         return -40 + rc;
@@ -232,13 +273,16 @@ static int ldr_session(void)
     ldr_sfc(sec, 32, 0, key);
     if (ota_crc16(sec + 2, 30, 0) != ota_rd16(sec))
         return -6;                                       /* package for another chip key */
-    int has_catalog = 0;
-    if (fl_size == LDR_APP_HI + LDR_CATALOG_BYTES) {
-        if (ota_read(fl_off + LDR_APP_HI, sec, LDR_CATALOG_HEADER)) return -7;
-        has_catalog = ldr_catalog_header(sec);
+    /* 2b. Validate both members before the first flash erase. */
+    int legacy_catalog = fl_size == LDR_APP_HI + LDR_CATALOG_BYTES;
+    if (legacy_catalog) {
+        cat_off = fl_off + LDR_APP_HI;
+        if (ota_read(cat_off, sec, LDR_CATALOG_HEADER)) return -7;
+        if (!ldr_catalog_header(sec)) return -14;
+    } else if (cat_off && (rc = ldr_check_catalog(cat_off, cat_crc, catalog_sc, sec)) != 0) {
+        return rc;
     }
-    /* 2b. the whole package first: nothing is erased for a damaged one */
-    if ((rc = ldr_check(fl_off, fl_size, want, sc, has_catalog ? catalog_sc : 0, sec)) != 0)
+    if ((rc = ldr_check(fl_off, fl_size, want, sc, legacy_catalog ? catalog_sc : 0, sec)) != 0)
         return rc;
     /* 3. app area, sector by sector */
     for (s = LDR_APP_LO; s < LDR_APP_HI; s += 0x1000u) {
@@ -247,7 +291,7 @@ static int ldr_session(void)
         done += 0x1000u;
         ldr_progress(fl_size + done, fl_size + (LDR_APP_HI - LDR_APP_LO));
     }
-    if (has_catalog && (rc = ldr_seed_catalog(fl_off + LDR_APP_HI, catalog_sc, sec, cur)) != 0)
+    if (cat_off && (rc = ldr_seed_catalog(cat_off, catalog_sc, sec, cur)) != 0)
         return rc;
     /* 4. finish: the host confirms, the record goes, the SPL boots the app */
     for (i = 0; i < 4u; i++)

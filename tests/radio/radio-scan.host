@@ -1,0 +1,37 @@
+# Start with empty catalog banks. The scan waits for a connected Wi-Fi network.
+expect live_count 5
+tap SAVE
+turn SELECT 3
+expect save_option 3
+tap SEL
+expect radio_scan 0
+expect live_count 5
+wait 2600
+
+# Cancelling a download leaves the current catalog in place.
+tap SAVE
+turn SELECT 3
+tap SEL
+expect radio_scan 2
+tap HOME
+expect radio_scan 0
+expect live_count 5
+
+# A successful scan makes all stations available and survives restart.
+tap SAVE
+turn SELECT 3
+tap SEL
+wait 3000
+expect radio_scan 0
+expect live_count 489
+reboot
+wait 300
+expect live_count 489
+
+# The fourth row stays visible, but navigation wraps through the other rows.
+tap SAVE
+turn SELECT -1
+expect save_option 2
+turn SELECT 1
+expect save_option 0
+expect radio_scan 0

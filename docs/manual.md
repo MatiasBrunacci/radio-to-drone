@@ -58,5 +58,8 @@ Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination w
 ## Save, resample, and use USB audio
 
 - **Save or load.** Press **SAVE**, turn **SELECT** to SAVE SCENE or LOAD SCENE, and press **SEL**.
-- **Resample.** In MIX, play at least one track, then press **REC** to capture the tracks and effect returns into a free track.
+- **Record outside EDIT.** Press **REC** from HOME, MIX, FX, LFO, or another page. If a track is free, recording starts immediately. MIX records the mix. Other pages capture the radio when it is playing, or resample the playing tracks if the radio is stopped. When all three tracks are occupied, choose a resample destination with **SELECT** and **SEL**, or press **HOME** to cancel.
+- **Replace a take in EDIT.** Press **REC** on the track you want to record into. If it already contains a take, REC blinks and the prompt shows the take name. Press **REC** again or **SEL** to confirm, or press **HOME** to cancel.
+- **Include live radio.** Direct radio is off in the resample by default. Toggle INCLUDE LIVE RADIO in the destination menu, or hold **OCT+** and press **REC** in MIX. The setting lasts until you turn it off or restart the FM-1.
 - **Record from a computer.** Send USB audio to the FM-1 and press **OCT−** + **REC**. The SAVE menu also offers IMPORT USB AUDIO.
+- **Restore the radio catalog.** SCAN RADIOS appears below IMPORT USB AUDIO in the SAVE menu and is dimmed when the full catalog is available. If it is selectable, connect the FM-1 to Wi-Fi, turn **SELECT** to SCAN RADIOS, and press **SEL**. Live radio pauses during the download. Press **HOME** to cancel, or wait for RADIOS READY.

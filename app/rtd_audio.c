@@ -360,9 +360,10 @@ typedef struct {
     unsigned state_mosaic_source;
     unsigned state_mosaic_focus[5];
     const void *live_catalog;
-    uint32_t catalog_write_base, catalog_write_until;
+    uint32_t catalog_write_base, catalog_write_until, live_scan_until;
+    uint32_t live_scan_header[8];
     uint16_t catalog_write_size, catalog_write_pos;
-    uint8_t live_genre, live_country;
+    uint8_t live_genre, live_country, live_scan;
     unsigned state_mosaic_fxpage;
     unsigned state_mosaic_patpage;
     unsigned state_mosaic_tuned_source;
@@ -371,6 +372,7 @@ typedef struct {
     uint8_t state_mosaic_hit;
     uint8_t state_mosaic_bank;
     uint8_t state_mosaic_bank_item;
+    uint8_t resample_live;
     uint8_t state_mosaic_clip_shift;
     uint8_t state_mosaic_shift_down;
     uint8_t state_mosaic_usb_view;
@@ -773,7 +775,8 @@ static const RadioTake *mosaic_take_at(unsigned slot,unsigned bank)
     for(i=0;i<n;i+=SAM_BLOCK) if(p[i+2]>88) return 0;
     return h;
 }
-static void mosaic_publish(unsigned slot,const uint8_t *data,unsigned frames,unsigned rate,const char *name,uint32_t serial)
+static void mosaic_publish(unsigned slot,const uint8_t *data,unsigned frames,unsigned rate,
+                           const char *name,uint32_t serial,int capture)
 {
     RadioClip clip;
     uint32_t key;
@@ -781,27 +784,26 @@ static void mosaic_publish(unsigned slot,const uint8_t *data,unsigned frames,uns
     clip.data=data;clip.frames=frames;clip.rate=(uint8_t)rate;clip.serial=serial;
     w_cpy(clip.name,name,sizeof clip.name);
     key=plat_lock();
+    if(capture) {
+        radio_voices[slot].kind=0;
+        mosaic.layer[slot].in=0;mosaic.layer[slot].out=127;
+        if(volatile_take_bank) {
+            uint8_t *dest=volatile_take_bank+slot*VOLATILE_TAKE_BYTES;
+            memcpy(dest,data,clip_bytes(frames));
+            clip.data=dest;
+            radio_ram_slot=RADIO_SLOTS;
+        }
+    }
     takes[slot]=clip;
     plat_unlock(key);
 }
 static void mosaic_publish_capture(unsigned slot,unsigned frames,unsigned rate,const char *name)
 {
-    const uint8_t *samples=sam_data;
-    if(volatile_take_bank) {
-        uint8_t *dest=volatile_take_bank+slot*VOLATILE_TAKE_BYTES;
-        /* Suspend reads of this slot while replacing its RAM content. */
-        uint32_t lock=plat_lock();
-        radio_voices[slot].kind=0;
-        memcpy(dest,sam_data,clip_bytes(frames));
-        samples=dest;
-        plat_unlock(lock);
-    }
-    mosaic_publish(slot,samples,frames,rate,name,++radio_capture_serial);
-    if(volatile_take_bank) radio_ram_slot=RADIO_SLOTS;
+    mosaic_publish(slot,sam_data,frames,rate,name,++radio_capture_serial,1);
 }
 static void mosaic_from_flash(unsigned slot,const RadioTake *h)
 {
-    mosaic_publish(slot,(const uint8_t *)h+sizeof *h,h->frames,h->rate,h->name,h->seq);
+    mosaic_publish(slot,(const uint8_t *)h+sizeof *h,h->frames,h->rate,h->name,h->seq,0);
 }
 static void mosaic_grain_auto_poll(unsigned cpu,int radio_busy,int radio_low)
 {
@@ -995,7 +997,7 @@ static int mosaic_scene_load(int boot)
     memset(takes,0,sizeof takes);radio_ram_slot=RADIO_SLOTS;
     for(i=0;i<RADIO_SLOTS;i++) {
         if(samples[i]) mosaic_from_flash(i,samples[i]);
-        else if(saved.seq[i]==DEMO_SERIAL+i) mosaic_publish(i,0,16000,1,mosaic_demo_names[i],saved.seq[i]);
+        else if(saved.seq[i]==DEMO_SERIAL+i) mosaic_publish(i,0,16000,1,mosaic_demo_names[i],saved.seq[i],0);
     }
     if(!boot) {
         uint32_t key=plat_lock();
@@ -1055,7 +1057,7 @@ static void mosaic_init(void)
         unsigned limit=(16000u>>sam_rate_shift)*4u;
         radio_ram_slot=0;
         if(limit>RADIO_TAKE) limit=RADIO_TAKE;
-        mosaic_publish(0,sam_data,sam_len>limit?limit:sam_len,sam_rate_shift,"Previous clip",++radio_capture_serial);
+        mosaic_publish(0,sam_data,sam_len>limit?limit:sam_len,sam_rate_shift,"Previous clip",++radio_capture_serial,0);
         mosaic.layer[0].in=sam_start;mosaic.layer[0].out=sam_end;
     }
     for(i=0;i<RADIO_SLOTS;i++) morph_time[i]=0;
@@ -1072,7 +1074,7 @@ static int mosaic_record(unsigned slot)
     /* Preserve a RAM take even when re-recording it: an empty capture leaves it intact. */
     result=mosaic_spill();
     if(result) return result;
-    mosaic_stop(slot);
+    if(!radio_resampling) mosaic_stop(slot);
     radio_ram_slot=(uint8_t)slot;radio_recording=1;radio_capture_done=0;
     sam_quality=0;sam_layer=sam_dubbing=0;
     sam_record();
@@ -2106,7 +2108,8 @@ static void mosaic_mix(float *left,float *right,int fresh)
     *left*=monitor_gain;*right*=monitor_gain;
     if(monitor_pan>0) *left*=1-monitor_pan;
     else *right*=1+monitor_pan;
-    float monitor_l=resample?*left:0, monitor_r=resample?*right:0;
+    int omit_radio=resample && !radio_memory->resample_live;
+    float monitor_l=omit_radio?*left:0, monitor_r=omit_radio?*right:0;
     if(decimate) radio_memory->monitor_power+=
         (((*left)*(*left)+(*right)*(*right))*.5f-radio_memory->monitor_power)*.005f;
     for(slot=0;slot<RADIO_TRACKS;slot++) {

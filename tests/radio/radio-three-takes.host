@@ -26,6 +26,9 @@ expect take_frames >4096
 tap HOME
 turn PRESET 1
 expect slot 0
+tap EDIT
+tap REC
+expect capture 0
 tap REC
 expect capture 1
 wait 1250
@@ -37,6 +40,7 @@ expect capture 0
 expect resample 0
 expect slot 0
 expect take_frames >8192
+tap HOME
 tap HOME
 wait 100
 shot home-slot-ready.png

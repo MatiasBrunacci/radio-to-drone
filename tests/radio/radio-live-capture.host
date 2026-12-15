@@ -21,6 +21,18 @@ tap SEL
 expect live_station 0
 wait 6000
 expect ap_playing 1
+tap EDIT
+expect rec_led 1
+tap REC
+expect capture 0
+expect take_frames 32000
+expect save_led 0
+shot native-replace-take.png
+tap HOME
+expect capture 0
+tap EDIT
+tap REC
+expect capture 0
 tap REC
 wait 1800
 tap REC
@@ -33,6 +45,7 @@ tap PLAY
 expect monitor 1
 expect slot 0
 tap GLO
+expect rec_led 1
 tap REC
 expect slot 1
 expect resample 1
@@ -57,3 +70,91 @@ expect resample 0
 expect take_frames 32000
 expect resample_take 1
 expect monitor 1
+
+# Filling the last slot leaves three takes. Run each as a loop.
+turn K3 1
+tap PLAY
+expect play_kind 1
+turn PRESET -1
+turn K3 1
+tap PLAY
+expect play_kind 1
+turn PRESET -1
+turn K3 1
+tap PLAY
+expect active_voices 3
+
+# A full mix can be resampled from FX and cancellation keeps playback running.
+tap FX
+expect resample_live 0
+tap REC
+expect resample_option 0
+expect capture 0
+expect save_led 0
+tap LFO
+expect pattern_page 3
+expect resample_option -1
+expect capture 0
+tap FX
+tap REC
+expect resample_option 0
+tap HOME
+expect resample_option -1
+expect active_voices 3
+
+# Include live radio from the picker and resample over the most recent RAM take.
+tap REC
+turn SELECT -1
+expect resample_option 3
+tap SEL
+expect resample_live 1
+turn SELECT -1
+expect resample_option 2
+shot native-resample-to.png
+tap SEL
+expect slot 2
+expect capture 1
+expect take_frames 32000
+expect active_voices 3
+wait 500
+expect active_voices 3
+tap REC
+expect capture 0
+expect resample_take 1
+expect take_frames >4096
+expect active_voices 2
+expect play_kind 0
+expect take_has_signal 1
+
+# The radio option is also reachable without opening the picker.
+tap GLO
+press OCT+
+tap REC
+release OCT+
+expect resample_live 0
+expect capture 0
+
+# With sampler levels at zero, only the opt-in take contains the radio monitor.
+turn K1 -100
+turn K2 -100
+turn K3 -100
+wait 100
+expect ap_playing 1
+expect monitor 1
+tap REC
+tap SEL
+wait 300
+tap REC
+expect resample_take 1
+expect take_has_signal 0
+tap GLO
+press OCT+
+tap REC
+release OCT+
+expect resample_live 1
+tap REC
+tap SEL
+wait 300
+tap REC
+expect resample_take 1
+expect take_has_signal 1

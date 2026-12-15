@@ -1079,6 +1079,14 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
         *got = radio_st == RS_PLAYING;
     else if (!strcmp(what, "ap_ring"))
         *got = NET_RING;
+    else if (!strcmp(what, "radio_scan"))
+        *got = radio_memory->live_scan;
+    else if (!strcmp(what, "save_option"))
+        *got = mosaic_bank?(int)mosaic_bank_item:-1;
+    else if (!strcmp(what, "resample_option"))
+        *got = mosaic_bank==RESAMPLE_MENU?(int)mosaic_bank_item:-1;
+    else if (!strcmp(what, "resample_live"))
+        *got = radio_memory->resample_live;
     else if (!strcmp(what, "ap_pcm"))
         *got = PCM_FRAMES;
     else if (!strcmp(what, "ap_region"))
@@ -1120,11 +1128,16 @@ static void lights(void)
 {
     uint32_t lb=RB(HOME),lk=0;
     unsigned i;
-    if(radio_memory && mosaic_page(ui_page)) {
+    if(radio_memory && mosaic_bank) {
+        lb=RB(HOME)|RB(SEL);
+        if(mosaic_bank>=RESAMPLE_MENU && !(plat_ms()&512u)) lb|=RB(REC);
+    } else if(radio_memory && mosaic_page(ui_page)) {
         lb=mosaic_section_led()|mosaic_shift_led()|(mosaic_fine_trim_available()?RB(OCTUP):0u);
         if(radio_recording) lb=RB(REC);
         else {
             lb|=RB(SEL);
+            if(mosaic_sampler_page(ui_page) || (ui_page==PG_PATTERN && mosaic_patpage==PAT_MIX))
+                lb|=RB(REC);
             if(mosaic_play_led()) lb|=LED_PLAY_GREEN;
             if(ui_page==PG_PATTERN && mosaic_patpage==PAT_STEPS) {
                 for(i=0;i<RADIO_STEPS;i++) if(mosaic_fx_layer(mosaic_surface_channel())->hits[i]) lk|=1u<<mosaic_white[i];
@@ -1138,10 +1151,10 @@ static void lights(void)
                 lk=((1u<<NKEYS)-1u)&~mosaic_keys;
         }
     } else {
-        lb=RB(SEL)|RB(SAVE)|(ui_page==PG_WIFI || ui_page==PG_NETS || ui_page==PG_PASS?RB(GLO):RB(HOME));
+        lb=RB(SEL)|RB(HOME);
         if(ui_page==PG_PASS) {lb|=RB(OCTDN)|RB(OCTUP);lk=(1u<<NKEYS)-1u;}
     }
-    plat_lights(lb,lk,((1u<<NB)-1u)&~(lb|RB(PLAY)|RB(REC)|MOSAIC_SHIFT),0,2);
+    plat_lights(lb,lk,((1u<<NB)-1u)&~(lb|RB(PLAY)|RB(REC)|RB(SAVE)|MOSAIC_SHIFT),0,2);
 }
 
 void app_frame(void)
@@ -1198,7 +1211,7 @@ void app_loop(void)
     }
     if(radio_memory) mosaic_capture_event();
     mosaic_home_service();
-    radio_ui_service();
+    if(!radio_memory || !live_scan_service()) radio_ui_service();
     if (wifi_st != WS_CONNECTED && radio_mode != 2 && radio_st != RS_OFF && radio_st != RS_ERROR)
         radio_stop();                             /* the network went: so does the stream */
     radio_poll();
@@ -1284,8 +1297,8 @@ int radio_net_start(const char *u,uint8_t *b,uint32_t n,int retry) {
     host_loop=retry==2;
     radio_loop_at=radio_file_size=0;
     const char *fixture=getenv("APOREE_TEST_MP3");
-    const char *stream=getenv("APOREE_TEST_STREAM");
-    (void)u;
+    const char *stream=getenv(u==live_scan_url?"APOREE_TEST_CATALOG":"APOREE_TEST_STREAM");
+    if(u==live_scan_url && !stream) stream="live-catalog.bin";
     if(stream) {
         host_stream=fopen(stream,"rb");
         if(host_stream) {

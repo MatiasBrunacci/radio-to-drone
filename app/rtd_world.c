@@ -62,6 +62,140 @@ static const LiveCatalog *live_catalog(void)
 {
     return (const LiveCatalog *)radio_memory->live_catalog;
 }
+static uint32_t live_catalog_erase(unsigned size)
+{
+    uint32_t base=live_catalog()==(const LiveCatalog *)plat_data(LIVE_BANK_A)?LIVE_BANK_B:LIVE_BANK_A;
+    if(!plat_data(base)) return 0;
+    for(unsigned off=0;off<size+LIVE_DATA_OFFSET;off+=4096)
+        if(plat_data_erase(base+off)) return 0;
+    return base;
+}
+static int live_catalog_publish(uint32_t base,LiveCatalog *header)
+{
+    const LiveCatalog *old=live_catalog(),*next=(const LiveCatalog *)plat_data(base);
+    header->generation=old && old->generation!=UINT32_MAX?old->generation+1u:1u;
+    if(clip_crc(live_entries(next),header->size)!=header->crc ||
+       plat_data_write(base,header,sizeof *header) || !live_catalog_valid(next)) return 1;
+    radio_memory->live_catalog=next;
+    radio_memory->live_country=radio_memory->live_genre=0;
+    mosaic_focus[SOURCE_LIVE]=mosaic_focus[SOURCE_WORLD]=0;
+    mosaic_tuned_source=SOURCE_COUNT;
+    ui_dirty=1;
+    return 0;
+}
+
+/* The recovery copy is immutable. Pin the content because the radio TLS
+ * client has no trust store. The host simulator uses a local fixture. */
+static const char live_scan_url[]=
+    "https://raw.githubusercontent.com/MatiasBrunacci/radio-to-drone/"
+    "82d9bb59a9a3aec24a39eab0a91fd9b21e4688f7/emulator/stations.bin";
+enum { LIVE_SCAN_BYTES=38423, LIVE_SCAN_STATIONS=484, LIVE_SCAN_COUNTRIES=82 };
+static int live_scan_needed(void)
+{
+    const LiveCatalog *catalog=live_catalog();
+    return !catalog || catalog->stations<LIVE_SCAN_STATIONS || catalog->countries<LIVE_SCAN_COUNTRIES;
+}
+#ifndef PLAT_HOST
+#include "third_party/bearssl/inc/bearssl_hash.h"
+static int live_scan_matches(const void *payload)
+{
+    static const uint8_t expected[]=
+        "\x3c\x9b\xdd\x5d\x7e\xce\xd3\xea\x5c\xb0\xc3\xd3\x00\x3c\x4b\xd1"
+        "\x4e\x2f\xc0\xbb\xa0\x10\x4f\x00\x03\x7d\xf0\x4a\xf7\xac\x6c\x7b";
+    br_sha256_context sha;
+    uint8_t digest[32];
+    br_sha256_init(&sha);
+    br_sha256_update(&sha,radio_memory->live_scan_header,LIVE_DATA_OFFSET);
+    br_sha256_update(&sha,payload,LIVE_SCAN_BYTES-LIVE_DATA_OFFSET);
+    br_sha256_out(&sha,digest);
+    return !memcmp(digest,expected,sizeof digest);
+}
+#else
+static int live_scan_matches(const void *payload)
+{
+    return clip_crc(payload,LIVE_SCAN_BYTES-LIVE_DATA_OFFSET)==0xb2fc41c4u;
+}
+#endif
+
+static void live_scan_finish(const char *message)
+{
+    radio_memory->live_scan=0;
+    ap_play_at=plat_ms();
+    mosaic_notice(message);
+}
+static void live_scan_start(void)
+{
+    if(!live_scan_needed()) return;
+#ifdef PLAT_WEB
+    mosaic_notice("SCAN ON THE FM-1");
+#else
+    if(wifi_st!=WS_CONNECTED) {
+        mosaic_notice("CONNECT WI-FI TO SCAN");
+        return;
+    }
+    if(!plat_data(LIVE_BANK_A) || !net_buf) {
+        mosaic_notice("RADIO SCAN UNAVAILABLE");
+        return;
+    }
+    radio_memory->catalog_write_size=0;
+    radio_stop();
+    radio_memory->live_scan=1;
+    radio_memory->live_scan_until=plat_ms()+30000u;
+    mosaic_notice_until=0;
+    ui_dirty=1;
+#endif
+}
+static int live_scan_write(void)
+{
+    RadioMemory *m=radio_memory;
+    if(!radio_rd) {
+        if(radio_wr<LIVE_DATA_OFFSET) return 0;
+        memcpy(m->live_scan_header,net_buf,LIVE_DATA_OFFSET);
+        LiveCatalog header;
+        memcpy(&header,m->live_scan_header,sizeof header);
+        if(header.magic!=LIVE_CATALOG_MAGIC || header.size!=LIVE_SCAN_BYTES-LIVE_DATA_OFFSET ||
+           header.stations!=LIVE_SCAN_STATIONS || header.countries!=LIVE_SCAN_COUNTRIES ||
+           header.crc!=0xb2fc41c4u) return 1;
+        m->catalog_write_base=live_catalog_erase(header.size);
+        if(!m->catalog_write_base) return 1;
+        radio_rd=LIVE_DATA_OFFSET;
+    }
+    unsigned size=radio_wr-radio_rd, at=radio_rd%radio_ring_size;
+    if(size>LIVE_SCAN_BYTES-radio_rd) size=LIVE_SCAN_BYTES-radio_rd;
+    if(size>radio_ring_size-at) size=radio_ring_size-at;
+    if(size>2048u) size=2048u;
+    if(size) {
+        if(plat_data_write(m->catalog_write_base+radio_rd,net_buf+at,size)) return 1;
+        radio_rd+=size;
+    }
+    return 0;
+}
+static int live_scan_service(void)
+{
+    unsigned state=radio_memory->live_scan;
+    if(!state) return 0;
+    if(wifi_st!=WS_CONNECTED || (int32_t)(plat_ms()-radio_memory->live_scan_until)>=0 ||
+       (state==2 && (radio_wr>LIVE_SCAN_BYTES || live_scan_write()))) {
+        radio_net_stop();
+        live_scan_finish("RADIO SCAN FAILED");
+    } else if(state==2 && radio_rd==LIVE_SCAN_BYTES) {
+        /* The complete pinned file is enough even if TLS closes without an alert. */
+        radio_net_stop();
+        LiveCatalog header;
+        memcpy(&header,radio_memory->live_scan_header,sizeof header);
+        uint32_t base=radio_memory->catalog_write_base;
+        int error=!live_scan_matches(plat_data(base+LIVE_DATA_OFFSET)) || live_catalog_publish(base,&header);
+        live_scan_finish(error?"RADIO SCAN FAILED":"RADIOS READY");
+    } else if(!radio_net_running()) {
+        if(state==1) {
+            if(ap_fetching && ap_state==AP_BUSY) return 1;
+            if(radio_net_start(live_scan_url,net_buf,radio_ring_size,0))
+                live_scan_finish("RADIO SCAN FAILED");
+            else radio_memory->live_scan=2;
+        } else if(radio_wr!=LIVE_SCAN_BYTES) live_scan_finish("RADIO SCAN FAILED");
+    }
+    return 1;
+}
 static void live_catalog_open(void)
 {
     const LiveCatalog *a=(const LiveCatalog *)plat_data(LIVE_BANK_A);

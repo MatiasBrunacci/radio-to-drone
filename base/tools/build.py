@@ -885,6 +885,7 @@ def main():
     print("parts    " + ", ".join(n for n, x in parts if x) + "  (not built in: " +
           (", ".join(n for n, x in parts if not x) or "none") + ")")
     flash = fm1pkg_make.flash_image(img, fm1pkg_make.KEY)
+    catalog = None
     if a.world_catalog:
         catalog = a.world_catalog.read_bytes()
         if len(flash) != fm1pkg_make.FLASH_SIZE or not 32 < len(catalog) <= 0xA000:
@@ -894,8 +895,8 @@ def main():
                 or size != len(catalog) - 32 or size <= 12 * stations + 6 * countries
                 or crc != zlib.crc32(catalog[32:])):
             raise SystemExit("build: invalid WORLD catalog header or checksum")
-        flash += catalog.ljust(0xA000, b"\xff")
-    pkg = fm1pkg_make.ufw(flash, ota, PRODUCT)
+        catalog = catalog.ljust(0xA000, b"\xff")
+    pkg = fm1pkg_make.ufw(flash, ota, PRODUCT, world_catalog=catalog)
     (OUT / name).write_bytes(pkg)
     print(f"app      {OUT / (NAME + '.bin')}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
