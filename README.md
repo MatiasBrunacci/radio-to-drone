@@ -33,3 +33,5 @@ For an FM-1 build, set `AC79_SDK` to the JieLi AC79 SDK and `JIELI_TOOLCHAIN` to
 Created by [Matias Brunacci](https://www.matiasbrunacci.com/). Built on [FM1 Field](https://github.com/AveyCole/FM1-Field), [fm1-base](https://github.com/charlesvestal/fm1-base), and [felucca-bsp](https://github.com/hugelton/felucca-bsp). Field recordings come from radio aporee contributors.
 
 The firmware source uses [MPL 2.0](LICENSE), with individual notices for third-party components. See [licensing and reuse](LICENSE.md) and [source provenance](PROVENANCE.md) for details.
+
+<a href="https://buymeacoffee.com/matiasbrunacci"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" width="196"></a>
