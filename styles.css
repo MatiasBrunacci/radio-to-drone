@@ -217,13 +217,21 @@ kbd { font: 700 .83em/1.35 var(--mono); background: #1f1f1f; border: 1px solid #
 .demo-media figcaption { padding: 8px 12px; border-top: 1px solid var(--grid); color: var(--muted); font: .85rem/1.35 var(--mono); }
 .creator-section { border-top: 1px solid var(--grid); }
 .creator-section h2 a { text-decoration: none; }
-.coffee-support { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.creator-section .release-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 36px; }
+.coffee-support { display: flex; align-items: center; gap: 24px; }
+@media (max-width: 1000px) {
+  .creator-section .release-inner { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+}
+@media (max-width: 540px) {
+  .coffee-support { flex-direction: column; gap: 18px; }
+  .coffee-support .actions .bmc-btn { padding-inline: 14px; }
+}
 .coffee-support .actions { margin-top: 0; flex-direction: column; align-items: flex-start; }
 .coffee-support img { display: block; box-sizing: content-box; padding: 16px; background: white; border-radius: 12px; }
 .coffee-support .coffee-fallback { background: #ffdd00; color: black; }
 .coffee-support .actions:has(.bmc-btn) .coffee-fallback { display: none; }
 .pending-link { color: var(--muted); border: 1px solid var(--grid); cursor: default; }
-.license-note { max-width: 485px; margin-top: 15px; color: var(--muted); font-size: .95rem; }
+.license-note { grid-column: 1 / -1; margin: 0; padding-top: 20px; border-top: 1px solid var(--grid); color: var(--muted); font-size: .95rem; }
 .site-footer [data-github] { color: var(--muted); font-size: .9rem; }
 @media (max-width: 690px) {
   .demo-grid { grid-template-columns: minmax(0, 1fr); }
