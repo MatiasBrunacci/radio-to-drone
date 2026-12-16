@@ -4,7 +4,7 @@
 
 **A Wi-Fi soundscape machine for the M-VAVE FM-1.** Tune in to live internet radio and field recordings from radio aporee directly on the FM-1 over Wi-Fi. Capture a fragment, turn it into a loop, a cloud of grains, or a stretched drone, and keep the original stream playing underneath.
 
-[Try it in your browser](https://matiasbrunacci.github.io/radio-to-drone/#emulator) · [Watch the trailer](https://matiasbrunacci.github.io/radio-to-drone/#demo) · [Install on your FM-1](docs/release.md) · [Read the illustrated manual](https://matiasbrunacci.github.io/radio-to-drone/#manual)
+[Try it in your browser](https://matiasbrunacci.github.io/radio-to-drone/#emulator) · [Watch the trailer](https://matiasbrunacci.github.io/radio-to-drone/#demo) · [Installation guide](docs/release.md) · [Install via The Firmware Hub](https://thefirmwarehub.com/#fw-radiotodrone) · [Read the illustrated manual](https://matiasbrunacci.github.io/radio-to-drone/#manual)
 
 ## What you can do
 

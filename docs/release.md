@@ -4,7 +4,7 @@ Radio To Drone 1.0.9 is a free firmware release for the M-VAVE FM-1. The package
 
 1. Save your edits and export any scenes, takes, and presets you want to keep.
 2. Start the FM-1 normally. Connect the FM-1 using a USB data cable and close other apps or tabs using MIDI.
-3. Open the [web installer](https://matiasbrunacci.github.io/radio-to-drone/install/) in a Web MIDI browser and choose the Radio To Drone 1.0.9 package. Keep the FM-1 connected until it restarts.
+3. In a Web MIDI browser, open either the [web installer](https://matiasbrunacci.github.io/radio-to-drone/install/) or [Radio To Drone on The Firmware Hub](https://thefirmwarehub.com/#fw-radiotodrone). Follow the prompts to install Radio To Drone 1.0.9. Keep the FM-1 connected until it restarts.
 4. Open HOME and connect to Wi-Fi to stream audio.
 
 [Download radio-1.0.9.fwsc](https://github.com/MatiasBrunacci/radio-to-drone/releases/download/v1.0.9/radio-1.0.9.fwsc) · [Checksums](https://github.com/MatiasBrunacci/radio-to-drone/releases/download/v1.0.9/SHA256SUMS)
