@@ -46,6 +46,7 @@ typedef struct {
     uint32_t sample_rate;
     uint32_t source_length;
     uint16_t center;
+    uint8_t voice_end; /* Exclusive upper bound, including any gaps between voices. */
 } Fm1GrainState;
 
 static inline void fm1_grain_reset(Fm1GrainState *state, uint32_t seed)
@@ -64,6 +65,7 @@ static inline void fm1_grain_start(Fm1GrainState *state, const Fm1GrainParams *p
     }
     if (active >= max_active || slot == FM1_GRAIN_VOICES) return;
 
+    if (slot >= state->voice_end) state->voice_end = slot + 1;
     ++state->starts;
     Fm1GrainVoice *voice = &state->voices[slot];
     uint32_t size = params->size_ms;
@@ -105,14 +107,15 @@ static inline void fm1_grain_start(Fm1GrainState *state, const Fm1GrainParams *p
 
 static inline void fm1_grain_advance(Fm1GrainVoice *voice, uint32_t limit)
 {
-    uint32_t edge = voice->backward ? voice->position : limit - voice->position;
-    if (voice->step <= edge) {
-        if (voice->backward) voice->position -= voice->step;
-        else voice->position += voice->step;
+    uint32_t pos = voice->position, step = voice->step;
+    if (!voice->backward) {
+        if (step <= limit - pos) { voice->position = pos + step; return; }
+        voice->position = limit - (step - (limit - pos));
+        voice->backward = 1;
     } else {
-        const uint32_t remainder = voice->step - edge;
-        voice->position = voice->backward ? remainder : limit - remainder;
-        voice->backward = !voice->backward;
+        if (step <= pos) { voice->position = pos - step; return; }
+        voice->position = step - pos;
+        voice->backward = 0;
     }
 }
 
@@ -151,37 +154,37 @@ static inline int16_t fm1_grain_tick(Fm1GrainState *state, const Fm1GrainParams 
 
     int32_t mixture = 0;
     uint32_t total_weight = 0;
-    for (unsigned i = 0; i < FM1_GRAIN_VOICES; ++i) {
+    for (unsigned i = 0; i < state->voice_end; ++i) {
         Fm1GrainVoice *voice = &state->voices[i];
         if (!voice->frames) continue;
-        if (!render) {
-            if (++voice->age == voice->frames) voice->frames = 0;
-            else fm1_grain_advance(voice, source_limit);
-            continue;
-        }
-        const uint32_t tail = voice->frames - 1 - voice->age;
-        const uint32_t edge = voice->age < tail ? voice->age : tail;
-        const uint32_t ramp = (edge * voice->phase_step) >> 15;
-        /* Smoothstep on both halves gives zero derivative at grain boundaries. */
-        const uint32_t weight = (ramp * ramp * (768 - 2 * ramp)) >> 16;
-        if (weight) {
-            const uint32_t index = voice->position >> 16;
-            const unsigned fraction = index + 1 < length ? (voice->position >> 8) & 255u : 0u;
-            int32_t pcm;
-            if (interpolate) {
-                pcm = interpolate(context, i, index, fraction);
-            } else {
-                pcm = read(context, i, index);
-                if (fraction) {
-                    const int32_t next = read(context, i, index + 1);
-                    pcm += (next - pcm) * (int32_t)fraction / 256;
+        if (render) {
+            const uint32_t tail = voice->frames - 1 - voice->age;
+            const uint32_t edge = voice->age < tail ? voice->age : tail;
+            const uint32_t ramp = (edge * voice->phase_step) >> 15;
+            /* Smoothstep on both halves gives zero derivative at grain boundaries. */
+            const uint32_t weight = (ramp * ramp * (768 - 2 * ramp)) >> 16;
+            if (weight) {
+                const uint32_t index = voice->position >> 16;
+                const unsigned fraction = index + 1 < length ? (voice->position >> 8) & 255u : 0u;
+                int32_t pcm;
+                if (interpolate) {
+                    pcm = interpolate(context, i, index, fraction);
+                } else {
+                    pcm = read(context, i, index);
+                    if (fraction) {
+                        const int32_t next = read(context, i, index + 1);
+                        pcm += (next - pcm) * (int32_t)fraction / 256;
+                    }
                 }
+                mixture += pcm * (int32_t)weight;
+                total_weight += weight;
             }
-            mixture += pcm * (int32_t)weight;
-            total_weight += weight;
         }
-        if (++voice->age == voice->frames) voice->frames = 0;
-        else fm1_grain_advance(voice, source_limit);
+        if (++voice->age == voice->frames) {
+            voice->frames = 0;
+            while (state->voice_end && !state->voices[state->voice_end - 1].frames)
+                --state->voice_end;
+        } else fm1_grain_advance(voice, source_limit);
     }
     const int32_t normalized = total_weight > 256 ? mixture / (int32_t)total_weight : mixture / 256;
     return (int16_t)(normalized * 3 / 4);

@@ -11,6 +11,7 @@
 - **Tune in over Wi-Fi.** Browse live stations and field recordings around the world, then save sources to Favorites.
 - **Capture and transform.** Record into three tracks. Use **Clip** to trim and loop, **Grain** to scatter a fragment, or **Stretch** to turn it into a sustained texture.
 - **Build a scene.** Sequence with **Steps**, **Euclid**, or **Orbit**. Animate parameters with **Morph**, mix the three tracks and the live radio channel, then shape them with filter, delay, and plate reverb.
+- **Shape the resonance.** On DELAY, hold **OCT−** and turn **K2** to [COMB](https://matiasbrunacci.github.io/radio-to-drone/#comb). Each track and the radio can send audio to the shared 1–11 ms delay.
 
 ## Your first soundscape
 
@@ -25,7 +26,7 @@ To hear the built-in example on hardware, start with empty tracks, press **SEQ**
 
 Run `bash build.sh host` with Python 3 and Pillow, a C compiler, and FFmpeg. It runs the native simulator scenarios and writes their output to `build/`.
 
-For an FM-1 build, set `AC79_SDK` to the JieLi AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. To reproduce the official 1.0.8 package, use the [v1.0.8 source](https://github.com/MatiasBrunacci/radio-to-drone/tree/v1.0.8) and run `RADIO_BUILD_REVISION=LOCAL bash build.sh device`.
+For an FM-1 build, set `AC79_SDK` to the JieLi AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. To reproduce the official 1.0.9 package, use the [v1.0.9 source](https://github.com/MatiasBrunacci/radio-to-drone/tree/v1.0.9) and run `RADIO_BUILD_REVISION=LOCAL bash build.sh device`.
 
 ## Credits and licensing
 

@@ -1,0 +1,44 @@
+wait 450
+tap SEQ
+tap SEL
+tap EDIT
+tap FX
+tap FX
+expect echo_time 320
+spin K1 75
+press OCT-
+turn K1 -1
+turn K2 2
+expect echo_sync 2
+shot comb-shift.png
+release OCT-
+spin K2 -31
+expect echo_time 1
+wav comb.wav
+tap PLAY
+wait 600
+expect echo_tap 3
+expect echo_return >0
+spin K2 50
+wait 750
+expect echo_tap 18
+shot comb-main.png
+spin K2 50
+wait 750
+expect echo_tap 34
+shot comb-max.png
+wavstop
+tap SAVE
+tap SEL
+reboot
+wait 250
+tap FX
+tap FX
+expect fx_page 1
+expect echo_sync 2
+expect echo_time 11
+press OCT-
+turn K2 -2
+release OCT-
+expect echo_sync 0
+expect echo_time 900

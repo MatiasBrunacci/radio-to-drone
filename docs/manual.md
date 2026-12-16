@@ -1,4 +1,4 @@
-# Radio To Drone 1.0 user manual
+# Radio To Drone 1.0.9 user manual
 
 Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine.
 
@@ -52,6 +52,10 @@ ARP, ORBIT, and EUCLID each have their own scale. Options are Chromatic, Major, 
 Press **GLO** to open MIX. Turn **SELECT** or press **GLO** to switch between LEVEL, PAN, and FX SEND. K1–K3 address the tracks and K4 addresses the radio. In FX SEND, use **PRESETS** to focus a channel and **SEL** to toggle its effects. Hold **OCT−** and turn a channel knob to mute or solo. **OCT−** + **SEL** clears solo.
 
 Press **FX** or turn **SELECT** on the effects screen to cycle Filter, Delay, and Reverb. Choose a track or Radio with **PRESETS**. In the Delay and Reverb pages, each channel has its own send and the return is shared. Lowering a channel's level reduces new signal to the effects and lets existing tails decay.
+
+**Comb mode.** On DELAY, hold **OCT−** and turn **K2** to COMB. While holding **OCT−**, use **K1** to choose STEREO or PING PONG. Release **OCT−**, pick a channel with **PRESETS**, and raise its **K1** SEND. With **OCT−** released, **K2** sets the short delay from 1.0 to 11.0 ms in 0.1 ms steps, **K3** sets feedback up to 90%, and **K4** adjusts tone. Try 3.0 ms with moderate feedback, then turn K2 slowly to sweep the resonance.
+
+The three tracks and Radio each have their own Delay send. Every channel feeding Delay shares its mode, time, feedback, tone, stereo routing, width, and return level. Switching between FREE, CLOCK, and COMB keeps the time control at the same position and changes how that position maps to delay time. To use a scene on firmware older than 1.0.9, switch to FREE or CLOCK and save the scene before downgrading.
 
 Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination with **SELECT**. K1 and K4 set endpoints A and B, K2 sets the curve, and K3 sets the cycle time. Hold **OCT−** for MODE, ROUTE, and HOLD position. Press **SEL** to capture the current parameter value into the selected endpoint.
 

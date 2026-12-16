@@ -176,6 +176,16 @@ static void hud_choice(Hud h,unsigned i,const char *label,const char *value)
     hud_column(h,i,label,value,1);
 }
 
+static void hud_route_choice(Hud h,unsigned i,const char *label,const char *value)
+{
+    int x=hud_column(h,i,"",value,0);
+    if(!x) return;
+    char key[3]={'K',(char)('1'+i),0};
+    int key_width=text_w(&FONT_T,key);
+    hud_text(h,x,189,&FONT_T,key,key_width,HUD_RED);
+    hud_text(h,x+key_width+4,189,&FONT_T,label,HUD_KNOB_WIDTH-key_width-4,HUD_DIM);
+}
+
 static void hud_scale(Hud h,int x,int value,int min,int max)
 {
     if(!x || min>=max) return;
@@ -190,6 +200,7 @@ static void hud_scale(Hud h,int x,int value,int min,int max)
 
 static void hud_number(Hud h,unsigned i,const char *label,int value,const char *suffix,int min,int max)
 {
+    if(h.origin>=226 || h.origin+(int)cv_h<=HUD_KNOB_TOP) return;
     char display[16];
     snprintf(display,sizeof display,min<0 && max>0 && value>0?"+%d%s":"%d%s",value,suffix);
     hud_scale(h,hud_column(h,i,label,display,1),value,min,max);
@@ -824,39 +835,52 @@ static float hud_response_height(float power)
     while(power<0.5f && exponent<18u) {power*=2;exponent++;}
     return fm_clampf((18.0f-(float)exponent+power)*6.5f,0,112);
 }
-static void hud_filter_graph(Hud h,const RadioLayer *l)
+/* Sample Morph once so all LCD strips show the same filter curve. */
+typedef struct { uint8_t y[FFT_BINS],mark; } HudFilter;
+static void hud_filter_prepare(HudFilter *curve,unsigned slot)
 {
-    unsigned b,cutoff=(unsigned)mosaic_hz(mosaic_morph_live(mosaic_surface_channel(),MORPH_CUT));
-    int mark=13+(int)mosaic_morph_live(mosaic_surface_channel(),MORPH_CUT)*192/127;
-    int previous=100;
-    if(h.origin>=183 || h.origin+(int)cv_h<=34) return;
-    hud_frame(h,7,35,226,131,4,HUD_DIM);
-    for(b=0;b<4;b++) hud_line(h,13,48+(int)b*35,226,48+(int)b*35,HUD_GRID);
-    for(b=0;b<FFT_BINS;b++) {
-        int x=13+(int)b*212/(FFT_BINS-1),response=65;
+    const RadioLayer *l=mosaic_fx_layer(slot);
+    unsigned cut=mosaic_morph_live(slot,MORPH_CUT),cutoff=(unsigned)mosaic_hz(cut);
+    curve->mark=l->filter?13+cut*192/127:0;
+    for(unsigned b=0;b<FFT_BINS;b++) {
+        int response=65;
         unsigned hz=fft_hz[b];
         float ratio=(float)hz/(float)cutoff;
-        if(!(b%5u)) {
-            static const char *const ticks[]={"80","220","604","1.6K","4.5K","12K"};
-            hud_line(h,x,42,x,159,HUD_GRID);
-            hud_text(h,x>207?207:x,168,&FONT_T,ticks[b/5u],29,HUD_DIM);
-        }
         if(l->filter) {
             float square=ratio*ratio, q=.8f+l->res*.035f;
             float a=(1-square)*(1-square)+square/(q*q), n=l->filter==1?1:l->filter==2?square*square:square;
             float power=n/(a+.0001f);
             response=158-(int)hud_response_height(power*.012f);
         }
+        curve->y[b]=(uint8_t)response;
+    }
+}
+static void hud_filter_graph(Hud h,const HudFilter *curve)
+{
+    unsigned b;
+    int previous=100;
+    if(h.origin>=183 || h.origin+(int)cv_h<=34) return;
+    hud_frame(h,7,35,226,131,4,HUD_DIM);
+    for(b=0;b<4;b++) hud_line(h,13,48+(int)b*35,226,48+(int)b*35,HUD_GRID);
+    for(b=0;b<FFT_BINS;b++) {
+        int x=13+(int)b*212/(FFT_BINS-1),response=curve->y[b];
+        if(!(b%5u)) {
+            static const char *const ticks[]={"80","220","604","1.6K","4.5K","12K"};
+            hud_line(h,x,42,x,159,HUD_GRID);
+            hud_text(h,x>207?207:x,168,&FONT_T,ticks[b/5u],29,HUD_DIM);
+        }
         if(b) hud_line(h,13+(int)(b-1u)*212/(FFT_BINS-1),previous,x,response,HUD_WHITE);
         previous=response;
     }
-    if(l->filter) hud_line(h,mark,42,mark,159,HUD_RED);
+    if(curve->mark) hud_line(h,curve->mark,42,curve->mark,159,HUD_RED);
 }
 static void hud_echo_graph(Hud h)
 {
     if(h.origin>=180 || h.origin+(int)cv_h<=40) return;
     const int origin=18,span=204,center=112;
-    unsigned dt=mosaic_echo_ms(),send=mosaic_channel_base(mosaic_surface_channel(),MORPH_DELAY),feedback=mosaic.echo.feedback;
+    int comb=mosaic.echo.sync==EF_ECHO_COMB;
+    unsigned dt=comb?mosaic.echo.time+EF_ECHO_COMB_MIN_TENTHS:mosaic_echo_ms();
+    unsigned range=comb?400u:3000u,send=mosaic_channel_base(mosaic_surface_channel(),MORPH_DELAY),feedback=mosaic.echo.feedback;
     int tone=mosaic.echo.tone;
     hud_frame(h,7,40,226,138,5,HUD_DIM);
     hud_line(h,origin,center,origin+span,center,HUD_GRID);
@@ -865,12 +889,12 @@ static void hud_echo_graph(Hud h)
         hud_line(h,x,66,x,163,HUD_GRID);
     }
     hud_text(h,origin,48,&FONT_T,"0",20,HUD_DIM);
-    hud_text(h,202,48,&FONT_T,"3 S",25,HUD_DIM);
+    hud_text(h,comb?186:202,48,&FONT_T,comb?"40 MS":"3 S",41,HUD_DIM);
     int height=7+(int)send*2/5;
     hud_line(h,origin,center-height,origin,center+height,HUD_DIM);
     uint16_t color=send?HUD_WHITE:HUD_DIM;
-    for(unsigned i=1;i<=12u && i*dt<=3000u && height;i++) {
-        int x=origin+(int)(i*dt*span/3000u);
+    for(unsigned i=1;i<=12u && i*dt<=range && height;i++) {
+        int x=origin+(int)(i*dt*span/range);
         int width=1+(ECHO_TONE_MAX-tone)/2;
         uint16_t edge=i==1 && send?HUD_RED:color;
         int top=center-height,bottom=center+height;
@@ -939,8 +963,8 @@ static void hud_grain(Hud h,int shifted)
         const char *quality=grain_quality==GRAIN_AUTO?(grain_eco?"AUTO 22K":"AUTO 44K"):
             grain_quality==GRAIN_ECO?"22K":"44K";
         hud_choice(h,3,"QUAL",quality);
-        hud_text(h,8,171,&FONT_T,"GRAIN INTERVAL",105,HUD_DIM);
-        hud_text(h,110,171,&FONT_T,interval,70,HUD_WHITE);
+        hud_text(h,8,177,&FONT_T,"GRAIN INTERVAL",105,HUD_DIM);
+        hud_text(h,110,177,&FONT_T,interval,70,HUD_WHITE);
     } else {
         hud_number(h,0,"OFFSET",((int)l->position-GRAIN_CENTER_DEFAULT)*100/127,"%",-25,74);
         hud_number(h,1,"SIZE",10+l->size*230/127," MS",10,240);
@@ -965,10 +989,6 @@ static void hud_stretch(Hud h,int shifted)
             snprintf(value,sizeof value,"%u%s",values[i],i==3?"%":"");
             hud_column(h,i,labels[i],value,0);
         }
-        snprintf(value,sizeof value,"RD %u US",(unsigned)(stretch_read_ticks/(16u*PLAT_TICKS_PER_US)));
-        hud_text(h,122,171,&FONT_T,value,54,HUD_DIM);
-        snprintf(value,sizeof value,"MP3 %u US",(unsigned)(radio_dec_n?radio_dec_us/radio_dec_n:0u));
-        hud_text(h,179,171,&FONT_T,value,54,HUD_DIM);
     } else {
         hud_number(h,0,"RATIO",8<<stretch_ratios[slot],"X",8,32);
         hud_choice(h,1,"QUAL",qualities[stretch_quality]);
@@ -1016,13 +1036,13 @@ static void hud_sampler(Hud h)
             hud_text(h,232-text_w(&FONT_S,text),24,&FONT_S,text,68,HUD_DIM);
         }
     }
-    int summary_y=shifted && page!=0u?153:167;
+    const int summary_y=167;
     int zoom=page==0u && wave_span!=hud_trim_span && !radio_recording;
     if(zoom && h.origin==40) hud_mini_wave(h,clip,l);
     hud_wave(h,slot,zoom?65:51,summary_y-11,page==1u);
     if(h.origin<summary_y+FONT_T.h && h.origin+(int)cv_h>summary_y) {
         const char *left=mosaic_loops[l->loop],*right="";
-        char secondary[24];
+        char secondary[40];
         uint16_t color=HUD_DIM;
         if(radio_recording) {
             unsigned width=sam_capture_frames?sam_len*224u/sam_capture_frames:0;
@@ -1047,16 +1067,27 @@ static void hud_sampler(Hud h)
                     if(s->starved) color=HUD_RED;
                 }
             }
-            hud_text(h,8,summary_y,&FONT_T,left,134,HUD_DIM);
+            int left_width=134;
+            int right_y=summary_y;
+            if(page==2u && shifted) {
+                snprintf(secondary,sizeof secondary,"RD %u US   MP3 %u US",
+                    (unsigned)(stretch_read_ticks/(16u*PLAT_TICKS_PER_US)),
+                    (unsigned)(radio_dec_n?radio_dec_us/radio_dec_n:0u));
+                int width=text_w(&FONT_T,secondary);
+                hud_text(h,232-width,summary_y,&FONT_T,secondary,width,HUD_DIM);
+                left_width=mosaic_limit(218-width,0,left_width);
+                right_y=summary_y+8;
+            }
+            hud_text(h,8,summary_y,&FONT_T,left,left_width,HUD_DIM);
             int width=text_w(&FONT_T,right);
-            hud_text(h,width<=85?232-width:147,summary_y,&FONT_T,right,85,color);
+            hud_text(h,width<=85?232-width:147,right_y,&FONT_T,right,85,color);
         }
     }
     if(page==0u) hud_edit(h,shifted);
     else if(page==1u) hud_grain(h,shifted);
     else hud_stretch(h,shifted);
 }
-static void hud_fx(Hud h)
+static void hud_fx(Hud h,const HudFilter *curve)
 {
     unsigned slot=mosaic_surface_channel();
     const RadioLayer *l=mosaic_fx_layer(slot);
@@ -1065,7 +1096,7 @@ static void hud_fx(Hud h)
     hud_head(h,mosaic_fx[mosaic_fxpage],mosaic_fxpage,FX_COUNT);
     hud_text(h,8,20,&FONT_S,slot==RADIO_INPUT?"INPUT":clip->frames?clip->name:"NO CLIP",152,HUD_WHITE);
     if(mosaic_fxpage==FX_FILTER) {
-        hud_filter_graph(h,l);
+        hud_filter_graph(h,curve);
         hud_choice(h,0,"MODE",mosaic_filters[l->filter]);
         hud_number(h,1,"CUTOFF",(int)mosaic_hz(l->cutoff)," HZ",80,7500);
         hud_number(h,2,"RES",(l->res*100+63)/127,"%",0,100);
@@ -1075,12 +1106,17 @@ static void hud_fx(Hud h)
         hud_echo_graph(h);
         if(shifted) {
             hud_choice(h,0,"MODE",echo->ping?"PING PONG":"STEREO");
-            hud_choice(h,1,"SYNC",echo->sync?"CLOCK":"FREE");
+            hud_choice(h,1,"SYNC",echo->sync==EF_ECHO_COMB?"COMB":echo->sync?"CLOCK":"FREE");
             hud_number(h,2,"WIDTH",echo->width,"%",0,100);
             hud_number(h,3,"RETURN",echo->level,"%",0,100);
         } else {
             hud_number(h,0,"SEND",(int)mosaic_channel_base(slot,MORPH_DELAY),"%",0,100);
-            hud_number(h,1,"TIME",(int)mosaic_echo_ms()," MS",EF_ECHO_MIN_MS,EF_ECHO_MAX_MS);
+            if(echo->sync==EF_ECHO_COMB) {
+                unsigned t=echo->time+EF_ECHO_COMB_MIN_TENTHS;
+                char ms[12];
+                snprintf(ms,sizeof ms,"%u.%u MS",t/10u,t%10u);
+                hud_scale(h,hud_column(h,1,"COMB",ms,1),echo->time,0,100);
+            } else hud_number(h,1,"TIME",(int)mosaic_echo_ms()," MS",EF_ECHO_MIN_MS,EF_ECHO_MAX_MS);
             hud_number(h,2,"FB",echo->feedback,"%",0,90);
             hud_number(h,3,"TONE",echo->tone,"",ECHO_TONE_MIN,ECHO_TONE_MAX);
         }
@@ -1321,10 +1357,10 @@ static const char *const hud_morph_destinations[]={
 
 static const char *const hud_morph_curves[]={"LINEAR","SMOOTH"};
 
-static void hud_morph(Hud h,const RadioLayer *l,unsigned dest,int assigned,int shifted)
+static void hud_morph(Hud h,const RadioLayer *l,unsigned dest,int assigned)
 {
-    enum { LEFT=21, SPAN=198, TOP=58 };
-    int bottom=shifted?149:165, center=(TOP+bottom)/2;
+    enum { LEFT=21, SPAN=198, TOP=58, BOTTOM=165 };
+    int bottom=BOTTOM, center=(TOP+BOTTOM)/2;
     unsigned slot=mosaic_surface_channel();
     int a=mosaic_morph_point(slot,0,dest), b=mosaic_morph_point(slot,1,dest);
     int max=(int)mosaic_morph_max(dest);
@@ -1510,16 +1546,12 @@ static void hud_pattern(Hud h)
         const MorphRoutes *routes=mosaic_fx_routes(channel);
         unsigned dest=mosaic_morph_selected(channel), assigned=(routes->mask>>dest)&1u;
         int a=mosaic_morph_point(channel,0,dest), b=mosaic_morph_point(channel,1,dest);
-        hud_morph(h,layer,dest,assigned,mix_shift);
+        hud_morph(h,layer,dest,assigned);
         footer=mix_shift?"SELECT:DEST":"SELECT:DEST|OCT-:ROUTE";
         if(mix_shift) {
-            hud_none(h,0);
-            hud_choice(h,1,"MODE",mosaic_morphs[layer->morph]);
-            hud_choice(h,2,"ROUTE",assigned?"ON":"OFF");
-            hud_choice(h,3,"HOLD",mosaic_morph_side(layer)?"B":"A");
-            hud_text(h,HUD_KNOB_LEFT+HUD_KNOB_STRIDE,171,&FONT_T,"TRACK",54,HUD_DIM);
-            hud_text(h,HUD_KNOB_LEFT+2*HUD_KNOB_STRIDE,171,&FONT_T,"DEST",54,HUD_DIM);
-            hud_text(h,HUD_KNOB_LEFT+3*HUD_KNOB_STRIDE,171,&FONT_T,"TRACK",54,HUD_DIM);
+            hud_route_choice(h,1,"MODE",mosaic_morphs[layer->morph]);
+            hud_route_choice(h,2,"ROUTE",assigned?"ON":"OFF");
+            hud_route_choice(h,3,"HOLD",mosaic_morph_side(layer)?"B":"A");
         } else {
             if(dest==MORPH_FINE) {
                 hud_number(h,0,"A",a-ST_CENT_LIMIT," CT",-ST_CENT_LIMIT,ST_CENT_LIMIT);
@@ -1597,22 +1629,23 @@ static void mosaic_draw(void)
 {
     uint32_t started=plat_ticks24();
     unsigned y,slot=mosaic_surface_channel();
-    GlobeFrame globe;
+    union { GlobeFrame globe; HudFilter filter; } frame;
     int home=ui_page==PG_HOME || ui_page==PG_REGION;
     unsigned rows=home?HOME_ROWS:40u;
     if(home) {
         lcd_sync();
-        hud_globe_prepare(&globe);
-        hud_globe_project(&globe);
+        hud_globe_prepare(&frame.globe);
+        hud_globe_project(&frame.globe);
         home_drawn_state=hud_home_state();
     }
+    if(ui_page==PG_FILTER && mosaic_fxpage==FX_FILTER) hud_filter_prepare(&frame.filter,slot);
     if(mosaic_sampler_page(ui_page)) hud_wave_prepare(slot);
     for(y=0;y<240u;y+=rows) {
         Hud h={(int)y,0};
         cv_begin(240,rows,HUD_BLACK);
-        if(home) hud_radio(h,&globe);
+        if(home) hud_radio(h,&frame.globe);
         else if(mosaic_sampler_page(ui_page)) hud_sampler(h);
-        else if(ui_page==PG_FILTER) hud_fx(h);
+        else if(ui_page==PG_FILTER) hud_fx(h,&frame.filter);
         else hud_pattern(h);
         hud_overlay(h);
         cv_blit(0,y);

@@ -94,13 +94,10 @@ static void plate_reset(MosaicPlate *plate)
 static inline int8_t plate_encode(float sample)
 {
     unsigned linear=(unsigned)(fm_minf(fm_fabsf(sample),.9375f)*262144.0f);
-    unsigned value=linear, shift=0;
-    if(value>=4096u) {value>>=8;shift+=8;}
-    if(value>=256u) {value>>=4;shift+=4;}
-    if(value>=64u) {value>>=2;shift+=2;}
-    if(value>=32u) {value>>=1;shift++;}
-    if(value>=16u) {value>>=1;shift++;}
-    if(shift) {
+    unsigned value=linear;
+    if(linear>=16u) {
+        /* Retain the four most significant bits before rounding. */
+        unsigned shift=28u-__builtin_clz(linear);
         value=(linear+(1u<<(shift-1u)))>>shift;
         if(value==16u) {value=8u;shift++;}
         value+=shift*8u;

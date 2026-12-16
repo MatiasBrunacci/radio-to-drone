@@ -24,6 +24,7 @@
  * SOFTWARE.
  */
 enum {
+    EF_ECHO_COMB=2, EF_ECHO_COMB_MIN_TENTHS=10,
     EF_ECHO_DIV=14, EF_ECHO_RATE=44100/EF_ECHO_DIV, EF_ECHO_LEN=3000,
     EF_ECHO_BYTES=2*EF_ECHO_LEN, EF_ECHO_MIN_MS=60, EF_ECHO_MAX_MS=900,
     EF_ECHO_TAIL=16*EF_ECHO_RATE, EF_ECHO_FADE=EF_ECHO_RATE/5
@@ -56,6 +57,7 @@ static inline float ef_echo_softclip(float x)
 /* ECHOFIELD's nearest note value, using the scene clock on Radio to Drone. */
 static unsigned ef_echo_time_ms(unsigned knob,unsigned bpm,int sync)
 {
+    if(sync==EF_ECHO_COMB) return (knob+EF_ECHO_COMB_MIN_TENTHS+5u)/10u;
     unsigned ms=EF_ECHO_MIN_MS+knob*(EF_ECHO_MAX_MS-EF_ECHO_MIN_MS)/100u;
     if(!sync) return ms;
     static const float beats[]={.25f,1.f/3,.5f,2.f/3,.75f,1.f,1.5f,2.f};
@@ -131,7 +133,10 @@ static void ef_echo_configure(EchoFieldDelay *fx,const EchoSettings *settings,un
     fx->time=settings->time;
     fx->sync=settings->sync;
     fx->bpm=(uint16_t)bpm;
-    fx->time_goal=ef_echo_time_ms(fx->time,bpm,fx->sync)*(EF_ECHO_RATE*.001f);
+    /* Keep fractional taps for short resonances on the same stereo lines. */
+    fx->time_goal=fx->sync==EF_ECHO_COMB?
+        (fx->time+EF_ECHO_COMB_MIN_TENTHS)*(EF_ECHO_RATE*.0001f):
+        ef_echo_time_ms(fx->time,bpm,fx->sync)*(EF_ECHO_RATE*.001f);
 }
 
 static float ef_echo_mix(EchoFieldDelay *fx,int8_t *pcm,const EchoSettings *settings,

@@ -138,6 +138,11 @@ static int mosaic_preferences_save(void)
     if(mosaic_source==SOURCE_APOREE && item<APOREE_CATALOG_COUNT)
         prefs.item=mosaic_catalog_key(item);
     radio_memory->home_save_at=0;
+    /* Resume and reselect can request the exact preferences already in flash.
+     * Avoid erasing a sector and pausing audio for a redundant write. */
+    HomePreferences saved;
+    if(plat_store_load(OBJ_LIVE_FAV,&saved,sizeof saved)==sizeof saved &&
+       !memcmp(&saved,&prefs,sizeof prefs)) return 0;
     return plat_store_save(OBJ_LIVE_FAV,&prefs,sizeof prefs);
 }
 
@@ -963,7 +968,7 @@ static void mosaic_edit_fx(RadioLayer *l,const int32_t *k,int shifted)
             uint32_t key=plat_lock();
             if(shifted) {
                 echo.ping=(uint8_t)mosaic_limit(echo.ping+k[0],0,1);
-                echo.sync=(uint8_t)mosaic_limit(echo.sync+k[1],0,1);
+                echo.sync=(uint8_t)mosaic_limit(echo.sync+k[1],0,EF_ECHO_COMB);
                 echo.width=(uint8_t)mosaic_limit(echo.width+k[2],0,100);
                 echo.level=(uint8_t)mosaic_limit(echo.level+k[3],0,100);
             } else {

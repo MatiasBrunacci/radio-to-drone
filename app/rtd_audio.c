@@ -252,8 +252,8 @@ typedef struct {
 } RadioCache;
 
 typedef struct {
-    uint32_t block;
-    int16_t pcm[32];
+    uint16_t block;
+    int16_t pcm[33];
 } RadioHalfCache;
 
 typedef struct {
@@ -314,7 +314,7 @@ typedef struct {
     uint32_t home_title_next;
     uint16_t home_title_width, home_title_overflow, home_title_offset;
     uint8_t home_resume, radio_focus, radio_insert_active, loop_wait;
-    uint8_t ap_region, ap_end, ap_fade;
+    uint8_t ap_region, ap_end, ap_fade, arp_active;
     float radio_level_target, radio_pan_target;
     RadioChop chop;
     RadioPunch punch;
@@ -552,7 +552,7 @@ static int mosaic_echo_valid(const EchoSettings *echo)
 {
     return echo->time<=100 && echo->feedback<=90 &&
         echo->tone>=ECHO_TONE_MIN && echo->tone<=ECHO_TONE_MAX &&
-        echo->ping<=1 && echo->sync<=1 && echo->width<=100 && echo->level<=100;
+        echo->ping<=1 && echo->sync<=EF_ECHO_COMB && echo->width<=100 && echo->level<=100;
 }
 
 static void mosaic_echo_publish(EchoSettings echo)
@@ -1157,14 +1157,20 @@ static int16_t mosaic_sample(const RadioClip *clip,RadioCache *cache,unsigned in
     if(cache->block!=block) mosaic_cache_block(clip,cache,block);
     return cache->pcm[index%64u];
 }
-static int16_t mosaic_half_sample(const RadioClip *clip,RadioHalfCache *cache,unsigned index)
+/* Keep the interpolation neighbour in the same 68 bytes. The second
+ * half of an ADPCM block ends just before a new predictor header. */
+static const int16_t *mosaic_half_pair(const RadioClip *clip,RadioHalfCache *cache,unsigned index)
 {
     unsigned block=index/32u;
     if(cache->block!=block) {
-        mosaic_decode(clip,cache->pcm,block*32u,32);
-        cache->block=block;
+        unsigned first=block*32u;
+        if(block&1u) {
+            mosaic_decode(clip,cache->pcm,first,32);
+            if(first+32u<clip->frames) mosaic_decode(clip,cache->pcm+32,first+32u,1);
+        } else mosaic_decode(clip,cache->pcm,first,33);
+        cache->block=(uint16_t)block;
     }
-    return cache->pcm[index%32u];
+    return cache->pcm+index%32u;
 }
 static int16_t mosaic_grain_interpolate(void *context,unsigned grain,uint32_t index,unsigned fraction)
 {
@@ -1241,7 +1247,7 @@ static void mosaic_voice(unsigned slot,unsigned kind,int note,unsigned slice)
     v->life=(kind==RADIO_PULSE || kind==RADIO_EUCLID || kind==RADIO_ORBIT)?layer->length*441u/10u:0;
     v->elapsed=0;v->gate=1;v->serial=clip->serial;
     for(i=0;i<FM1_GRAIN_VOICES;i++) v->cache[i].block=UINT16_MAX;
-    v->dry_cache.block=v->fade_cache.block=UINT32_MAX;
+    v->dry_cache.block=v->fade_cache.block=UINT16_MAX;
     v->wet_target=(float)mosaic_grain_wet(layer)*.01f;
     v->wet=kind==RADIO_DIRECT || kind==RADIO_ARP?0:v->wet_target;
     fm1_grain_reset(&v->grain,mosaic_rand());
@@ -1724,10 +1730,12 @@ static void mosaic_block(void)
     ef_echo_configure(&radio_memory->echo,&mosaic.echo,mosaic.bpm);
     plate_configure_shift(&radio_memory->plate,&mosaic.plate_shift);
     radio_memory->monitor_fx_target=(mosaic.fx_bypass&(1u<<RADIO_INPUT))?0:mosaic.fx_send[RADIO_INPUT]*.01f;
-    int send_open=!mosaic_radio_muted() && !(radio_recording && radio_usb);
+    int muted=mosaic_radio_muted();
+    int send_open=!muted && !(radio_recording && radio_usb);
+    radio_memory->arp_active=0;
     RadioLayer *input=mosaic_fx_layer(RADIO_INPUT);
     mosaic_morph_block(RADIO_INPUT,input);
-    radio_memory->radio_level_target=mosaic_morph_live(RADIO_INPUT,MORPH_LEVEL)*.005f;
+    radio_memory->radio_level_target=muted?0:mosaic_morph_live(RADIO_INPUT,MORPH_LEVEL)*.005f;
     radio_memory->radio_pan_target=((int)mosaic_morph_live(RADIO_INPUT,MORPH_PAN)-100)*.01f;
     unsigned cutoff=mosaic_morph_live(RADIO_INPUT,MORPH_CUT);
     unsigned inserts=0;
@@ -1744,6 +1752,7 @@ static void mosaic_block(void)
         RadioLayer *l=&mosaic.layer[slot];
         RadioVoice *v=&radio_voices[slot];
         active+=v->kind!=0;
+        if(radio_memory->arp[slot].notes) radio_memory->arp_active=1;
         v->fx_send_target=(mosaic.fx_bypass&(1u<<slot))?0:mosaic.fx_send[slot]*.01f;
         unsigned bit=1u<<slot;
         if(!v->kind && !(radio_pattern && takes[slot].frames)) {
@@ -1758,7 +1767,7 @@ static void mosaic_block(void)
         v->reverb_send=(uint8_t)mosaic_morph_live(slot,MORPH_REVERB);
         mosaic_insert_configure(&v->insert,l,mosaic_morph_live(slot,MORPH_CUT));
         v->insert.active=l->filter!=0;
-        if(v->kind==RADIO_DIRECT && !v->wet && !radio_pattern) continue;
+        if(!radio_pattern && (v->kind==RADIO_STRETCH || (v->kind==RADIO_DIRECT && !v->wet))) continue;
         v->param.sample_rate=44100;
         v->param.source_length=v->last-v->first;
         unsigned position=mosaic_morph_live(slot,0);
@@ -1899,10 +1908,10 @@ static float mosaic_dry_pcm(const RadioClip *clip,RadioVoice *v)
     uint32_t phase=v->phase, cycle=span<<16;
     float sample=0;
     if(v->wet<1.0f) {
-        unsigned index=phase>>16, next=index+1u<span?index+1u:index;
+        unsigned index=phase>>16;
         unsigned edge=index<span-index-1u?index:span-index-1u;
-        float a=mosaic_half_sample(clip,&v->dry_cache,v->first+index);
-        float b=mosaic_half_sample(clip,&v->dry_cache,v->first+next);
+        const int16_t *pair=mosaic_half_pair(clip,&v->dry_cache,v->first+index);
+        float a=pair[0], b=index+1u<span?pair[1]:a;
         float fade=fm_minf(1.0f,(float)(edge<<clip->rate)*(1.0f/48.0f));
         sample=(a+(b-a)*(float)(phase&65535u)*(1.0f/65536.0f))*fade*(1.0f/32768.0f);
     }
@@ -1922,9 +1931,9 @@ static float mosaic_ramp(float value,float target)
 static float mosaic_transport_pcm(const RadioClip *clip,RadioVoice *v,unsigned fade)
 {
     unsigned limit=v->last-1u, index=v->first+(v->phase>>16);
-    unsigned next=index<limit?index+1u:index;
-    float value=mosaic_half_sample(clip,&v->dry_cache,index);
-    value+=(mosaic_half_sample(clip,&v->dry_cache,next)-value)*(float)(v->phase&65535u)*(1.0f/65536.0f);
+    const int16_t *pair=mosaic_half_pair(clip,&v->dry_cache,index);
+    float value=pair[0];
+    if(index<limit) value+=(pair[1]-value)*(float)(v->phase&65535u)*(1.0f/65536.0f);
     value*=1.0f/32768.0f;
     if(v->loop && fade) {
         unsigned edge=mosaic_rate(clip)*fade_ms[fade]/1000u;
@@ -1933,7 +1942,7 @@ static float mosaic_transport_pcm(const RadioClip *clip,RadioVoice *v,unsigned f
         if(edge && end<edge) {
             unsigned partner=v->reverse?limit-(edge-end):v->first+edge-end;
             float weight=1.0f-(float)end/(float)edge;
-            value+=(mosaic_half_sample(clip,&v->fade_cache,partner)*(1.0f/32768.0f)-value)*weight;
+            value+=(mosaic_half_pair(clip,&v->fade_cache,partner)[0]*(1.0f/32768.0f)-value)*weight;
         }
     }
     return value;
@@ -1995,7 +2004,7 @@ static float mosaic_pcm(unsigned slot)
         if(!clip->frames || v->last>clip->frames) {v->kind=0;return 0;}
         v->serial=clip->serial;
         for(i=0;i<FM1_GRAIN_VOICES;i++) v->cache[i].block=UINT16_MAX;
-        v->dry_cache.block=v->fade_cache.block=UINT32_MAX;
+        v->dry_cache.block=v->fade_cache.block=UINT16_MAX;
     }
     if(mosaic_sequenced_cloud(v->kind)) {
         /* The sequencer has its own cloud clock and can trigger mid-block. */
@@ -2065,11 +2074,12 @@ static void mosaic_mix(float *left,float *right,int fresh)
     unsigned input_mode=mosaic.radio_fx.layer.morph;
     if(input_mode==2) ++morph_time[RADIO_INPUT];
     mosaic_pattern_clock();
-    for(unsigned i=0;i<RADIO_TRACKS;i++) mosaic_arp_clock(i);
+    if(radio_memory->arp_active)
+        for(unsigned i=0;i<RADIO_TRACKS;i++) mosaic_arp_clock(i);
     float gate_target=!(radio_pattern && radio_memory->radio_gate_closed);
     if(radio_memory->radio_gate_gain!=gate_target)
         radio_memory->radio_gate_gain=mosaic_ramp(radio_memory->radio_gate_gain,gate_target);
-    float target=mosaic_radio_muted()?0.0f:radio_memory->radio_level_target;
+    float target=radio_memory->radio_level_target;
     int resample=radio_recording && radio_resampling;
     unsigned slot;
     int decimate=!delay_tick;
