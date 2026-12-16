@@ -22,8 +22,8 @@
   <meta name="twitter:image:alt" content="Radio To Drone Wi-Fi Soundscape Machine artwork with a glowing globe tuned to Berlin.">
   <link rel="icon" href="assets/mark.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
-  <script src="site-config.js?v=1.0.8" defer></script>
-  <script src="site.js?v=1.0.8" defer></script>
+  <script src="site-config.js?v=1.0.9" defer></script>
+  <script src="site.js?v=1.0.9" defer></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -43,7 +43,7 @@
     <section class="hero" id="home">
       <div class="shell hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow"><span></span> Version 1.0.8 for M-VAVE FM-1</p>
+          <p class="eyebrow"><span></span> Version 1.0.9 for M-VAVE FM-1</p>
           <h1>RADIO TO<br><em>DRONE</em></h1>
           <p class="lede">Wi-Fi Soundscape Machine</p>
           <p class="creator">Created by <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a></p>
@@ -270,9 +270,16 @@
               <p>Press <kbd>FX</kbd> or turn <kbd>SELECT</kbd> to change effect pages. Use <kbd>PRESETS</kbd> to select a track or RADIO. The control columns on screen follow <kbd>K1–K4</kbd> from left to right.</p>
               <dl>
                 <dt>FILTER</dt><dd>Choose a filter type, cutoff, and resonance.</dd>
-                <dt>DELAY</dt><dd>SEND is per channel. TIME, FB, and TONE adjust the shared stereo delay. Hold <kbd>OCT−</kbd> for stereo or ping-pong, BPM sync, width, and return level.</dd>
+                <dt>DELAY</dt><dd>SEND is per channel. TIME, FB, and TONE adjust the shared stereo delay. Hold <kbd>OCT−</kbd> to set stereo or ping-pong with <kbd>K1</kbd>, select FREE, CLOCK, or COMB with <kbd>K2</kbd>, and adjust width and return level.</dd>
                 <dt>REVERB</dt><dd>Set SEND per channel and shape the shared plate with DECAY, DAMP, and PRE DLY. Hold <kbd>OCT−</kbd> for return level, tone, modulation, and how much Delay feeds the Reverb. Press <kbd>SEL</kbd> to freeze or release the tail.</dd>
               </dl>
+              <h4 id="comb">Comb delay</h4>
+              <p>On DELAY, hold <kbd>OCT−</kbd> and turn <kbd>K2</kbd> past FREE and CLOCK to COMB. Keep holding <kbd>OCT−</kbd> and use <kbd>K1</kbd> to choose STEREO or PING PONG. Release <kbd>OCT−</kbd> and raise <kbd>K1</kbd> (SEND) on the channel you want to hear. <kbd>K2</kbd> sets the time from 1.0 to 11.0 ms in 0.1 ms steps, <kbd>K3</kbd> sets feedback up to 90%, and <kbd>K4</kbd> adjusts tone. Try 3.0 ms with moderate feedback, then turn <kbd>K2</kbd> slowly to sweep the resonance.</p>
+              <p>Comb uses the shared Delay return, so changing the mode affects every track and the radio sending to Delay. The knob position stays the same when you change modes, and the delay time follows the new mode’s range. Before downgrading to firmware older than 1.0.9, switch to FREE or CLOCK and save the scene again.</p>
+              <div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/comb-main.png" data-screen aria-label="Enlarge capture: Comb delay controls"><img src="assets/screens-web/comb-main.png" alt="Delay in Comb mode with send, time, feedback, and tone controls" width="720" height="720" loading="lazy"></a><figcaption>Comb send, time, feedback, and tone</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/comb-shift.png" data-screen aria-label="Enlarge capture: Select Comb mode on the Delay shift page"><img src="assets/screens-web/comb-shift.png" alt="Delay shift page with Comb selected and the routing, width, and return controls" width="720" height="720" loading="lazy"></a><figcaption>Hold OCT− and turn K2 to select Comb</figcaption></figure>
+              </div>
               <div class="screens">
                 <figure class="manual-screen"><a href="assets/screens-web/filter.png" data-screen aria-label="Enlarge capture: Filter cutoff and resonance"><img src="assets/screens-web/filter.png" alt="Filter cutoff and resonance" width="720" height="720" loading="lazy"></a><figcaption>Filter cutoff and resonance</figcaption></figure>
                 <figure class="manual-screen"><a href="assets/screens-web/delay.png" data-screen aria-label="Enlarge capture: Delay send and repeats"><img src="assets/screens-web/delay.png" alt="Delay send and repeats" width="720" height="720" loading="lazy"></a><figcaption>Delay send and repeats</figcaption></figure>
@@ -313,7 +320,7 @@
         <div>
           <p class="eyebrow"><span></span> M-VAVE FM-1</p>
           <h2>Install Radio To Drone.</h2>
-          <p class="section-intro" id="release-status">Radio To Drone 1.0.8 for the M-VAVE FM-1 includes the radio catalogs, three sampler tracks, and the built-in example scene. Connect to Wi-Fi to stream audio.</p>
+          <p class="section-intro" id="release-status">Radio To Drone 1.0.9 for the M-VAVE FM-1 adds Comb mode to the shared Delay and reduces audio processing load.</p>
           <div class="actions">
             <a class="button primary" id="release-install" hidden>Open installer</a>
             <a class="button secondary" id="release-download" hidden>Download firmware</a>
