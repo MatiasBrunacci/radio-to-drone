@@ -46,6 +46,8 @@ small { font: .875rem/1.25 var(--mono); }
 .header-inner, .footer-inner { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .brand { display: inline-flex; gap: 10px; align-items: center; font: 700 1.45rem/.95 var(--display); letter-spacing: -.015em; text-decoration: none; white-space: nowrap; }
 .brand-mark { width: 23px; height: 23px; flex: 0 0 23px; background: url("assets/mark.png") center/contain no-repeat; }
+.nav-hub { margin-left: auto; font: 700 1rem/1 var(--display); text-decoration: none; white-space: nowrap; }
+.nav-hub span { color: var(--accent); }
 .site-header nav { display: flex; gap: clamp(12px, 3vw, 30px); align-items: center; }
 .site-header nav a, .nav-github { font: 700 1rem/1 var(--display); text-decoration: none; }
 .site-header span.nav-github { color: var(--muted); white-space: nowrap; }
@@ -177,9 +179,11 @@ kbd { font: 700 .83em/1.35 var(--mono); background: #1f1f1f; border: 1px solid #
   .footer-inner { flex-wrap: wrap; justify-content: flex-start; gap: 12px 20px; }
   .footer-inner p { flex-basis: 100%; order: 2; }
 }
-@media (max-width: 590px) {
-  .header-inner { display: grid; gap: 8px; padding-block: 10px; }
-  .site-header nav { justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 860px) {
+  html { scroll-padding-top: 114px; }
+  .footer-inner { flex-wrap: wrap; }
+  .header-inner { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding-block: 10px; }
+  .site-header nav { grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 }
 @media (max-width: 450px) {
   .site-header .nav-release { padding: .42em .58em; }
@@ -195,6 +199,8 @@ kbd { font: 700 .83em/1.35 var(--mono); background: #1f1f1f; border: 1px solid #
   .screens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 370px) {
+  .nav-hub { font-size: .86rem; }
+  .site-header nav a, .nav-github { font-size: .82rem; }
   .site-header nav { gap: 6px; }
   .nav-github small { display: none; }
   .signal-inner { display: flex; flex-wrap: wrap; }
