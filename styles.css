@@ -127,6 +127,9 @@ h1 em { color: var(--accent); font-style: normal; }
 .chapter:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
 .chapter-intro { margin-top: 12px; color: var(--muted); }
 .chapter h4 { margin: 26px 0 9px; }
+.wifi-warning { margin-bottom: 16px; padding: 14px 18px; border-left: 3px solid var(--accent); background: #241a16; }
+.wifi-warning strong { color: var(--accent); }
+#wifi, #hotspot { scroll-margin-top: 40px; }
 .chapter p + p { margin-top: 10px; }
 .chapter ol { padding-left: 1.45rem; }
 .chapter li { padding-left: .2em; }

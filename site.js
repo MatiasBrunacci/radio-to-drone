@@ -30,7 +30,7 @@ if (typeof viewer.showModal === "function") {
 
 const chapterLinks = [...document.querySelectorAll(".manual-nav a")];
 function markChapter() {
-  const target = location.hash === "#wifi" ? "#radio" : location.hash;
+  const target = ["#wifi", "#hotspot"].includes(location.hash) ? "#radio" : location.hash;
   for (const link of chapterLinks) {
     if (link.hash === target) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");

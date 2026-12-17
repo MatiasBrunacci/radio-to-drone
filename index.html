@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://matiasbrunacci.github.io/radio-to-drone/assets/share-wifi-soundscape.jpg">
   <meta name="twitter:image:alt" content="Radio To Drone Wi-Fi Soundscape Machine artwork with a glowing globe tuned to Berlin.">
   <link rel="icon" href="assets/mark.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=hub1">
+  <link rel="stylesheet" href="styles.css?v=wifi1">
   <script src="site-config.js?v=1.0.9" defer></script>
   <script src="site.js?v=1.0.9" defer></script>
 </head>
@@ -122,7 +122,7 @@
               </div>
               <h4>Make a layer from the radio</h4>
               <ol>
-                <li><a href="#wifi">Connect to Wi-Fi</a>. In <kbd>HOME</kbd>, choose LIVE with <kbd>ALGORITHM</kbd>, browse with <kbd>SELECT</kbd>, then press <kbd>SEL</kbd> to tune in.</li>
+                <li><a href="#wifi">Connect to 2.4 GHz Wi-Fi</a>. In <kbd>HOME</kbd>, choose LIVE with <kbd>ALGORITHM</kbd>, browse with <kbd>SELECT</kbd>, then press <kbd>SEL</kbd> to tune in.</li>
                 <li>With a track free, press <kbd>REC</kbd> from HOME when you hear something you want to keep. Press <kbd>REC</kbd> again to stop early.</li>
                 <li>In CLIP, trim the take with <kbd>K1</kbd> and <kbd>K2</kbd>. Set <kbd>K3</kbd> to FORWARD to loop it. Switch to GRAIN with <kbd>EDIT</kbd> and press <kbd>PLAY</kbd>. Try turning <kbd>K2</kbd> and <kbd>K3</kbd> as it plays.</li>
                 <li>When you want to keep the scene, press <kbd>SAVE</kbd>, choose SAVE SCENE, and press <kbd>SEL</kbd>.</li>
@@ -136,12 +136,19 @@
               <h3>Radio and Wi-Fi</h3>
               <p class="chapter-intro">In HOME, the globe shows the source’s location. The source and its active browser filter appear above the control hints. Long station names scroll within the title row.</p>
               <h4><span id="wifi">Connect the FM-1</span></h4>
+              <p class="wifi-warning"><strong>The FM-1 needs 2.4 GHz Wi-Fi for streaming.</strong> A 5 GHz-only network will not appear. A dual-band router can use the same name for both bands as long as 2.4 GHz is enabled. <a href="#hotspot">Phone hotspot setup</a></p>
               <p>Hold <kbd>OCT−</kbd> and press <kbd>GLO</kbd>. Press <kbd>SEL</kbd> to scan for networks, turn <kbd>SELECT</kbd> to find yours, and press <kbd>PLAY</kbd>. If prompted, use the FM-1 keys to enter the password. Hold <kbd>OCT−</kbd> for uppercase letters or <kbd>OCT+</kbd> for numbers and symbols. Press <kbd>PLAY</kbd> to save and connect, then return to <kbd>HOME</kbd> once you see CONNECTED.</p>
               <div class="screens">
                 <figure class="manual-screen"><a href="assets/screens-web/wifi.png" data-screen aria-label="Enlarge capture: Wi-Fi settings"><img src="assets/screens-web/wifi.png" alt="Wi-Fi settings" width="720" height="720" loading="lazy"></a><figcaption>Wi-Fi settings</figcaption></figure>
                 <figure class="manual-screen"><a href="assets/screens-web/networks.png" data-screen aria-label="Enlarge capture: Available Wi-Fi networks"><img src="assets/screens-web/networks.png" alt="Available Wi-Fi networks" width="720" height="720" loading="lazy"></a><figcaption>Available Wi-Fi networks</figcaption></figure>
                 <figure class="manual-screen"><a href="assets/screens-web/password.png" data-screen aria-label="Enlarge capture: Password entry keyboard"><img src="assets/screens-web/password.png" alt="Password entry keyboard" width="720" height="720" loading="lazy"></a><figcaption>Password entry keyboard</figcaption></figure>
               </div>
+              <h4 id="hotspot">Use a phone hotspot</h4>
+              <p>Turn on mobile data and the Wi-Fi hotspot. A 5G cellular connection works fine. The hotspot’s Wi-Fi band is what matters.</p>
+              <p><strong>iPhone</strong> Open Settings → Personal Hotspot and turn on Allow Others to Join. On iPhone 12 or later, enable Maximize Compatibility. Keep this screen open while the FM-1 scans.</p>
+              <p><strong>Android</strong> Open Settings and search for “hotspot”. In the Wi-Fi hotspot settings, choose 2.4 GHz under Band or AP band and turn off Hidden network. Menu names vary by phone.</p>
+              <p><strong>Network missing?</strong> Make sure the router or hotspot broadcasts its name. Move closer and press SEL on the FM-1 to scan again.</p>
+              <p><strong>Network visible but unable to join?</strong> Check the password. If the hotspot uses WPA3 only, try WPA2-Personal with a password. If the FM-1 says CONNECTED but stations stay silent, check internet access and try another station.</p>
               <h4>Choose a source</h4>
               <dl>
                 <dt>LIVE</dt><dd>Turn <kbd>PRESETS</kbd> to filter by genre and <kbd>SELECT</kbd> to browse stations. Press <kbd>SEL</kbd> to tune in.</dd>
