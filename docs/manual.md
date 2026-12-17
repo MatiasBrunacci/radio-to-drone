@@ -4,9 +4,21 @@ Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The
 
 ## First session
 
+> [!IMPORTANT]
+> **The FM-1 needs 2.4 GHz Wi-Fi for streaming.** A 5 GHz-only network will not appear. A dual-band router can use the same name for both bands as long as 2.4 GHz is enabled. [Phone hotspot setup](#use-a-phone-hotspot).
+
 - **Connect to Wi-Fi.** In HOME, hold **OCT−** and press **GLO**. Press **SEL** to scan, turn **SELECT** to choose a network, then press **PLAY** to join. Use the keys for the password. Hold **OCT−** for uppercase or **OCT+** for digits and symbols.
 - **Play the hardware example.** With empty tracks, press **SEQ** to open STEPS, press **SEL** to load the example, and press **PLAY**. Open **GLO** to hear and adjust the layers in MIX.
 - **Try the browser demo.** From a fresh emulator session, open **SAVE**, turn **SELECT** to LOAD SCENE, and press **SEL**. If a browser scene is already saved, LOAD SCENE opens that scene.
+
+### Use a phone hotspot
+
+Turn on mobile data and the Wi-Fi hotspot. A 5G cellular connection works fine. The hotspot’s Wi-Fi band is what matters.
+
+- **iPhone** Open Settings → Personal Hotspot and turn on Allow Others to Join. On iPhone 12 or later, enable Maximize Compatibility. Keep this screen open while the FM-1 scans.
+- **Android** Open Settings and search for “hotspot”. In the Wi-Fi hotspot settings, choose 2.4 GHz under Band or AP band and turn off Hidden network. Menu names vary by phone.
+- **Network missing?** Make sure the router or hotspot broadcasts its name. Move closer and press SEL on the FM-1 to scan again.
+- **Network visible but unable to join?** Check the password. If the hotspot uses WPA3 only, try WPA2-Personal with a password. If the FM-1 says CONNECTED but stations stay silent, check internet access and try another station.
 
 ## Tune the radio
 
