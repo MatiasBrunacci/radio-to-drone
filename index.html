@@ -21,9 +21,9 @@
   <meta name="twitter:image" content="https://matiasbrunacci.github.io/radio-to-drone/assets/share-wifi-soundscape.jpg">
   <meta name="twitter:image:alt" content="Radio To Drone Wi-Fi Soundscape Machine artwork with a glowing globe tuned to Berlin.">
   <link rel="icon" href="assets/mark.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=wifi1">
+  <link rel="stylesheet" href="styles.css?v=lang1">
   <script src="site-config.js?v=1.0.9" defer></script>
-  <script src="site.js?v=1.0.9" defer></script>
+  <script src="site.js?v=lang1" defer></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -31,6 +31,7 @@
     <div class="shell header-inner">
       <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span>Radio To Drone</a>
       <a class="nav-hub" href="https://thefirmwarehub.com/#fw-radiotodrone">The Firmware Hub <span aria-hidden="true">↗</span></a>
+      <a class="language-switch" href="es.html" lang="es" aria-label="Cambiar a español">ES <span aria-hidden="true">↗</span></a>
       <nav aria-label="Main navigation">
         <a href="#instrument">Instrument</a>
         <a href="#manual">Manual</a>
@@ -107,7 +108,7 @@
         <p class="section-intro">Labels in capitals match the FM-1 panel and display. Select a capture to enlarge it or view the original 240 × 240 pixels.</p>
         <div class="manual-layout">
           <nav class="manual-nav" aria-label="Manual chapters">
-            <a href="#first-session">First session</a><a href="#radio">Radio and Wi-Fi</a><a href="#capture">Capture and trim</a><a href="#engines">Grain and Stretch</a><a href="#sequencers">Sequencers and ARP</a><a href="#morph">Morph modulation</a><a href="#mix">Mix and effects</a><a href="#scenes">Scenes and USB audio</a>
+            <a href="#first-session">First session</a><a href="#radio">Radio and Wi-Fi</a><a href="#capture">Capture and trim</a><a href="#engines">Grain and Stretch</a><a href="#sequencers">Sequencers and ARP</a><a href="#morph">Morph modulation</a><a href="#mix">Mix and effects</a><a href="#scenes">Scenes and USB audio</a><a href="#faq">FAQ</a>
           </nav>
           <div class="chapters">
             <article class="chapter" id="first-session">
@@ -319,6 +320,15 @@
                 <figure class="manual-screen"><a href="assets/screens-web/usb-capture-108.png" data-screen aria-label="Enlarge capture: USB AUDIO waiting for REC"><img src="assets/screens-web/usb-capture-108.png" alt="USB AUDIO waiting for REC" width="720" height="720" loading="lazy"></a><figcaption>USB AUDIO waiting for REC</figcaption></figure>
               </div>
             </article>
+            <article class="chapter" id="faq"><h3>Frequently asked questions</h3>
+<details><summary>Which device is supported?</summary><p>Radio To Drone is firmware for the M-VAVE FM-1. You can also try the browser emulator without the hardware.</p></details>
+<details><summary>Why can’t I connect to Wi-Fi?</summary><p>The FM-1 needs a visible 2.4 GHz network. Check the password and internet connection, move closer to the router, and try WPA2-Personal if your hotspot uses WPA3 only. See <a href="#wifi">Wi-Fi setup</a>.</p></details>
+<details><summary>Why can’t I hear a station?</summary><p>Check that Wi-Fi has internet access, press PLAY in HOME, check RADIO level and monitoring, and try another station. Individual streams can be unavailable.</p></details>
+<details><summary>Why are there only a few stations?</summary><p>Connect to Wi-Fi and use SAVE → SCAN RADIOS. Wait for RADIOS READY. See <a href="#scan-radios">station catalog recovery</a>.</p></details>
+<details><summary>Can I use it without internet?</summary><p>Radio streams need internet. Saved takes can play offline; the browser emulator also has a built-in Demo radio source.</p></details>
+<details><summary>How do I save or reload my work?</summary><p>Press SAVE, choose SAVE SCENE or LOAD SCENE with SELECT, and confirm with SEL. See <a href="#scenes">scenes</a>.</p></details>
+<details><summary>How do I record the mix or USB audio?</summary><p>Use REC in MIX to resample to a track. For incoming USB audio, select a track in EDIT and press OCT− + REC. See <a href="#resample">resampling</a> and <a href="#scenes">USB audio</a>.</p></details>
+<details><summary>Can I return to the official firmware?</summary><p>Yes. Export your session first; returning to V15 can erase Radio To Drone scenes, takes, and saved Wi-Fi settings. Follow the <a href="https://thefirmwarehub.com/kb/#back-to-the-official-firmware">restoration guide</a>.</p></details></article>
           </div>
         </div>
       </div>

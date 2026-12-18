@@ -248,3 +248,15 @@ kbd { font: 700 .83em/1.35 var(--mono); background: #1f1f1f; border: 1px solid #
 
 .soundscape-artwork { margin: 2rem auto 0; }
 .soundscape-artwork img { display: block; width: 100%; height: auto; }
+
+.language-switch { order: 2; flex: 0 0 auto; padding: .5em .7em; border: 1px solid var(--edge); color: var(--text); font: 700 1rem/1 var(--display); text-decoration: none; }
+.language-switch span { color: var(--accent); }
+.language-switch:hover { border-color: var(--accent); }
+.chapter details { border-top: 1px solid var(--edge); padding: 1rem 0; }
+.chapter details:last-child { border-bottom: 1px solid var(--edge); }
+.chapter summary { cursor: pointer; font-weight: 700; }
+.chapter details p { margin-top: .75rem; }
+@media (max-width: 860px) {
+  .header-inner { grid-template-columns: 1fr auto auto; }
+  .language-switch { order: 0; }
+}

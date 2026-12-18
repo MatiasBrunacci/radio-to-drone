@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <meta name="description" content="Turn the M-VAVE FM-1 into a generative ambient instrument. Explore Radio To Drone, play it in a browser, and learn the controls with the illustrated manual.">
+  <title>Radio To Drone — Firmware for M-VAVE FM-1</title>
+  <link rel="icon" href="assets/mark.png" type="image/png">
+  <link rel="stylesheet" href="styles.css?v=lang1">
+  <script src="site-config.js" defer></script>
+  <script src="site.js?v=lang1" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Ir al contenido</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span>Radio To Drone</a>
+      <a class="nav-hub" href="https://thefirmwarehub.com/#fw-radiotodrone">The Firmware Hub <span aria-hidden="true">↗</span></a>
+      <a class="language-switch" href="index.html" lang="en" aria-label="Switch to English">EN <span aria-hidden="true">↗</span></a>
+      <nav aria-label="Navegación principal">
+        <a href="#instrument">Instrumento</a>
+        <a href="#manual">Manual</a>
+        <span class="nav-github" data-github title="Repositorio de GitHub próximamente">GitHub <small>Pronto</small></span>
+        <a href="#emulator">Emulador</a>
+        <a class="nav-release" href="#release">Instalar</a>
+      </nav>
+    </div>
+  </header>
+  <main id="content">
+    <section class="hero" id="home">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span></span> Versión 1.0.9 para M-VAVE FM-1</p>
+          <h1>RADIO TO<br><em>DRONE</em></h1>
+          <p class="lede">Convierte la radio en un instrumento ambiental generativo.</p>
+          <p class="creator">Creado por <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a></p>
+          <p class="intro">Sintoniza emisoras y grabaciones de campo por Wi-Fi. Captura un fragmento, estíralo hasta convertirlo en textura y reproduce tres pistas mientras la radio sigue sonando.</p>
+          <div class="actions"><a class="button primary" href="#emulator">Probar el emulador</a><a class="button secondary" href="#first-session">Leer el manual</a></div>
+        </div>
+        <figure class="hero-figure">
+          <div class="product-photo">
+            <img class="product-body" src="assets/fm-1.webp" width="1000" height="1000" alt="M-VAVE FM-1 photographed from above, with its eight knobs, transport buttons, and 27-key touch keyboard" fetchpriority="high">
+            <img class="product-lcd" src="assets/screens-web/home.png" width="720" height="720" alt="Radio To Drone on the FM-1 display, with a coral marker highlighting a soundscape on the globe" fetchpriority="high">
+          </div>
+          <figcaption>M-VAVE FM-1 <a class="caption-right" href="https://www.m-vave.com/product?id=fm-1">Foto de M-VAVE</a></figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="signal" aria-label="Flujo de trabajo"><div class="shell signal-inner"><a href="#radio">Sintonizar</a><a href="#capture">Capturar</a><a href="#engines">Transformar</a><a href="#sequencers">Secuenciar</a><a href="#mix">Mezclar</a></div></div>
+    <figure class="shell soundscape-artwork"><img src="assets/share-wifi-soundscape.jpg" width="1200" height="675" alt="Radio To Drone: un globo luminoso sintonizado en Berlín" loading="lazy"></figure>
+    <section class="section demo-section" id="demo">
+      <div class="shell demo-grid">
+        <div>
+          <p class="eyebrow"><span></span> Tráiler de lanzamiento</p>
+          <h2>Radio To Drone en acción.</h2>
+          <p class="section-intro" id="demo-caption">Mira cómo <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a> transforma la radio en texturas ambientales en el M-VAVE FM-1.<span id="demo-availability"> El video estará disponible pronto.</span></p>
+          <a class="button secondary" href="#emulator">Tocar en el navegador</a>
+        </div>
+        <figure class="demo-media" id="demo-media">
+          <img src="assets/screens-web/startup.png" width="720" height="720" alt="Pantalla de inicio de Radio To Drone with the globe, coral sweep, and creator credit" loading="lazy">
+          <figcaption>Tráiler de lanzamiento de Radio To Drone 1.0</figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="section shell" id="instrument">
+      <p class="eyebrow"><span></span> El instrumento</p>
+      <h2>De la señal a la textura.</h2>
+      <p class="section-intro">Graba sonidos a medida que los encuentras y convierte cada toma en una capa con su propio motor de reproducción y efectos. La radio tiene su propio canal para permanecer en la mezcla.</p>
+      <div class="feature-grid">
+        <a class="feature" href="#radio"><img src="assets/screens-web/home.png" width="720" height="720" loading="lazy" alt="The globe on the RADIO screen"><div><small>HOME</small><h3>Explora las ondas</h3><p>Busca emisoras por género o país, explora radio aporee por tema y región y guarda favoritos.</p></div></a>
+        <a class="feature" href="#engines"><img src="assets/screens-web/grain.png" width="720" height="720" loading="lazy" alt="Waveform and reading window on GRAIN"><div><small>EDIT</small><h3>Tres motores de reproducción</h3><p>Recorta y crea bucles con Clip, construye nubes con Grain o estira el tiempo con Stretch.</p></div></a>
+        <a class="feature" href="#sequencers"><img src="assets/screens-web/euclid.png" width="720" height="720" loading="lazy" alt="Four concentric rings of the Euclid sequencer"><div><small>SEQ / LFO</small><h3>Patrones que evolucionan</h3><p>Crea patrones de pasos, ritmos euclidianos, tres cabezales Orbit o un arpegiador. Da forma a las notas con escalas y automatiza parámetros con Morph.</p></div></a>
+        <a class="feature" href="#mix"><img src="assets/screens-web/mix.png" width="720" height="720" loading="lazy" alt="Meters for the three tracks and radio channel"><div><small>GLO / FX</small><h3>Tres pistas y radio</h3><p>Mezcla cuatro señales, modifícalas con Filter, Delay y Reverb y remuestrea el resultado en una pista.</p></div></a>
+      </div>
+    </section>
+    <section class="section emulator-section" id="emulator">
+      <div class="shell">
+        <p class="eyebrow"><span></span> Emulador en el navegador</p>
+        <h2>Toca Radio To Drone.</h2>
+        <p class="section-intro">Toca Radio To Drone 1.0 en tu navegador. Haz clic en <kbd>OCT−</kbd> u <kbd>OCT+</kbd> para mantenerlo pulsado y vuelve a hacer clic para soltarlo. Para cargar el ejemplo, pulsa <kbd>SAVE</kbd>, gira <kbd>SELECT</kbd> hasta LOAD SCENE y pulsa <kbd>SEL</kbd>.</p>
+        <p class="local-help" id="local-help" hidden>Ejecuta <code>python3 site/serve.py</code> desde la raíz del proyecto y abre <a href="http://127.0.0.1:8767/#emulator">localhost:8767</a> para activar el emulador.</p>
+        <div id="emulator-frame"></div>
+        <noscript><p>Activa JavaScript y <a href="emulator/">abre el emulador</a> para tocar el firmware.</p></noscript>
+        <a class="emulator-link" href="emulator/">Abrir el emulador en otra página</a>
+      </div>
+    </section>
+    <section class="manual section" id="manual">
+      <div class="shell">
+        <p class="eyebrow"><span></span> Manual de usuario</p>
+        <h2>Aprende a tocar.</h2>
+        <p class="section-intro">Las etiquetas en mayúsculas corresponden al panel y la pantalla del FM-1. Selecciona una captura para ampliarla o ver el original de 240 × 240 píxeles.</p>
+        <div class="manual-layout">
+          <nav class="manual-nav" aria-label="Capítulos del manual">
+            <a href="#first-session">Primera sesión</a><a href="#radio">Radio y Wi-Fi</a><a href="#capture">Grabar y recortar</a><a href="#engines">Grain y Stretch</a><a href="#sequencers">Secuenciadores y ARP</a><a href="#morph">Modulación Morph</a><a href="#mix">Mezcla y efectos</a><a href="#scenes">Escenas y audio USB</a><a href="#faq">Preguntas frecuentes</a>
+          </nav>
+          <div class="chapters">
+            <article class="chapter" id="first-session"><h3>Tu primera sesión</h3><p class="chapter-intro">Comienza con la escena de ejemplo o convierte un sonido de la radio en tu primera capa.</p><h4>Cargar la escena de demostración</h4><p>En una sesión nueva del emulador, pulsa <kbd>SAVE</kbd>, gira <kbd>SELECT</kbd> hasta LOAD SCENE y pulsa <kbd>SEL</kbd>. La sesión local abre MIX con tres capas Stretch; las tomas guardadas funcionan sin conexión y RADIO reproduce el paisaje sonoro cuando hay conexión. El ejemplo integrado abre EUCLID: pulsa <kbd>PLAY</kbd> para escucharlo y <kbd>GLO</kbd> para explorar la mezcla. Si guardaste una escena, LOAD SCENE abre esa escena. En el FM-1, desde HOME pulsa <kbd>SEQ</kbd> y luego <kbd>SEL</kbd> con las pistas vacías para abrir el ejemplo integrado.</p><h4>Crear una capa desde la radio</h4><ol><li><a href="#wifi">Conéctate a una red Wi-Fi de 2,4 GHz</a>. En HOME elige LIVE con <kbd>ALGORITHM</kbd>, busca con <kbd>SELECT</kbd> y sintoniza con <kbd>SEL</kbd>.</li><li>Con una pista libre, pulsa <kbd>REC</kbd> en HOME para grabar. Pulsa <kbd>REC</kbd> otra vez para detener antes.</li><li>En CLIP recorta con <kbd>K1</kbd> y <kbd>K2</kbd>; ajusta <kbd>K3</kbd> a FORWARD para repetir. Cambia a GRAIN con <kbd>EDIT</kbd>, pulsa <kbd>PLAY</kbd> y prueba <kbd>K2</kbd> y <kbd>K3</kbd>.</li><li>Para guardar, pulsa <kbd>SAVE</kbd>, elige SAVE SCENE y confirma con <kbd>SEL</kbd>.</li></ol><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/load-scene-108.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/load-scene-108.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/euclid.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/euclid.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/mix.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/mix.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/rec.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/rec.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/grain.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/grain.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div></article>
+            <article class="chapter" id="radio"><h3>Radio y Wi-Fi</h3><p class="chapter-intro">En HOME, el globo muestra la ubicación de la fuente; arriba aparecen la fuente y el filtro activo. Los nombres largos se desplazan.</p><h4 id="wifi">Conectar el FM-1</h4><p class="wifi-warning"><strong>Para streaming necesitas Wi-Fi de 2,4 GHz.</strong> Una red solo de 5 GHz no aparecerá. Un router de doble banda puede compartir nombre si tiene activada la banda de 2,4 GHz. <a href="#hotspot">Usar el teléfono como punto de acceso</a>.</p><p>Mantén <kbd>OCT−</kbd> y pulsa <kbd>GLO</kbd>. Pulsa <kbd>SEL</kbd> para buscar redes, elige la tuya con <kbd>SELECT</kbd> y pulsa <kbd>PLAY</kbd>. Introduce la contraseña con las teclas; mantén <kbd>OCT−</kbd> para mayúsculas u <kbd>OCT+</kbd> para números y símbolos. Pulsa <kbd>PLAY</kbd> para guardar y conectar. Al aparecer CONNECTED vuelve a HOME.</p><h4 id="hotspot">Usar el teléfono como punto de acceso</h4><p>Activa los datos móviles y el punto de acceso Wi-Fi. La conexión celular 5G funciona: lo que importa es la banda Wi-Fi. En iPhone, activa Permitir a otros conectarse y, en iPhone 12 o posterior, Maximizar compatibilidad; mantén abierta esa pantalla durante la búsqueda. En Android busca «zona Wi-Fi» en Ajustes, elige la banda de 2,4 GHz y desactiva la red oculta. Los nombres varían según el teléfono.</p><p>Si la red no aparece, comprueba que emita su nombre, acércate y vuelve a buscar con SEL. Si aparece pero no conecta, revisa la contraseña y prueba WPA2-Personal si usa solo WPA3. Si aparece CONNECTED pero no hay sonido, comprueba Internet y prueba otra emisora.</p><h4>Elegir una fuente</h4><dl><dt>LIVE</dt><dd>Filtra por género con <kbd>PRESETS</kbd>, busca con <kbd>SELECT</kbd> y sintoniza con <kbd>SEL</kbd>.</dd><dt>SOUNDSCAPES</dt><dd>Explora 98 grabaciones de radio aporee. Filtra con <kbd>PRESETS</kbd> por ALL, WEATHER, BIRDS, WATER o URBAN y busca con <kbd>SELECT</kbd>. <kbd>PLAY</kbd> abre la grabación seleccionada y <kbd>SEL</kbd> elige una al azar. La cuenta regresiva blanca indica el tiempo restante.</dd><dt>WORLD</dt><dd>Cambia de país con <kbd>PRESETS</kbd>, elige emisora con <kbd>SELECT</kbd> y pulsa <kbd>SEL</kbd>.</dd><dt>FAVORITES</dt><dd>En HOME mantén <kbd>OCT+</kbd> y pulsa <kbd>SAVE</kbd> para añadir o quitar la fuente seleccionada. Vuelve a favoritos con <kbd>ALGORITHM</kbd>; la lista empieza vacía.</dd></dl><p>En HOME, <kbd>PLAY</kbd> inicia o detiene la radio. Si la monitorización está apagada, la primera pulsación la activa. HOME recuerda la última fuente y selección y, si estaba sonando, reanuda al conectar Wi-Fi.</p><h4 id="scan-radios">Restaurar el catálogo de emisoras</h4><p>Si LIVE o WORLD muestra pocas emisoras, conecta el FM-1 a Wi-Fi, pulsa <kbd>SAVE</kbd>, elige SCAN RADIOS con <kbd>SELECT</kbd> y pulsa <kbd>SEL</kbd>. Espera RADIOS READY. La opción aparece atenuada cuando el catálogo está completo.</p><h4>Controles de HOME</h4><p>Mantén <kbd>OCT−</kbd> para ver y ajustar <kbd>K1–K4</kbd>. También puedes girar una perilla una vez para mostrarlos; el siguiente movimiento ajusta su valor. Se ocultan tras tres segundos.</p><p>En SOUNDSCAPES, K1 ajusta LENGTH y K2 REGION para la próxima grabación; K3 define END (LOOP, NEXT o STOP) y K4 el fundido FADE (35, 70 o 140 ms). En LIVE, WORLD y FAVORITES, K1 controla LEVEL, K2 PAN, K3 FX SEND y K4 MON. Los tres primeros comparten valores con MIX; apagar MON mantiene el stream activo.</p><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/wifi.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/wifi.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/networks.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/networks.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/password.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/password.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/scan-radios.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/scan-radios.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/radios-ready.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/radios-ready.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/scan-radios-complete.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/scan-radios-complete.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/soundscapes-options.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/soundscapes-options.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/live-options.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/live-options.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/live.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/live.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/home.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/home.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/world.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/world.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/favorites.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/favorites.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div></article>
+            <article class="chapter" id="capture"><h3>Grabar y recortar un clip</h3><p>Cada toma ocupa una de las tres pistas. En EDIT, gira <kbd>PRESETS</kbd> para cambiar de pista.</p><h4>Grabar una toma</h4><p>Pulsa <kbd>REC</kbd> desde HOME, FX, LFO u otra página fuera de EDIT. Si hay una pista libre, empieza a grabar allí. MIX graba la mezcla; las demás páginas capturan la radio limpia si está sonando, o remuestrean las pistas si la radio está detenida. La toma dura hasta dos segundos; pulsa REC otra vez para detenerla antes.</p><h4>Grabar en una pista concreta</h4><p>En EDIT elige pista con <kbd>PRESETS</kbd> y pulsa <kbd>REC</kbd>. Una pista vacía graba de inmediato. Si ya tiene una toma, REC TO REPLACE muestra su nombre y REC parpadea: pulsa REC o <kbd>SEL</kbd> para confirmar. <kbd>HOME</kbd> cancela y mantiene EDIT; otro botón de sección abre esa sección.</p><h4>Editar la forma de onda</h4><p>En CLIP ajusta IN y OUT con <kbd>K1</kbd> y <kbd>K2</kbd>; mantén <kbd>OCT+</kbd> para mayor precisión. K3 elige ONE SHOT, FORWARD, REVERSE o PING PONG; K4 activa o desactiva la escucha de radio. <kbd>PLAY</kbd> reproduce el clip y las teclas disparan notas. <kbd>SEL</kbd> alterna DRY y FX. Mantén <kbd>OCT−</kbd> para SLICES, AUTO PLAY, FADE y CLIP GAIN. Con AUTO PLAY, al terminar una toma de radio se apaga la monitorización y empieza el clip.</p><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/rec.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/rec.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/rec-to-replace.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/rec-to-replace.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/clip.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/clip.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/clip-options.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/clip-options.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div></article>
+            <article class="chapter" id="engines"><h3>Grain y Stretch</h3><p>En EDIT, pulsa EDIT o gira SELECT para recorrer CLIP, GRAIN y STRETCH. El motor actual sigue sonando mientras navegas; pulsa PLAY en el motor que quieras usar.</p><h4>Grain · nubes de sonido</h4><p><kbd>K1</kbd> POSITION elige el punto de lectura, <kbd>K2</kbd> SIZE la duración de los granos, <kbd>K3</kbd> DENSITY cuántos comienzan por segundo y <kbd>K4</kbd> SPREAD su dispersión. <kbd>SEL</kbd> congela o libera la posición. Mantén <kbd>OCT−</kbd> para velocidad SCAN, mezcla DRY/WET e INTERVAL. QUALITY afecta a todas las pistas Grain: elige 22 kHz, 44 kHz o AUTO para adaptarse a la carga.</p><h4>Stretch · estirar el tiempo</h4><p>Elige 8×, 16× o 32× con <kbd>K1</kbd> y el perfil de calidad con <kbd>K2</kbd>; AUTO se adapta a la carga. Stretch respeta recorte, bucle y fundido del clip. <kbd>K3</kbd> PITCH transpone de −24 a +24 semitonos y <kbd>K4</kbd> FINE ajusta de −600 a +600 cents en pasos de un cent. Puedes afinar mientras reproduce; SAVE SCENE guarda la afinación.</p><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/grain.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/grain.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/grain-options.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/grain-options.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/stretch.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/stretch.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div></article>
+            <article class="chapter" id="sequencers"><h3>Secuenciadores y ARP</h3><p>Pulsa SEQ para recorrer STEPS, EUCLID y ORBIT. PLAY inicia o detiene el patrón. Para pasar entre Orbit y Steps/Euclid, detén primero y reinicia desde la página deseada.</p><h4>Steps y Euclid</h4><p>En STEPS elige pista con <kbd>PRESETS</kbd> y activa pasos con las teclas blancas. K1 ajusta tempo y K2 el slice si el clip los usa. En EUCLID las cuatro perillas ajustan pasos, pulsos, rotación y probabilidad. La pista 1 es el anillo interior y RADIO el exterior. <kbd>ALGORITHM</kbd> elige escala; los modos tonales desplazan las notas por ella, mientras RADIO controla su puerta rítmica.</p><p>Elige RADIO con PRESETS para secuenciar la puerta de la señal en vivo. En STEPS se abre en los pasos marcados; una fila vacía deja pasar la radio continuamente. En EUCLID, SEL alterna entre la puerta euclidiana y la fila STEPS.</p><h4>Orbit · una frase, tres cabezales</h4><p>Introduce notas con las teclas, mueve el cursor con SELECT y borra la nota seleccionada con SEL. Cada cabezal dispara el clip de su pista sobre la misma frase. Elige cabezal con PRESETS y usa K1–K4 para velocidad, dirección, transposición y activación. ALGORITHM elige la escala, aplicada después de transponer. FWD y REV avanzan en direcciones opuestas; BOUNCE va y vuelve; PARTICLE elige una nota programada al llegar al borde. Mantén OCT− para longitud, BPM, swing y posición inicial.</p><h4>ENV y ARP</h4><p>En ENV elige pista y ajusta ataque, duración y liberación de sus pulsos euclidianos con K1–K3. En ARP una tecla dispara un clip afinado; dos o más crean un arpegio al tempo de la escena. PRESETS cambia de pista, SELECT elige escala y K1–K4 controlan velocidad, orden, duración de puerta y HOLD. SEL o PLAY borra el arpegio de la pista seleccionada.</p><p>ARP, ORBIT y EUCLID guardan cada uno su escala: cromática, mayor, menor, pentatónica mayor, pentatónica menor o dórica. La cromática conserva las notas introducidas en ARP y ORBIT y usa la afinación del clip en EUCLID.</p><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/steps.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/steps.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/euclid.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/euclid.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/orbit.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/orbit.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/orbit-options.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/orbit-options.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/env.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/env.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/arp.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/arp.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div></article>
+            <article class="chapter" id="morph"><h3>Modular con Morph</h3><p>LFO abre MORPH, que mueve un parámetro entre dos valores A y B con el tiempo.</p><ol><li>Elige pista o RADIO con PRESETS y destino con SELECT.</li><li>Ajusta A con K1, B con K4, curva con K2 y duración del ciclo A → B → A con K3.</li><li>Mantén OCT−, activa ROUTE con K3 y pon la pista en LOOP con K2. En HOLD, K4 elige el extremo fijo. SEL copia el valor actual del parámetro al extremo seleccionado.</li></ol><p>Puedes modular nivel, panorama, corte del filtro y envíos Delay y Reverb; Grain añade posición, tamaño, densidad y dispersión. Activa el filtro en FX para oír la modulación de corte.</p><p>En una pista Stretch, elige FINE como destino y ajusta A y B entre −600 y +600 cents. SEL copia el FINE actual al extremo seleccionado; PITCH sigue controlando la transposición base.</p><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/morph-fine.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/morph-fine.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/morph.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/morph.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/morph-route.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/morph-route.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div></article>
+            <article class="chapter" id="mix"><h3>Mezcla y efectos</h3><p>MIX tiene cuatro canales: K1–K3 corresponden a las tres pistas y K4 a RADIO.</p><h4>Nivel, panorama y envíos</h4><p>Pulsa GLO o gira SELECT para recorrer LEVEL, PAN y FX SEND. En FX SEND selecciona canal con PRESETS y pulsa SEL para desactivar o reactivar sus efectos; el envío se conserva mientras aparece FX OFF. Para silenciar o aislar un canal, mantén OCT− y gira su perilla a izquierda o derecha. OCT− + SEL desactiva el solo.</p><p>Los envíos de RADIO siguen su nivel; al bajarlo a cero o silenciarlo dejan de alimentar los efectos, cuyas colas se extinguen naturalmente. Grabar radio desde HOME captura la entrada limpia; para grabar desde MIX consulta <a href="#resample">remuestreo</a>.</p><h4>Filter, Delay y Reverb</h4><p>Pulsa FX o gira SELECT para cambiar de página y usa PRESETS para elegir pista o RADIO. Las columnas corresponden a K1–K4.</p><dl><dt>FILTER</dt><dd>Elige tipo de filtro, corte y resonancia.</dd><dt>DELAY</dt><dd>SEND es por canal; TIME, FB y TONE ajustan el delay estéreo compartido. Mantén OCT− para elegir estéreo o ping-pong con K1, FREE, CLOCK o COMB con K2 y ajustar anchura y retorno.</dd><dt>REVERB</dt><dd>Ajusta SEND por canal y la reverb compartida con DECAY, DAMP y PRE DLY. Mantén OCT− para retorno, tono, modulación y envío de Delay a Reverb. SEL congela o libera la cola.</dd></dl><h4 id="comb">Delay Comb</h4><p>En DELAY mantén OCT− y gira K2 hasta COMB; sin soltar, elige STEREO o PING PONG con K1. Suelta OCT− y sube K1 (SEND) en el canal deseado. K2 ajusta de 1,0 a 11,0 ms en pasos de 0,1 ms, K3 feedback hasta 90 % y K4 tono. Prueba 3,0 ms con feedback moderado y gira K2 lentamente.</p><p>Comb usa el retorno Delay compartido y afecta a todas las fuentes que lo usan. La posición de la perilla permanece al cambiar de modo y el tiempo sigue el rango nuevo. Antes de volver a una versión anterior a 1.0.9, cambia a FREE o CLOCK y guarda de nuevo la escena.</p><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/mix.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/mix.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/pan.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/pan.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/send.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/send.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/comb-main.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/comb-main.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/comb-shift.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/comb-shift.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/filter.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/filter.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/delay.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/delay.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/reverb.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/reverb.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div></article>
+            <article class="chapter" id="scenes"><h3>Escenas y audio USB</h3><p>Guarda una escena para recuperar clips, motores, ajustes, efectos y patrones. Pulsa SAVE, elige SAVE SCENE o LOAD SCENE con SELECT y confirma con SEL.</p><h4 id="resample">Remuestrear la mezcla</h4><p><strong>Elige un destino libre en MIX.</strong> Pulsa GLO, selecciona una pista vacía con PRESETS y pulsa REC. La grabación empieza inmediatamente. Si está ocupada y hay otra libre, se usa la siguiente libre. Para grabar una sola pista, ponla en solo antes: PRESETS elige el destino preferido y solo determina qué se escucha en la mezcla.</p><p><strong>Reemplazar una toma con las tres pistas llenas.</strong> Pulsa REC fuera de EDIT para abrir RESAMPLE TO. SEL confirma la pista seleccionada; SELECT elige otra. Si la pista está sonando, continúa durante la captura. HOME cierra el aviso sin cambiar de página; otro botón abre su sección.</p><p>Debe sonar al menos una pista audible. El remuestreo incluye los retornos de efectos y ocurre antes del nivel MASTER. La radio directa está desactivada por defecto: actívala con SEL en RESAMPLE TO, o mantén OCT+ y pulsa REC en MIX para cambiar el ajuste de la próxima grabación. Pulsa REC solo para empezar.</p><h4>Grabar por USB</h4><p>Para grabar audio USB entrante en el FM-1, elige una pista en EDIT, envía audio desde el ordenador y pulsa OCT− + REC. También puedes elegir SAVE → IMPORT USB AUDIO y pulsar REC.</p><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/save-menu-108.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/save-menu-108.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/mix-resample-destination.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/mix-resample-destination.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/resample-picker.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/resample-picker.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/resample-live-on.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/resample-live-on.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/resample-capture.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/resample-capture.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/resample-result.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/resample-result.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div><div class="screens">
+                <figure class="manual-screen"><a href="assets/screens-web/usb-capture-108.png" data-screen aria-label="Ampliar captura de pantalla"><img src="assets/screens-web/usb-capture-108.png" alt="Captura de pantalla del FM-1" width="720" height="720" loading="lazy"></a></figure>
+              </div></article>
+            <article class="chapter" id="faq"><h3>Preguntas frecuentes</h3><details><summary>¿Qué dispositivo es compatible?</summary><p>Radio To Drone es firmware para el M-VAVE FM-1. También puedes probar el emulador en el navegador sin el dispositivo.</p></details><details><summary>¿Por qué no puedo conectarme al Wi-Fi?</summary><p>El FM-1 necesita una red visible de 2,4 GHz. Revisa la contraseña y la conexión a Internet, acércate al router y prueba WPA2-Personal si tu punto de acceso usa solo WPA3. Consulta <a href="#wifi">la conexión Wi-Fi</a>.</p></details><details><summary>¿Por qué no escucho una emisora?</summary><p>Comprueba que el Wi-Fi tenga Internet, pulsa PLAY en HOME, revisa el nivel y la monitorización de RADIO y prueba otra emisora: algunas transmisiones pueden no estar disponibles.</p></details><details><summary>¿Por qué aparecen pocas emisoras?</summary><p>Conéctate a Wi-Fi y usa SAVE → SCAN RADIOS. Espera RADIOS READY. Consulta <a href="#scan-radios">cómo restaurar el catálogo</a>.</p></details><details><summary>¿Puedo usarlo sin Internet?</summary><p>Las transmisiones de radio requieren Internet. Las tomas guardadas se pueden reproducir sin conexión; el emulador también incluye la fuente Demo radio.</p></details><details><summary>¿Cómo guardo o recupero mi trabajo?</summary><p>Pulsa SAVE, elige SAVE SCENE o LOAD SCENE con SELECT y confirma con SEL. Consulta <a href="#scenes">escenas</a>.</p></details><details><summary>¿Cómo grabo la mezcla o audio USB?</summary><p>Usa REC en MIX para remuestrear en una pista. Para audio USB entrante, selecciona una pista en EDIT y pulsa OCT− + REC. Consulta <a href="#resample">remuestreo</a> y <a href="#scenes">audio USB</a>.</p></details><details><summary>¿Puedo volver al firmware oficial?</summary><p>Sí. Exporta primero tu sesión: volver a V15 puede borrar escenas, tomas y redes Wi-Fi guardadas. Sigue la <a href="https://thefirmwarehub.com/kb/#back-to-the-official-firmware">guía de restauración</a>.</p></details></article>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section release" id="release">
+      <div class="shell release-inner">
+        <div>
+          <p class="eyebrow"><span></span> M-VAVE FM-1</p>
+          <h2>Instalar Radio To Drone.</h2>
+          <p class="section-intro" id="release-status">Radio To Drone 1.0.9 para el M-VAVE FM-1 añade el modo Comb al Delay compartido y reduce la carga de procesamiento de audio.</p>
+          <div class="actions">
+            <a class="button primary" id="release-install" hidden>Abrir instalador</a>
+            <a class="button secondary" href="https://thefirmwarehub.com/#fw-radiotodrone">Instalar desde The Firmware Hub ↗</a>
+            <a class="button secondary" id="release-download" hidden>Descargar firmware</a>
+            <a class="button secondary" href="#emulator">Probar en el navegador</a>
+          </div>
+        </div>
+        <div class="install-guide">
+          <h3>Antes de instalar</h3>
+          <p>Exporta las escenas, tomas o presets que quieras conservar antes de cambiar de firmware. Volver a la V15 oficial puede borrar escenas, tomas y redes Wi-Fi guardadas de Radio To Drone.</p>
+          <h3>Instalar por USB</h3>
+          <p>Carga el FM-1, conéctalo con un cable USB de datos y cierra las demás aplicaciones o pestañas que usen MIDI. Sigue el instalador y mantén el cable conectado hasta que el FM-1 se reinicie. Comprueba la pantalla de inicio de Radio To Drone antes de desconectarlo.</p>
+          <h3>Volver a la V15 oficial</h3>
+          <p>Exporta primero tu sesión de Radio To Drone. Luego utiliza <strong>Back to official V15</strong> en la sección Official firmware de Firmware Hub.</p>
+          <p><a href="https://thefirmwarehub.com/kb/#back-to-the-official-firmware">Guía de Firmware Hub para restaurar V15</a></p>
+        </div>
+      </div>
+    </section>
+    <section class="section creator-section" id="creator">
+      <div class="shell release-inner">
+        <div><p class="eyebrow"><span></span> Creador</p><h2><a href="https://www.matiasbrunacci.com/">Matias Brunacci</a></h2><p class="section-intro">Creador de Radio To Drone, un proyecto independiente de firmware basado en FM1 Field.</p></div>
+        <div class="coffee-support">
+          <div class="actions">
+            <script src="https://cdnjs.buymeacoffee.com/1.0.0/button.prod.min.js" data-name="bmc-button" data-slug="matiasbrunacci" data-color="#FFDD00" data-emoji="" data-font="Cookie" data-text="Buy me a coffee" data-outline-color="#000000" data-font-color="#000000" data-coffee-color="#ffffff"></script>
+            <a class="button coffee-fallback" href="https://buymeacoffee.com/matiasbrunacci">Buy me a coffee</a>
+          </div>
+          <a href="https://buymeacoffee.com/matiasbrunacci">
+            <img src="assets/coffee-qr.png" width="132" height="132" loading="lazy" alt="Scan to support Matias Brunacci on Buy Me a Coffee">
+          </a>
+        </div>
+        <p class="license-note">Web y manual © Matias Brunacci. Los componentes del firmware conservan sus propias licencias, incluida <a href="https://www.mozilla.org/en-US/MPL/2.0/">MPL 2.0</a> para FM1 Field. Consulta <span data-github>GitHub</span> para ver el código fuente y los avisos de los componentes.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner">
+    <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"></span>Radio To Drone</a>
+    <p>Firmware de <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a> · Basado en FM1 Field.</p>
+    <span data-github>GitHub próximamente</span>
+    <a href="https://thefirmwarehub.com/firmware/radiotodrone/">The Firmware Hub ↗</a>
+    <a href="#home">Volver arriba</a>
+  </div></footer>
+  <dialog class="viewer" aria-labelledby="viewer-label">
+    <div class="viewer-head"><h2 id="viewer-label"></h2><form method="dialog"><button class="button secondary" autofocus>Cerrar</button></form></div>
+    <img alt="" width="720" height="720">
+    <a class="viewer-original" target="_blank" rel="noopener">Ver original (240 × 240)</a>
+  </dialog>
+</body>
+</html>

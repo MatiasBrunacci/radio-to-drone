@@ -45,8 +45,8 @@ if (location.protocol === "file:") {
   document.querySelector(".emulator-link").hidden = true;
 } else {
   const panel = document.createElement("iframe");
-  panel.title = "Interactive Radio To Drone emulator";
-  panel.src = "emulator/?embedded&v=1.0.9";
+  panel.title = document.documentElement.lang === "es" ? "Emulador interactivo de Radio To Drone" : "Interactive Radio To Drone emulator";
+  panel.src = document.documentElement.lang === "es" ? "emulator/?embedded&lang=es&v=lang1" : "emulator/?embedded&v=lang1";
   panel.loading = "lazy";
   panel.addEventListener("load", () => {
     const page = panel.contentDocument;
@@ -70,7 +70,7 @@ for (const [id, url] of [["release-install", installerUrl], ["release-download",
   link.hidden = false;
 }
 if (installerUrl || firmwareUrl) {
-  document.querySelector("#release-status").textContent = releaseStatus || "Radio To Drone 1.0 is available for the M-VAVE FM-1.";
+  if (document.documentElement.lang !== "es") document.querySelector("#release-status").textContent = releaseStatus || "Radio To Drone 1.0 is available for the M-VAVE FM-1.";
 }
 if (githubUrl) {
   for (const placeholder of document.querySelectorAll("[data-github]")) {
@@ -91,8 +91,14 @@ if (demoVideoUrl) {
   video.preload = "metadata";
   video.controls = true;
   video.playsInline = true;
-  video.setAttribute("aria-label", "Radio To Drone 1.0 launch trailer");
+  video.setAttribute("aria-label", document.documentElement.lang === "es" ? "Demostración de Radio To Drone en el dispositivo" : "Radio To Drone 1.0 launch trailer");
   poster.replaceWith(video);
-  figure.querySelector("figcaption").textContent = "Radio To Drone 1.0 launch trailer";
+  figure.querySelector("figcaption").textContent = document.documentElement.lang === "es" ? "Demostración de Radio To Drone en el dispositivo" : "Radio To Drone 1.0 launch trailer";
   document.querySelector("#demo-availability").hidden = true;
 }
+
+// Keep the reader at the same section when changing languages.
+const languageSwitch = document.querySelector('.language-switch');
+if (languageSwitch) languageSwitch.addEventListener('click', () => {
+  languageSwitch.hash = location.hash;
+});
