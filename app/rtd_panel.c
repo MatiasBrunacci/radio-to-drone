@@ -507,12 +507,15 @@ static void mosaic_capture_button(uint32_t now)
     }
     if(confirmed) slot=mosaic_bank_item;
     mosaic_bank=0;
-    int resample=choosing || (!radio_usb && !editing &&
+    /* With every track full and none playing, the destination menu has nothing to
+       resample, so record the tuned radio into the chosen track instead. */
+    int radio_fallback=choosing && active==RADIO_TRACKS && mosaic_receiving();
+    int resample=(choosing && !radio_fallback) || (!choosing && !radio_usb && !editing &&
         ((ui_page==PG_PATTERN && mosaic_patpage==PAT_MIX) ||
          (!mosaic_receiving() && active<RADIO_TRACKS)));
     mosaic_storage_error=0;
     if(resample) {
-        if(active==RADIO_TRACKS) {mosaic_notice("PLAY A TRACK FIRST");return;}
+        if(active==RADIO_TRACKS) {mosaic_notice("PLAY A TRACK OR TUNE FIRST");return;}
     } else if(!mosaic_receiving() && !radio_usb) {
         mosaic_notice("TUNE FIRST");return;
     }

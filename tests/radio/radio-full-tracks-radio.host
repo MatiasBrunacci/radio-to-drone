@@ -1,0 +1,39 @@
+# With all three tracks full and nothing playing, REC from HOME then SEL captures the radio
+# into the chosen track instead of stopping with PLAY A TRACK FIRST.
+wait 200
+demo_source
+tap SEL
+tap REC
+expect capture 1
+wait 800
+tap REC
+expect take_frames >4096
+tap HOME
+turn PRESET 1
+tap REC
+expect capture 1
+wait 850
+tap REC
+expect take_frames >4096
+tap HOME
+turn PRESET 1
+tap REC
+expect capture 1
+wait 900
+tap REC
+expect take_frames >4096
+tap HOME
+wait 1500
+expect play_kind 0
+tap REC
+expect capture 0
+expect resample_option 2
+tap SEL
+expect capture 1
+expect resample 0
+expect slot 2
+wait 1250
+tap REC
+expect capture 0
+expect slot 2
+expect take_frames >8192
