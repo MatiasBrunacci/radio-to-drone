@@ -1,0 +1,75 @@
+wait 200
+demo_source
+tap SEL
+tap REC
+wait 2300
+expect take_frames 32000
+tap PLAY
+expect play_kind 0
+tap HOME
+expect monitor 0
+tap PLAY
+expect monitor 1
+tap PLAY
+wait 500
+expect ap_want 0
+tap EDIT
+expect edit_page 0
+
+# Retrigger a local one-shot at different phases. Key-up should not gate it.
+wav key-clicks.wav
+wait 100
+tapkey w0
+expect play_kind 1
+tapkey w4
+tapkey w2
+tapkey w6
+tapkey w1
+tapkey w5
+tapkey w3
+tapkey w7
+tapkey w0
+tapkey w6
+tapkey w2
+tapkey w5
+tapkey w1
+tapkey w4
+tapkey w3
+tapkey w0
+expect play_kind 1
+wait 3600
+expect play_kind 0
+wavstop
+
+# Same take and notes, with the simulated live stream in the mix.
+tap HOME
+turn ALGO 4
+tap SEL
+wait 6000
+expect ap_playing 1
+tap EDIT
+expect edit_page 0
+wav key-clicks-live.wav
+wait 100
+tapkey w0
+expect play_kind 1
+tapkey w4
+tapkey w2
+tapkey w6
+tapkey w1
+tapkey w5
+tapkey w3
+tapkey w7
+tapkey w0
+tapkey w6
+tapkey w2
+tapkey w5
+tapkey w1
+tapkey w4
+tapkey w3
+tapkey w0
+expect play_kind 1
+wait 3600
+expect play_kind 0
+wavstop
+expect ap_playing 1

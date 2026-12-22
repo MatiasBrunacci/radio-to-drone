@@ -15,7 +15,7 @@ extern void free(void *p);
 #include "test_mp3.h"                            /* build/gen: the decoder test's input (mode 2) */
 #endif
 
-#define RADIO_URL "http://ice4.somafm.com/groovesalad-128-mp3"
+#define RADIO_URL "https://stream0.wfmu.org/freeform-128k"
 static char radio_url_buf[160] __attribute__((section(".noinit")));   /* the wire's url (0x43); RAM is full */
 static const char *radio_url = RADIO_URL;
 static uint8_t ap_audio_ended;
@@ -126,7 +126,10 @@ static int radio_alloc(void)
 #endif
     stretch_capacity=use_ram?1u:STRETCH_ENGINES;
     unsigned stretch_bytes=stretch_capacity*sizeof(MosaicStretch)+ST_FFT*sizeof(StretchBin)+STRETCH_ENGINES*ST_FIFO_TAIL*sizeof(int16_t);
-    radio_ring_size=NET_RING-(use_ram?VOLATILE_BANK_BYTES:0u)-PUNCH_BYTES-stretch_bytes;
+    unsigned take_bytes=use_ram?VOLATILE_BANK_BYTES:MIX_TAKE_BYTES;
+    radio_ring_size=NET_RING-take_bytes-stretch_bytes;
+    if(radio_ring_size<LIN_MAX+4096u)
+        return -1;
     net_buf = malloc(NET_RING + RADIO_USB_SCREEN_BYTES);
     pcm_buf = malloc(PCM_FRAMES * 4u);
     if (!net_buf || !pcm_buf) {
@@ -136,8 +139,7 @@ static int radio_alloc(void)
         return -1;
     }
     volatile_take_bank=use_ram?net_buf+radio_ring_size:0;
-    punch_pcm=(int16_t *)(net_buf+NET_RING-PUNCH_BYTES);
-    uint8_t *stretch_end=(uint8_t *)punch_pcm;
+    uint8_t *stretch_end=net_buf+NET_RING;
     stretch_bins=(StretchBin *)(stretch_end-ST_FFT*sizeof(StretchBin));
     stretch_buffer=(MosaicStretch *)(stretch_end-stretch_bytes);
     stretch_fifo_tail=(int16_t *)(stretch_buffer+stretch_capacity);

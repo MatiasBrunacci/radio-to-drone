@@ -407,7 +407,7 @@ int plat_wifi_found_channel(int i) { return wf_st >= WIFI_ON && i >= 0 && i <= 1
 int plat_wifi_found(int i, char *ssid, int *rssi, int *secured)
 {
     static const char *const N[2] = {"Home", "Cafe"};
-    if (wf_st < WIFI_ON || i < 0 || i > 1)
+    if (getenv("FM1_TEST_NO_NETWORKS") || wf_st < WIFI_ON || i < 0 || i > 1)
         return 0;
     if (ssid)
         snprintf(ssid, 33, "%s", N[i]);

@@ -32,14 +32,14 @@ static const char *live_string(const LiveCatalog *catalog,unsigned offset)
 {
     return (const char *)catalog+LIVE_DATA_OFFSET+offset;
 }
-static int live_string_valid(const LiveCatalog *catalog,unsigned offset,unsigned start)
+static RTD_MINSIZE int live_string_valid(const LiveCatalog *catalog,unsigned offset,unsigned start)
 {
     if(offset<start || offset>=catalog->size || !*live_string(catalog,offset)) return 0;
     for(unsigned i=offset;i<catalog->size;i++)
         if(!*live_string(catalog,i)) return 1;
     return 0;
 }
-static int live_catalog_valid(const LiveCatalog *catalog)
+static RTD_MINSIZE int live_catalog_valid(const LiveCatalog *catalog)
 {
     if(!catalog || catalog->magic!=LIVE_CATALOG_MAGIC || !catalog->generation ||
        !catalog->stations || catalog->countries<3 || catalog->countries>255 ||
@@ -62,7 +62,7 @@ static const LiveCatalog *live_catalog(void)
 {
     return (const LiveCatalog *)radio_memory->live_catalog;
 }
-static uint32_t live_catalog_erase(unsigned size)
+static RTD_MINSIZE uint32_t live_catalog_erase(unsigned size)
 {
     uint32_t base=live_catalog()==(const LiveCatalog *)plat_data(LIVE_BANK_A)?LIVE_BANK_B:LIVE_BANK_A;
     if(!plat_data(base)) return 0;
@@ -70,7 +70,7 @@ static uint32_t live_catalog_erase(unsigned size)
         if(plat_data_erase(base+off)) return 0;
     return base;
 }
-static int live_catalog_publish(uint32_t base,LiveCatalog *header)
+static RTD_MINSIZE int live_catalog_publish(uint32_t base,LiveCatalog *header)
 {
     const LiveCatalog *old=live_catalog(),*next=(const LiveCatalog *)plat_data(base);
     header->generation=old && old->generation!=UINT32_MAX?old->generation+1u:1u;
@@ -79,6 +79,7 @@ static int live_catalog_publish(uint32_t base,LiveCatalog *header)
     radio_memory->live_catalog=next;
     radio_memory->live_country=radio_memory->live_genre=0;
     mosaic_focus[SOURCE_LIVE]=mosaic_focus[SOURCE_WORLD]=0;
+    mosaic_focus[SOURCE_MICS]=LIVE_COUNT+header->stations;
     mosaic_tuned_source=SOURCE_COUNT;
     ui_dirty=1;
     return 0;
@@ -88,20 +89,21 @@ static int live_catalog_publish(uint32_t base,LiveCatalog *header)
  * client has no trust store. The host simulator uses a local fixture. */
 static const char live_scan_url[]=
     "https://raw.githubusercontent.com/MatiasBrunacci/radio-to-drone/"
-    "82d9bb59a9a3aec24a39eab0a91fd9b21e4688f7/emulator/stations.bin";
-enum { LIVE_SCAN_BYTES=38423, LIVE_SCAN_STATIONS=484, LIVE_SCAN_COUNTRIES=82 };
-static int live_scan_needed(void)
+    "gh-pages/emulator/stations-1a926083.bin";
+enum { LIVE_SCAN_BYTES=39216, LIVE_SCAN_STATIONS=496, LIVE_SCAN_COUNTRIES=82 };
+#define LIVE_SCAN_CRC UINT32_C(0x1a926083)
+static RTD_MINSIZE int live_scan_needed(void)
 {
     const LiveCatalog *catalog=live_catalog();
     return !catalog || catalog->stations<LIVE_SCAN_STATIONS || catalog->countries<LIVE_SCAN_COUNTRIES;
 }
 #ifndef PLAT_HOST
 #include "third_party/bearssl/inc/bearssl_hash.h"
-static int live_scan_matches(const void *payload)
+static RTD_MINSIZE int live_scan_matches(const void *payload)
 {
     static const uint8_t expected[]=
-        "\x3c\x9b\xdd\x5d\x7e\xce\xd3\xea\x5c\xb0\xc3\xd3\x00\x3c\x4b\xd1"
-        "\x4e\x2f\xc0\xbb\xa0\x10\x4f\x00\x03\x7d\xf0\x4a\xf7\xac\x6c\x7b";
+        "\x90\x85\xe4\xd4\xfd\xb9\x40\xc9\x4b\x13\x9e\x6e\xcb\x76\x62\x7d"
+        "\xe6\x4a\x51\x68\x83\xc9\x5f\x49\xd1\x6f\x70\x3f\xa3\x9a\x7d\x75";
     br_sha256_context sha;
     uint8_t digest[32];
     br_sha256_init(&sha);
@@ -111,19 +113,19 @@ static int live_scan_matches(const void *payload)
     return !memcmp(digest,expected,sizeof digest);
 }
 #else
-static int live_scan_matches(const void *payload)
+static RTD_MINSIZE int live_scan_matches(const void *payload)
 {
-    return clip_crc(payload,LIVE_SCAN_BYTES-LIVE_DATA_OFFSET)==0xb2fc41c4u;
+    return clip_crc(payload,LIVE_SCAN_BYTES-LIVE_DATA_OFFSET)==LIVE_SCAN_CRC;
 }
 #endif
 
-static void live_scan_finish(const char *message)
+static RTD_MINSIZE void live_scan_finish(const char *message)
 {
     radio_memory->live_scan=0;
     ap_play_at=plat_ms();
     mosaic_notice(message);
 }
-static void live_scan_start(void)
+static RTD_MINSIZE void live_scan_start(void)
 {
     if(!live_scan_needed()) return;
 #ifdef PLAT_WEB
@@ -145,7 +147,7 @@ static void live_scan_start(void)
     ui_dirty=1;
 #endif
 }
-static int live_scan_write(void)
+static RTD_MINSIZE int live_scan_write(void)
 {
     RadioMemory *m=radio_memory;
     if(!radio_rd) {
@@ -155,7 +157,7 @@ static int live_scan_write(void)
         memcpy(&header,m->live_scan_header,sizeof header);
         if(header.magic!=LIVE_CATALOG_MAGIC || header.size!=LIVE_SCAN_BYTES-LIVE_DATA_OFFSET ||
            header.stations!=LIVE_SCAN_STATIONS || header.countries!=LIVE_SCAN_COUNTRIES ||
-           header.crc!=0xb2fc41c4u) return 1;
+           header.crc!=LIVE_SCAN_CRC) return 1;
         m->catalog_write_base=live_catalog_erase(header.size);
         if(!m->catalog_write_base) return 1;
         radio_rd=LIVE_DATA_OFFSET;
@@ -170,7 +172,7 @@ static int live_scan_write(void)
     }
     return 0;
 }
-static int live_scan_service(void)
+static RTD_MINSIZE int live_scan_service(void)
 {
     unsigned state=radio_memory->live_scan;
     if(!state) return 0;
@@ -196,7 +198,7 @@ static int live_scan_service(void)
     }
     return 1;
 }
-static void live_catalog_open(void)
+static RTD_MINSIZE void live_catalog_open(void)
 {
     const LiveCatalog *a=(const LiveCatalog *)plat_data(LIVE_BANK_A);
     const LiveCatalog *b=(const LiveCatalog *)plat_data(LIVE_BANK_B);
@@ -204,12 +206,12 @@ static void live_catalog_open(void)
     if(!live_catalog_valid(b)) b=0;
     radio_memory->live_catalog=b && (!a || (int32_t)(b->generation-a->generation)>0)?b:a;
 }
-static unsigned live_count(void)
+static RTD_MINSIZE unsigned live_count(void)
 {
     const LiveCatalog *catalog=live_catalog();
     return LIVE_COUNT+(catalog?catalog->stations:0u);
 }
-static unsigned live_country_count(void)
+static RTD_MINSIZE unsigned live_country_count(void)
 {
     const LiveCatalog *catalog=live_catalog();
     return catalog?catalog->countries:sizeof live_legacy_countries/sizeof *live_legacy_countries;
@@ -223,11 +225,11 @@ static const LiveEntry *live_entry(unsigned station)
 {
     return &live_entries(live_catalog())[station-LIVE_COUNT];
 }
-static unsigned live_station_country(unsigned station)
+static RTD_MINSIZE unsigned live_station_country(unsigned station)
 {
     return station<LIVE_COUNT?live_legacy_country[station]:live_entry(station)->country;
 }
-static unsigned live_station_genre(unsigned station)
+static RTD_MINSIZE unsigned live_station_genre(unsigned station)
 {
     return station<LIVE_COUNT?live_legacy_genre[station]:live_entry(station)->genre;
 }
@@ -235,7 +237,15 @@ static const char *live_stream_url(unsigned station)
 {
     return station<LIVE_COUNT?live_stations[station].url:live_string(live_catalog(),live_entry(station)->url);
 }
-static void live_station_display(unsigned station,RadioStation *s)
+static int live_is_field_stream(const char *url)
+{
+    /* The Locustream pilot uses this endpoint for its open microphones. */
+    static const char prefix[]="https://locus.creacast.com:9443/";
+    const char *part=prefix;
+    while(*part && *part==*url) {part++;url++;}
+    return !*part;
+}
+static RTD_MINSIZE void live_station_display(unsigned station,RadioStation *s)
 {
     if(station<LIVE_COUNT) {
         s->name=live_stations[station].title;s->place=live_stations[station].place;
@@ -247,6 +257,7 @@ static void live_station_display(unsigned station,RadioStation *s)
     const LiveCountry *c=&live_countries(live_catalog())[e->country];
     s->name=live_string(live_catalog(),e->title);s->place=live_country_name(e->country);
     s->located=e->located;s->center=1;s->kbps=e->kbps;
+    if(live_is_field_stream(live_string(live_catalog(),e->url))) s->licence="CHECK LICENSE";
     s->lat=(e->located?e->lat:c->lat)*100;
     s->lon=(e->located?e->lon:c->lon)*100;
 }

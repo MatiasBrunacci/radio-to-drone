@@ -441,6 +441,24 @@ static void wifi_scan_collect(void)
     wifi_scans++;
 }
 
+/* Let the network task close its socket while Wi-Fi and the scheduler are still alive. */
+static uint8_t wifi_shutdown_pending;
+extern int radio_net_running(void);
+extern void radio_net_stop(void);
+
+static void wifi_finish_shutdown(void)
+{
+    wifi_st = WIFI_OFF;
+    wifi_ip = 0;
+    if (wifi_powered) {
+        wifi_powered = 0;
+        wifi_off();
+        shim_log("WiFi: off");
+    }
+    radio_settle(1);
+    radio_clean_exit();
+}
+
 /* the main loop's turn: timers, every task that can run, then what the events left to do */
 static void wifi_poll(void)
 {
@@ -448,6 +466,16 @@ static void wifi_poll(void)
         return;
     shim_timers();
     shim_run();
+    if (wifi_shutdown_pending) {
+        if (radio_net_running()) {
+            radio_net_stop();
+        } else {
+            wifi_shutdown_pending = 0;
+            shim_log("drain: WiFi stream closed");
+            wifi_finish_shutdown();
+        }
+        return;
+    }
     radio_stuck_check();
     radio_settle(wifi_st >= WIFI_ON);
     if (wifi_st == WIFI_FAILED && wifi_retry_at && (int32_t)(shim_ms() - wifi_retry_at) >= 0 && wf_nets_count()) {
@@ -494,6 +522,8 @@ static void wifi_poll(void)
 void plat_wifi_on(int on)
 {
     wf_nets_load();
+    if (on)
+        wifi_shutdown_pending = 0;
     if (on && wifi_st == WIFI_OFF) {
         static uint8_t first = 1;
         wifi_ip = 0;
@@ -516,18 +546,11 @@ void plat_wifi_on(int on)
             shim_log("WiFi: wifi_on failed");
         wifi_set_frame_cb(wifi_frame_cb, 0);
     } else if (!on && wifi_st != WIFI_OFF) {
-        wifi_st = WIFI_OFF;
-        wifi_ip = 0;
-        if (wifi_powered) {
-            wifi_powered = 0;
-            wifi_off();
-            shim_log("WiFi: off");
-        }
-        radio_settle(1);                          /* off while starting: the interrupts back (radio.c) */
-        radio_clean_exit();
+        wifi_shutdown_pending = 1;
+        radio_net_stop();
     }
 }
-int plat_wifi_state(void) { return wifi_st; }
+int plat_wifi_state(void) { return wifi_shutdown_pending ? WIFI_ON : wifi_st; }
 const char *plat_wifi_why(void) { return wifi_st == WIFI_FAILED ? wifi_why : ""; }
 const char *plat_wifi_ssid(void) { return wifi_ssid; }
 uint32_t plat_wifi_ip(void) { return wifi_st == WIFI_CONNECTED ? wifi_ip : 0; }

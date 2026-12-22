@@ -21,10 +21,14 @@ expect take_frames 16000
 tap HOME
 turn PRESET 1
 tap REC
+expect radio_replace_option 0
+tap REC
+expect capture 1
 wait 450
 tap REC
 expect capture 0
 expect take_frames >5000
+expect take_frames <16000
 turn PRESET 1
 expect take_frames 16000
 turn PRESET 1

@@ -97,3 +97,29 @@ expect radio_loop_fade 70
 radio_eof
 wait 6000
 expect ap_playing 0
+press OCT-
+turn K2 -1
+release OCT-
+expect radio_region_filter 0
+turn PRESET 5
+expect radio_theme_filter 5
+tap SEL
+wait 6000
+expect radio_length_match 1
+turn PRESET 1
+expect radio_theme_filter 6
+tap SEL
+wait 6000
+expect radio_length_match 1
+turn PRESET 1
+expect radio_theme_filter 7
+tap SEL
+wait 6000
+expect radio_length_match 1
+turn PRESET 1
+expect radio_theme_filter 8
+tap SEL
+wait 6000
+expect radio_length_match 1
+turn PRESET 1
+expect radio_theme_filter 0

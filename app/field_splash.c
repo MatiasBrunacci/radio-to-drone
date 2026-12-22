@@ -3,7 +3,9 @@
 #include "radio_build_version.h"
 
 enum {
-    INTRO_FRAME_MS = 38,
+    INTRO_FRAME_MS = 25,
+    INTRO_HOLD_MS = 32,
+    INTRO_NOTICE_MS = 1900,
     INTRO_SCAN = 8,
     INTRO_REVEAL = 24,
     INTRO_CREDIT = 30,
@@ -167,6 +169,7 @@ static void intro_frame(unsigned frame,int footer)
     unsigned ambient=intro_gain(frame,0,2);
     unsigned version_gain=intro_gain(frame,INTRO_REVEAL,3);
     unsigned credit_gain=intro_gain(frame,INTRO_CREDIT,2);
+    if(frame==INTRO_FRAMES) ambient=20;
     if(ambient) intro_globe_prepare(frame);
 
     /* Keep all strips inside the canvas area reserved ahead of globe geometry. */
@@ -174,9 +177,14 @@ static void intro_frame(unsigned frame,int footer)
         cv_begin(240,CV_HOME_ROWS,C_BLACK);
         if(top==210) {
             if(credit_gain) {
-                cv_line(18,3,221,3,intro_shade(intro_luma[0],credit_gain));
-                cv_text((240-text_w(&FONT_S,credit))/2,9+(int)(32u-credit_gain)/8,
+                /* Expand the credit by 25% in place, without another font atlas.
+                 * Read from the upper left and copy backwards to avoid overlap. */
+                cv_text((192-text_w(&FONT_S,credit))/2,6+(int)(32u-credit_gain)/12,
                     &FONT_S,credit,intro_shade(intro_luma[4],credit_gain));
+                for(unsigned y=CV_HOME_ROWS;y-- > 0;)
+                    for(unsigned x=240;x-- > 0;)
+                        cv_px[y*240+x]=cv_px[((4*y+2)/5)*240+(4*x+2)/5];
+                cv_line(18,3,221,3,intro_shade(intro_luma[0],credit_gain));
             }
         } else {
             if(ambient) {
@@ -185,8 +193,16 @@ static void intro_frame(unsigned frame,int footer)
                 intro_reticle(top,frame,ambient);
             }
             if(frame>=INTRO_SCAN && frame<INTRO_FRAMES) intro_title(top,frame);
+            if(frame==INTRO_FRAMES) {
+                const char *line=top==60?"Your recordings,":
+                    top==90?"your responsibility.":
+                    top==150?"Respect copyright and licenses.":0;
+                if(line) cv_text((240-text_w(&FONT_S,line))/2,7,&FONT_S,line,
+                    top==150?intro_coral[4]:intro_luma[4]);
+                if(top==120) cv_line(100,14,139,14,intro_luma[1]);
+            }
             if(top==180 && version_gain)
-                cv_text((240-text_w(&FONT_XS,version))/2,12,&FONT_XS,version,
+                cv_text((240-text_w(&FONT_S,version))/2,9,&FONT_S,version,
                     intro_shade(intro_luma[4],version_gain));
         }
         cv_blit(0,(unsigned)top);
@@ -222,13 +238,17 @@ static void app_splash_animate(void)
 
     /* A slow LCD transfer stretches this frame, never consumes the next one. */
     for(unsigned frame=1;frame<INTRO_FRAMES;frame++) {
-        uint32_t deadline=fm1_ms+INTRO_FRAME_MS;
+        uint32_t deadline=fm1_ms+(frame>=INTRO_CREDIT && frame<INTRO_RELEASE
+            ? INTRO_HOLD_MS : INTRO_FRAME_MS);
         int footer=intro_gain(frame,INTRO_CREDIT,2)!=intro_gain(frame-1u,INTRO_CREDIT,2);
         intro_frame(frame,footer);
         lcd_sync();
         intro_wait_until(deadline);
     }
     intro_frame(INTRO_FRAMES,1);
+    lcd_sync();
+    intro_wait_until(fm1_ms+INTRO_NOTICE_MS);
+    intro_frame(0,1);
     lcd_sync();
 }
 #endif

@@ -8,7 +8,7 @@
 #include "capture_fir.h"
 static unsigned sam_capture_frames=32000u;
 enum {SAM_EMPTY,SAM_CAPTURE,SAM_READY};
-static uint8_t *sam_data;
+static uint8_t *sam_data, *sam_capture_data;
 static volatile uint8_t sam_active,sam_state,sam_voice,sam_gate;
 static volatile uint8_t sam_muted,sam_usb,sam_usb_ready;
 static uint8_t sam_quality=1,sam_rate_shift=1,sam_live_mix=127;
@@ -83,7 +83,7 @@ static int sam_sample(unsigned pos)
 }
 static void sam_init(void *buffer)
 {
- sam_data=buffer;sam_state=SAM_EMPTY;sam_len=0;sam_voice=sam_gate=0;sam_active=0;
+ sam_data=sam_capture_data=buffer;sam_state=SAM_EMPTY;sam_len=0;sam_voice=sam_gate=0;sam_active=0;
  sam_muted=sam_usb=sam_usb_ready=0;sam_monitor_level=1;sam_slices=27;
  sam_layer=sam_dubbing=0;sam_dub_pos=0;sam_dub_old=sam_dub_monitor=0;
  sam_quality=sam_rate_shift=1;sam_live_mix=127;
@@ -129,7 +129,7 @@ static void sam_exit(void)
  sam_active=0;
  sam_finish();
 }
-static void sam_record(void)
+static void sam_record(uint8_t *capture)
 {
  sam_voice=sam_gate=0;sam_env=0;
  if(sam_state==SAM_CAPTURE) {sam_finish();return;}
@@ -139,6 +139,7 @@ static void sam_record(void)
  sam_dub_pos=0;sam_dub_old=sam_dub_monitor=0;sam_dub_fresh=0;
  if(!sam_dubbing) {sam_len=0;sam_start=0;sam_end=127;sam_rate_shift=sam_quality;}
  sam_cached=0xFFFFFFFFu;
+ sam_capture_data=capture;
  sam_state=SAM_CAPTURE;
 }
 /* Buffering does not advance capture. Filter mono at the input clock before
@@ -161,7 +162,7 @@ static void sam_capture(float l,float r,int fresh)
   value=(int)(sam_sum*(32767.0f/(float)sam_div));
   sam_sum=0;sam_div=0;
  }
- pos=sam_dubbing?sam_dub_pos:(unsigned)sam_len;at=pos%64u;b=sam_data+(pos/64u)*SAM_BLOCK;
+ pos=sam_dubbing?sam_dub_pos:(unsigned)sam_len;at=pos%64u;b=sam_capture_data+(pos/64u)*SAM_BLOCK;
  if(sam_dubbing) {
   int old=sam_sample(pos);
   sam_dub_old=(float)old/32768.0f;

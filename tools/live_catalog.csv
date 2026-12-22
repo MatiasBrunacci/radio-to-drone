@@ -1,8 +1,8 @@
 genre,title,country,kbps,url,lat,lon
-AMBIENT,Drone Zone,US,128,https://ice5.somafm.com/dronezone-128-mp3,,
-AMBIENT,Deep Space One,US,128,https://ice5.somafm.com/deepspaceone-128-mp3,,
-AMBIENT,Dark Zone,US,128,https://ice5.somafm.com/darkzone-128-mp3,,
-AMBIENT,Synphaera,US,128,https://ice5.somafm.com/synphaera-128-mp3,,
+AMBIENT,24/7 Nature Radio,GB,64,https://ec3.yesstreaming.net:3545/stream,,
+AMBIENT,24/7 Seawaves Radio,GB,64,https://ec6.yesstreaming.net:1505/stream,,
+AMBIENT,24/7 Country Walks Radio,GB,64,https://ec6.yesstreaming.net:1585/stream,,
+AMBIENT,Frekvenci - Dreams,HU,128,https://stream.frekvenci.com/dreams,,
 AMBIENT,Ambient Sleeping Pill,US,128,http://radio.stereoscenic.com/asp-s,,
 AMBIENT,Ambient Modern,US,128,http://radio.stereoscenic.com/mod-s,,
 AMBIENT,a.m. ambient,US,128,http://radio.stereoscenic.com/ama-s,,
@@ -13,28 +13,28 @@ TALK,BBC World Service,GB,56,https://stream.live.vc.bbcmedia.co.uk/bbc_world_ser
 TALK,Radio Nacional AM 870,AR,64,https://sa.mp3.icecast.magma.edge-access.net/sc_rad1,,
 TALK,France Culture,FR,128,https://icecast.radiofrance.fr/franceculture-midfi.mp3?id=openapi,,
 JAZZ,FIP Jazz,FR,128,https://icecast.radiofrance.fr/fipjazz-midfi.mp3?id=openapi,,
-JAZZ,Sonic Universe,US,128,https://ice5.somafm.com/sonicuniverse-128-mp3,,
+AMBIENT,Frekvenci - Space,HU,128,https://stream.frekvenci.com/space,,
 CLASSICAL,Radio Swiss Classic,CH,128,https://stream.srg-ssr.ch/srgssr/rsc_de/mp3/128,,
 CLASSICAL,France Musique,FR,128,https://icecast.radiofrance.fr/francemusique-midfi.mp3?id=openapi,,
 ELECTRO,FIP Electro,FR,128,https://icecast.radiofrance.fr/fipelectro-midfi.mp3?id=openapi,,
-CHILL,Groove Salad,US,128,https://ice5.somafm.com/groovesalad-128-mp3,,
+EXPERIMENTAL,Sinfonia Radio - Sinfonia Technica,AT,160,https://sinfonia-technica.com/radio,,
 WORLD,FIP Monde,FR,128,https://icecast.radiofrance.fr/fipworld-midfi.mp3?id=openapi,,
 DUB,FIP Reggae,FR,128,https://icecast.radiofrance.fr/fipreggae-midfi.mp3?id=openapi,,
-DUB,Heavyweight Reggae,US,160,https://ice5.somafm.com/reggae-128-mp3,,
-AMBIENT,SomaFM Secret Agent (128k MP3),US,128,https://ice4.somafm.com/secretagent-128-mp3,37.809784,-121.286316
+CHILL,24/7 Restaurant Radio,GB,64,https://ec6.yesstreaming.net:1655/stream,,
+ELECTRO,TrustFM Electronic,GR,96,https://radio2.trustfm.net,,
 AMBIENT,Total instrumental,DE,128,http://stream.laut.fm/total-instrumental,,
 AMBIENT,Nature Radio Rain,CA,128,https://maggie.torontocast.com:2020/stream/natureradiorain,,
-AMBIENT,Radio Art - Meditation,GR,96,http://air-tunein.radioart.com/fMeditation.mp3,,
+CHILL,TrustFM Happy,GR,96,https://radio3.trustfm.net,,
 AMBIENT,EPIC CLASSICAL - Classical Music Fo,DE,192,https://stream.epic-classical.com/classical-music-for-sleep,,
 AMBIENT,Epic Lounge - SLEEP & MEDITATION,DE,192,https://stream.epic-lounge.com/sleep-meditation?ref=radiobrowser,,
 AMBIENT,MyNoise Pure Nature,BE,160,https://purenature-mynoise.radioca.st/stream,,
 AMBIENT,Epic Lounge - IBIZA CHILLOUT LOUNGE,DE,192,https://stream.epic-lounge.com/ibiza-chillout-lounge?ref=radiobrowser,50.74804449852182,8.554685711860659
 AMBIENT,Tizta FM,ET,128,https://stream.zeno.fm/55nlq5yzqlftv,9.017930205677102,38.79272460937501
 AMBIENT,Radio Nature,ES,128,https://stream.zeno.fm/3ac97ysh6f0uv.aac,,
-AMBIENT,Radio Art - Sleep,GR,96,http://air-tunein.radioart.com/fSleep.mp3,,
+CLASSICAL,Public Domain Classical,CH,128,http://relay.publicdomainradio.org/classical.mp3,,
 AMBIENT,Traxx FM - Ambient,CH,128,http://traxx011.ice.infomaniak.ch/traxx011-low.mp3,,
 AMBIENT,SLOWLY RADIO,CA,192,http://stream.slowlyradio.com/,,
-AMBIENT,Radio Art - Yoga,GR,96,http://air-tunein.radioart.com/fYoga.mp3,,
+FOLK,Public Domain Swiss Schlager,CH,128,http://relay.publicdomainradio.org/swiss_schlager.mp3,,
 AMBIENT,NEU RADIO,IT,128,https://nr9.newradio.it/proxy/ebaruffa?mp=/stream,,
 AMBIENT,100% ACID JAZZ,CA,128,https://mpc1.mediacp.eu:8356/stream,43.85879188670806,-79.65087890625
 AMBIENT,Positively Sleep Relax -om,AE,128,https://streaming.positivity.radio/pr/sleeprelax/icecast.audio,,
@@ -103,7 +103,7 @@ JAZZ,Jazzy,HU,128,https://radio.musorok.org/listen/jazzy/jazzy.mp3,,
 JAZZ,Sublime - Live,NL,192,http://playerservices.streamtheworld.com/api/livestream-redirect/SUBLIME.mp3?,,
 JAZZ,UbuntuFM,ZA,128,https://streaming.coollective.nl:8443/UbuntuFM,,
 JAZZ,/ Radio Kultura,RU,192,http://icecast.vgtrk.cdnvideo.ru/kulturafm_mp3_192kbps,,
-JAZZ,Radio Art - Jazz for Sleep,GR,96,http://air.radioart.com/fJazz_for_sleep.mp3,,
+JAZZ,Public Domain Jazz Swing,CH,128,http://relay.publicdomainradio.org/jazz_swing.mp3,,
 JAZZ,Radio Kaya,KE,112,http://usa9-vn.mixstream.net:8084/;,,
 CLASSICAL,parsa,IR,64,http://parsa.icdndhcp.com:18000/stream,,
 CLASSICAL,Your Classical - Relax,US,128,http://relax.stream.publicradio.org/relax.mp3,,
@@ -132,13 +132,13 @@ CLASSICAL,Venice Classic Radio *LIVE,IT,128,http://116.202.241.212:8020/,,
 CLASSICAL,DirtyBass.FM,AF,192,http://dirtybass.fm:8000/dirtybass.mp3,,
 CLASSICAL,RMF Classic,PL,128,http://rmfstream1.interia.pl:8000/rmf_classic,,
 CLASSICAL,Radio Suisse Classique,CH,128,http://stream.srg-ssr.ch/m/rsc_fr/mp3_128,,
-CLASSICAL,Radio Art - Piano for Sleep,GR,96,http://air.radioart.com/fPiano_for_sleep.mp3,,
+ECLECTIC,Old World: Vintage European Records 1900-1925,US,48,https://stupidpotato.com/old-world/live,,
 ELECTRO,Frisky,US,96,http://stream2.friskyradio.com/frisky_mp3_hi,,
 ELECTRO,EuroDance 90 radio,FR,128,https://stream-eurodance90.fr/radio/8000/128.mp3?1627933323,,
 ELECTRO,Radio Meuh,FR,128,http://radiomeuh.ice.infomaniak.ch/radiomeuh-128.mp3,,
 ELECTRO,Mixadance FM,RU,192,https://stream.mixadance.fm/mixadance,,
 ELECTRO,Los 40 Dance,ES,128,http://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_DANCE_SC,,
-ELECTRO,SomaFM Lush (128k MP3),US,128,https://ice4.somafm.com/lush-128-mp3,37.809784,-121.286316
+ECLECTIC,Royalty Free Music 24/7,CA,32,https://streams.radiomast.io/ref-32k-mp3-mono,,
 ELECTRO,TMM 2,GB,128,https://listen-msmn.sharp-stream.com/nme2.mp3,,
 ELECTRO,"Kiss FM 87.6, 87.8 & 88.0 Melbourne",AU,128,http://cc.net2streams.com:8565/kissfm.mp3,,
 ELECTRO,Radio Deejay HR,HR,192,http://live.deejay.hr:7002/;,,
@@ -146,14 +146,14 @@ ELECTRO,Radio Ibiza,IT,128,http://wma08.fluidstream.net:5010/;stream.aac,,
 ELECTRO,"XHEXA ""Exa FM"" 104.9 FM Mexico City",MX,128,http://18303.live.streamtheworld.com:3690/XHEXA_SC,,
 ELECTRO,__TRANCE__ by rautemusik (rm.fm),DE,192,https://trance-high.rautemusik.fm/?ref=radiobrowser,,
 ELECTRO,Technolovers DEEP HOUSE,DE,192,https://stream.technolovers.fm/deep-house?ref=radiobrowser,50.68427770577119,8.613281250000002
-ELECTRO,SomaFM Fluid (128k MP3),US,128,https://ice6.somafm.com/fluid-128-mp3,37.809784,-121.286316
+AMBIENT,24/7 Spa Radio,GB,64,https://ec6.yesstreaming.net:2915/stream,,
 ELECTRO,Galaxy 92,GR,128,http://netradio.live24.gr/galaxy9292,,
 ELECTRO,TechnoBase.FM,DE,192,https://listener3.mp3.tb-group.fm/tb.mp3,,
 ELECTRO,PulseEDM Dance Music Radio,US,128,http://pulseedm.cdnstream1.com:8124/1373_128,,
 ELECTRO,electronic music club,DE,128,http://stream.laut.fm/emc,,
 ELECTRO,Russian Dance Radio,KZ,128,https://lux-radio.com:8015/stream,,
 ELECTRO,Loca FM Twchno,ES,128,http://s02.fjperezdj.com:8050/live,,
-ELECTRO,Radio Art - Chillout,GR,96,http://air.radioart.com/fChillout.mp3,,
+INDIE,Radio Valnevera,IT,192,https://admin.radiovalnevera.it/listen/radiovalnevera/radio.mp3,,
 ELECTRO,FM4 | ORF,AT,128,https://orf-live.ors-shoutcast.at/fm4-q1a,48.1776994,16.2877707
 ELECTRO,Traxx FM - Tech Minimal,CH,128,http://traxx020.ice.infomaniak.ch/traxx020-low.mp3,,
 ELECTRO,Radio Party - Kana Gowny,PL,128,https://s2.radioparty.pl:8015/stream?nocache=4171,52.11683649275654,20.676269531250004
@@ -231,7 +231,7 @@ DUB,Brutal (Medellin) 91.9 Fm,CO,192,https://streamingmediaradio.live/8086/strea
 DUB,Reggae141,VC,128,http://hestia2.cdnstream.com/1301_128,,
 DUB,40 Principales Colombia,CO,128,https://playerservices.streamtheworld.com/api/livestream-redirect/%20LOS40_COLOMBIA.mp3,4.144818737750843,-74.88281250000001
 DUB,ghetto vibes radio,JM,128,https://www.radioking.com/play/ghetto-vibes-radio-station,,
-DUB,SomaFM Dub Step Beyond (128k MP3),US,128,https://ice4.somafm.com/dubstep-128-mp3,37.809784,-121.286316
+TALK,Patefona - Literary Radio (Clean),IL,128,https://patefona.com/radio.mp3,,
 DUB,Worlvybz radio,JM,192,http://stream.zeno.fm/mkg0g0t2td0uv,,
 DUB,Dr. Dicks Dub Shack,BM,192,http://streamer.radio.co/s0635c8b0d/listen?fbclid=IwAR16t5mC5UFT9Fp8pbWe0dvYn9VEI3FYJTogE5AJtUF3G1dJi38lwLgD9as,,
 DUB,UK Bass Radio,GB,192,https://www.ukbassradio.com/stream,,
@@ -262,7 +262,7 @@ FOLK,Qazaq radiosy,KZ,64,https://radio-streams.kaztrk.kz/qazradio/qazradio/iceca
 FOLK,Radio Posavina Zagreb,BA,128,http://cmr-hosting.com:8500/;stream.mp3,,
 FOLK,laut.fm Sound,DE,128,http://stream.laut.fm/sound,,
 FOLK,102.1,GR,128,http://streams.enjoyfm.gr:48500/xroma.mp3,,
-FOLK,SomaFM Folk Forward (128k MP3),US,128,https://ice2.somafm.com/folkfwd-128-mp3,37.809784,-121.286316
+ECLECTIC,24/7 London Radio - Royalty Free Music,GB,64,https://ec3.yesstreaming.net:3645/stream,,
 FOLK,Kurd1 Radyo,FR,128,https://listen.radioking.com/radio/119251/stream/158701,,
 FOLK,RusynFM,SK,192,http://stream.rusyn.fm/rusyny.mp3,,
 FOLK,Radio Folklorica Uyuni,BO,128,https://emiteradio.com/proxy/uyuni?mp=/stream,-20.491860650687467,-66.80236816406251
@@ -301,7 +301,7 @@ SOUL,Radio Party Groove,IT,192,http://stream15.top-ix.org/partygroove,,
 SOUL,Intamixx 80s 90s Radio UK,GB,128,https://radio.intamixx.uk:8443/radio2,51.17877128753123,-0.30785418781954954
 SOUL,WEFUNK,CA,64,https://s-17.wefunkradio.com:8443/wefunk64.mp3,,
 SOUL,Freak31,NL,192,http://stream.freak31.com:8322/,,
-INDIE,SomaFM PopTron (128k MP3),US,128,https://ice2.somafm.com/poptron-128-mp3,37.809784,-121.286316
+SOUL,24/7 Blues Radio,GB,64,https://ec3.yesstreaming.net:3685/stream,,
 INDIE,TMM 1,GB,128,https://listen-msmn.sharp-stream.com/nme1.mp3,,
 INDIE,'- 0 N - Indie on Radio,DE,128,https://0n-indie.radionetz.de/0n-indie.mp3,50.3115,11.923
 INDIE,181.FM - 90's Alternative,US,128,http://listen.181fm.com/181-90salt_128k.mp3,,
@@ -431,9 +431,9 @@ CHILL,Chilltrax,US,128,http://server1.chilltrax.com:9000/,,
 CHILL,"Luxury Lounge - Late night, Deep sl",RU,192,http://188.40.109.122:8000/ices3,,
 CHILL,VIP-Radios - Time To Relax,FR,128,http://178.32.111.41:8048/stream-128kmp3-TimeToRelax,,
 CHILL,Frisky Chill,US,96,http://chill.friskyradio.com/friskychill_mp3_high,,
-CHILL,SomaFM Beat Blender (128k MP3),US,128,https://ice2.somafm.com/beatblender-128-mp3,37.809784,-121.286316
+LATIN,24/7 Bossa Nova Radio,GB,64,https://ec6.yesstreaming.net:1605/stream,,
 CHILL,psyradio * fm - chillout,DE,128,http://streamer.psyradio.org:8020/;listen.mp3,,
-CHILL,SomaFM Groove Salad Classic (128k M,US,160,https://ice6.somafm.com/gsclassic-128-mp3,37.809784,-121.286316
+CHILL,24/7 Cafe Radio,GB,64,https://ec6.yesstreaming.net:1555/stream,,
 CHILL,Allzic Radio Chill Out,FR,128,http://allzic53.ice.infomaniak.ch/allzic53.mp3,,
 CHILL,Chillofi radio,FR,192,http://streams.dez.ovh:8000/radio.mp3,48.85328602773742,2.349289942067117
 CHILL,__LOUNGE__ by rautemusik (rm.fm),DE,192,https://lounge-high.rautemusik.fm/?ref=radiobrowser,,
@@ -452,9 +452,9 @@ CHILL,RADIO DIMENSIONE RELAX,IT,128,https://az1.mediacp.eu/listen/radiodimension
 CHILL,Radio Digital Malayali,IN,128,https://radio.digitalmalayali.in/listen/stream/radio.mp3,11.2855,76.2386
 CHILL,Journeyscapes Radio,CA,192,http://eagle.streemlion.com:4580/stream,,
 CHILL,Pink Noise Radio,GB,64,http://uk1.internet-radio.com:8004/,,
-EXPERIMENTAL,SomaFM Mission Control (128k MP3),US,128,https://ice4.somafm.com/missioncontrol-128-mp3,37.809784,-121.286316
+CLASSICAL,24/7 Classical Radio,GB,64,https://ec3.yesstreaming.net:3615/stream,,
 EXPERIMENTAL,EBM,DE,128,https://stream.laut.fm/ebm,,
-EXPERIMENTAL,SomaFM SF 10-33 (128k MP3),US,128,https://ice4.somafm.com/sf1033-128-mp3,37.809784,-121.286316
+CHILL,24/7 Cool Radio,GB,64,https://ec3.yesstreaming.net:3665/stream,,
 EXPERIMENTAL,Polushon,SE,128,http://whsh4u-clients.com:9389/stream,,
 EXPERIMENTAL,Culture Failure,US,128,http://culturefailure.com:8000/;,,
 EXPERIMENTAL,Resonance Extra,GB,192,http://stream.resonance.fm:8000/resonance-extra,,
@@ -483,3 +483,15 @@ EXPERIMENTAL,Onda De Libertad Radio | Contenido ,PE,128,https://radios.blumhost.
 EXPERIMENTAL,Grey Clay Radio,GB,128,http://fra-pioneer08.dedicateware.com:2240/stream,,
 EXPERIMENTAL,Super45.fm,CL,192,https://s4.radio.co/s421105570/listen,-33.43876403691541,-70.64153194427492
 EXPERIMENTAL,MDK Space Radio,MX,160,https://radio.mdkband.com/stream.mp3,,
+ELECTRO,24/7 EDM Radio,GB,64,https://ec6.yesstreaming.net:1455/stream,,
+CHILL,24/7 Lofi Radio,GB,64,https://ec3.yesstreaming.net:3755/stream,,
+ECLECTIC,24/7 Online Radio,GB,64,https://ec3.yesstreaming.net:3585/stream,,
+EXPERIMENTAL,24/7 SciFi Radio,GB,64,https://ec6.yesstreaming.net:1465/stream,,
+CHILL,Frekvenci - Chill,HU,128,https://stream.frekvenci.com/chill,,
+EXPERIMENTAL,Frekvenci - Dark,HU,128,https://stream.frekvenci.com/dark,,
+ELECTRO,Frekvenci - Deep,HU,128,https://stream.frekvenci.com/deep,,
+ELECTRO,Frekvenci - Future,HU,128,https://stream.frekvenci.com/future,,
+ELECTRO,Frekvenci - Night Drive,HU,128,https://stream.frekvenci.com/nightdrive,,
+INDIE,Frekvenci - Pop,HU,128,https://stream.frekvenci.com/pop,,
+CHILL,Frekvenci - Romance,HU,128,https://stream.frekvenci.com/romance,,
+ECLECTIC,Radio Sunnyside,US,112,http://208.113.128.99:8000/stream,35.20,-111.65

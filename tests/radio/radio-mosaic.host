@@ -1,3 +1,8 @@
+splash
+shot startup.png
+splash 109
+shot startup-notice.png
+splash 0
 # Offline path through the native renderer and mixer.
 wait 200
 turn ALGO -1
@@ -20,6 +25,8 @@ turn ALGO 1
 expect radio_source 4
 turn ALGO 1
 expect radio_source 3
+turn ALGO 1
+expect radio_source 5
 turn ALGO 1
 expect radio_source 0
 demo_source

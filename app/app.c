@@ -272,7 +272,7 @@ static void ui_title(int slot, const char *t, const char *hint)
     cv_rect(0,0,width,17,K_TEXT);
     cv_rect(0,17,240,1,K_LINE);
     cv_text(6,0,&FONT_S,t,K_BG);
-    cv_text(201-text_w(&FONT_T,hint),0,&FONT_T,hint,K_DIM);
+    cv_text(201-text_w(&FONT_S,hint),0,&FONT_S,hint,K_CORAL);
     ui_battery(battery);
     cv_blit(0,0);
 }
@@ -282,7 +282,7 @@ static void ui_status(void)
     char ssid[33], v[24];
     uint16_t wc = wifi_st == WS_CONNECTED ? K_TEAL : wifi_st == WS_FAILED ? K_CORAL : K_TEXT;
     uint32_t ip = plat_wifi_ip();
-    ui_title(0, "WI-FI", "");
+    ui_title(0, "WI-FI", "2.4 GHz ONLY");
     ui_row(1, 36, 28, "WI-FI", wifi_status_str(), K_DIM, wc, K_BG);
     ssid_show(ssid, plat_wifi_ssid()[0] ? plat_wifi_ssid() : "-", sizeof ssid);
     if (wifi_st == WS_OFF)
@@ -316,7 +316,7 @@ static void ui_status(void)
 static void ui_nets(void)
 {
     int i;
-    ui_title(0, "NETWORKS", "SEL SCAN");
+    ui_title(0, "NETWORKS", "2.4 GHz ONLY");
     if (scan_n < 0) {
         ui_row(1, 34, 24, "OTHER...", "", K_DIM, K_CORAL, K_PANEL);   /* (a hidden network: no need to wait) */
         ui_row(2, 58, 24, ui_scan_t ? "SCANNING..." : "", "", K_DIM, K_DIM, K_BG);
@@ -356,7 +356,7 @@ static void ui_nets(void)
             ui_row(1 + i, 34 + 24u * (uint32_t)i, 24, l, r, fg, k == ui_sel ? K_CORAL : K_DIM, bg);
         }
     }
-    ui_row(12, 206, 16, ui_msg, "", K_CORAL, K_DIM, K_BG);
+    ui_row(12, 206, 16, scan_n==0 && !ui_msg[0] ? "NO NETWORKS FOUND" : ui_msg, "", K_CORAL, K_DIM, K_BG);
     ui_row(13,226,14,scan_n<0 || ui_sel>=scan_n?"PLAY:ADD NET":"PLAY:JOIN|SAVE:PASS",
            "SEL:SCAN|HOME:EXIT",K_DIM,K_DIM,K_BG);
 }
@@ -888,6 +888,8 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"clip_slices")) *got=mosaic.layer[mosaic.slot].slices;
     else if(!strcmp(what,"clip_fade")) *got=mosaic.layer[mosaic.slot].fade;
     else if(!strcmp(what,"clip_gain")) *got=mosaic_clip_db(mosaic.layer[mosaic.slot].clip_trim);
+    else if(!strcmp(what,"auto_gain_curve")) *got=mosaic_auto_gain_test();
+    else if(!strcmp(what,"auto_gain")) *got=!(mosaic.manual_gain&(1u<<mosaic.slot));
     else if(!strcmp(what,"morph_fine_a")) *got=mosaic.fine_morph[mosaic.slot].point[0];
     else if(!strcmp(what,"morph_fine_b")) *got=mosaic.fine_morph[mosaic.slot].point[1];
     else if(!strcmp(what,"stretch_notes")) *got=mosaic.stretch_pitch[mosaic.slot].notes;
@@ -896,6 +898,7 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"sampler_ratio")) *got=8<<stretch_ratios[mosaic.slot];
     else if(!strcmp(what,"sampler_quality")) *got=stretch_quality;
     else if(!strcmp(what,"sampler_usb")) *got=radio_usb;
+    else if(!strcmp(what,"wifi_results")) *got=ui_page==PG_NETS ? scan_n : -2;
     else if(!strcmp(what,"wifi_page")) *got=ui_page==PG_WIFI;
     else if(!strcmp(what,"grain_interval")) *got=(int)mosaic_grain_interval(&mosaic.layer[mosaic.slot]);
     else if(!strcmp(what,"grain_quality")) *got=grain_quality;
@@ -1013,6 +1016,7 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"edit_page")) *got=ui_page==PG_SYNTH?0:ui_page==PG_GRAIN?1:ui_page==PG_STRETCH?2:-1;
     else if(!strcmp(what,"pattern_page")) *got=(int)mosaic_patpage;
     else if(!strcmp(what,"pattern")) *got=radio_pattern;
+    else if(!strcmp(what,"short_rec_rollback")) *got=mosaic_short_rec_test();
     else if(!strncmp(what,"orbit_",6)) return mosaic_orbit_expect(what,got);
     else if(!strcmp(what,"active_voices")) {
         for(i=0;i<RADIO_SLOTS;i++) n+=radio_voices[i].kind!=0;
@@ -1079,12 +1083,25 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
         *got = radio_st == RS_PLAYING;
     else if (!strcmp(what, "ap_ring"))
         *got = NET_RING;
+    else if (!strcmp(what, "scene_takes")) {
+        *got=0;
+        for(unsigned i=0;i<RADIO_SLOTS;i++) if(takes[i].frames) *got|=1u<<i;
+    } else if (!strcmp(what, "scene_rows")) {
+        *got=0;
+        for(unsigned i=0;i<RADIO_STEPS;i++) {
+            for(unsigned j=0;j<=RADIO_INPUT;j++) if(mosaic_fx_layer(j)->hits[i]) *got|=1u<<j;
+            if(mosaic.orbit.notes[i]) *got|=16;
+        }
+    } else if (!strcmp(what, "scene_level")) *got=mosaic.layer[mosaic.slot].level;
+    else if (!strcmp(what, "scene_receiving")) *got=mosaic_receiving();
     else if (!strcmp(what, "radio_scan"))
         *got = radio_memory->live_scan;
     else if (!strcmp(what, "save_option"))
         *got = mosaic_bank?(int)mosaic_bank_item:-1;
     else if (!strcmp(what, "resample_option"))
         *got = mosaic_bank==RESAMPLE_MENU?(int)mosaic_bank_item:-1;
+    else if (!strcmp(what, "radio_replace_option"))
+        *got = mosaic_bank==RADIO_REPLACE_MENU?(int)mosaic_bank_item:-1;
     else if (!strcmp(what, "resample_live"))
         *got = radio_memory->resample_live;
     else if (!strcmp(what, "ap_pcm"))

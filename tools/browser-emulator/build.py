@@ -5,6 +5,7 @@ import runpy
 import shlex
 import shutil
 import subprocess
+import zlib
 import sys
 import tomllib
 
@@ -22,7 +23,7 @@ VERSION = (STAGED / "VERSION").read_text().strip()
 def compile_wasm():
     tool = os.environ.get("WASI_CC", "clang")
     sysroot = os.environ.get("WASI_SYSROOT")
-    flags = ["--target=wasm32-wasi", "-mexec-model=reactor"]
+    flags = ["--target=wasm32-wasip1", "-mexec-model=reactor"]
     if sysroot:
         flags.append(f"--sysroot={sysroot}")
     flags += shlex.split(os.environ.get("WASI_FLAGS", ""))
@@ -72,6 +73,10 @@ def build():
         shutil.copyfile(SOURCE / file, OUTPUT / file)
     subprocess.run([sys.executable, str(STAGED / "tools" / "live_catalog.py"),
                     "build", str(OUTPUT / "stations.bin")], check=True)
+    # Keep a versioned recovery copy for SCAN RADIOS across catalog updates.
+    catalog = (OUTPUT / "stations.bin").read_bytes()
+    crc = zlib.crc32(catalog[32:])
+    (OUTPUT / f"stations-{crc:08x}.bin").write_bytes(catalog)
     shutil.copyfile(STAGED / "LICENSE", OUTPUT / "LICENSE")
     page = (BASE / "web" / "emu" / "index.html").read_text()
     worklet = (BASE / "web" / "emu" / "worklet.js").read_text()

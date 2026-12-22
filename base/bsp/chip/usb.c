@@ -209,15 +209,18 @@ static struct {
     uint8_t last_setup[8];
     uint8_t sysex[16];
     uint8_t sx_len, sx_on;
-    uint8_t rx_pend;             /* EP1 OUT packet seen, not yet taken (the MIDI ring was too full) */
+    uint8_t rx_pend;             /* EP1 OUT packet still waiting for receive space */
+#if FELUCCA_OTA && !defined(FELUCCA_LOADER)
+    uint8_t rx_offset;           /* already consumed bytes in the held EP1 OUT packet */
+#endif
     volatile uint8_t uboot_req;
     volatile uint8_t ota_req;    /* F0 22 24 35 7F F7: M-UPGRADE upgrade command (FELUCCA_OTA) */
 } usb;
 
 #if FELUCCA_OTA
 /* M-UPGRADE SysEx (ota.c): one received frame at a time (7-bit bytes between
- * F0 and F7; frames arriving while one is pending are dropped, the host
- * retries), and a TX ring of SysEx event packets sent before any MIDI. */
+ * F0 and F7), and a TX ring of SysEx event packets sent before any MIDI.
+ * In the running firmware, EP1 keeps each new message queued until the slot is free. */
 static uint8_t sx_frame[640];
 static uint32_t sx_pos;
 static volatile uint32_t sx_frame_len;
@@ -775,6 +778,9 @@ static void ep0_service(void)
         if (s[2] > 1u)
             goto stall;
         usb.config = s[2];
+#if FELUCCA_OTA && !defined(FELUCCA_LOADER)
+        usb.rx_offset = 0;
+#endif
         if (usb.config == 1u) {
             ep1_config();
             midi_links++;
@@ -1011,18 +1017,36 @@ static int ep1_take(const uint8_t *b, uint32_t n)
     if (MQ - (mi_w - mi_r) < EP1_ROOM)
         return 0;
 #endif
-    for (i = 0; i + 3u < n; i += 4u)
+#if FELUCCA_OTA && !defined(FELUCCA_LOADER)
+    i = usb.rx_offset;
+#else
+    i = 0;
+#endif
+    for (; i + 3u < n; i += 4u) {
+#if FELUCCA_OTA && !defined(FELUCCA_LOADER)
+        unsigned cin = b[i] & 15u;
+        if (sx_ready && cin >= 4u && cin <= 7u && b[i + 1] == 0xF0u) {
+            /* Keep this packet pending. It can contain the end of one SysEx
+             * and the start of the next, so resume at this event only. */
+            usb.rx_offset = (uint8_t)i;
+            return 0;
+        }
+#endif
         midi_in_event((uint32_t)b[i] | (uint32_t)b[i + 1] << 8 | (uint32_t)b[i + 2] << 16 | (uint32_t)b[i + 3] << 24);
+    }
     return 1;
 }
 
-static void ep1_rx(void)                                /* leaves the packet (NAK) while the ring is too full */
+static void ep1_rx(void)                                /* leaves the packet pending if a receiver is full */
 {
     uint32_t csr, n;
     sie_wr(S_INDEX, 1);
     csr = sie_rd(S_RXCSR1) | (sie_rd(S_RXCSR2) << 8);
     if (!(csr & 1u)) {
         usb.rx_pend = 0;
+#if FELUCCA_OTA && !defined(FELUCCA_LOADER)
+        usb.rx_offset = 0;
+#endif
         return;
     }
     n = sie_rd(S_RXCOUNT1) | (sie_rd(S_RXCOUNT2) << 8);
@@ -1032,6 +1056,9 @@ static void ep1_rx(void)                                /* leaves the packet (NA
     if (!ep1_take(ep1rx, n))
         return;                                         /* rx_pend stays: retried next poll */
     usb.rx_pend = 0;
+#if FELUCCA_OTA && !defined(FELUCCA_LOADER)
+    usb.rx_offset = 0;
+#endif
     usb.rx_pkts++;
     csr = (csr & ~0x164u) | 0x10u;
     sie_wr(S_RXCSR1, csr & 0xFFu);
@@ -1579,6 +1606,9 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
         usb.e0_tx = 0;
         usb.has_pend_addr = 0;
         usb.rx_pend = 0;
+#if FELUCCA_OTA && !defined(FELUCCA_LOADER)
+        usb.rx_offset = 0;
+#endif
 #if FELUCCA_CDC
         cdc.dtr = 0;
         cdc.e0_rx = 0;
@@ -1623,6 +1653,9 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
 static void usb_start(void)                             /* boot, or main-loop retry while usb.up == 0 */
 {
     usb.timeouts = 0;
+#if FELUCCA_OTA && !defined(FELUCCA_LOADER)
+    usb.rx_offset = 0;
+#endif
     fm1_usb_reset();                                    /* reset whatever the ROM left */
     fm1_delay_ms(25);
     fm1_usb_attach(ep0buf);

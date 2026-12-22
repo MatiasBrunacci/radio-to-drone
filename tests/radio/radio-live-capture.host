@@ -106,6 +106,10 @@ expect active_voices 3
 tap REC
 turn SELECT -1
 expect resample_option 3
+tap REC
+expect resample_option 3
+expect capture 0
+expect resample_live 0
 tap SEL
 expect resample_live 1
 turn SELECT -1
@@ -142,7 +146,10 @@ wait 100
 expect ap_playing 1
 expect monitor 1
 tap REC
-tap SEL
+expect resample_option 2
+tap REC
+expect capture 1
+expect resample 1
 wait 300
 tap REC
 expect resample_take 1

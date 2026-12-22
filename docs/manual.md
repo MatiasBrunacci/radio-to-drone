@@ -1,4 +1,4 @@
-# Radio To Drone 1.0.9 user manual
+# Radio To Drone 1.2.0 user manual
 
 Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine.
 
@@ -26,9 +26,10 @@ Turn **ALGORITHM** in HOME to switch sources. Turn **SELECT** to browse the curr
 
 | Source | Browse |
 | --- | --- |
-| LIVE | Turn **PRESETS** to choose a genre. |
-| SOUNDSCAPES | Turn **PRESETS** to choose ALL, WEATHER, BIRDS, WATER, or URBAN from the 98 radio aporee recordings. The white time remaining appears above the bitrate. |
-| WORLD | Turn **PRESETS** to choose a country. The FM-1 ships with the station catalog. |
+| LIVE RADIOS | Turn **PRESETS** to choose a broadcast radio genre. |
+| LIVE MICS | Turn **SELECT** to browse the Locustream field microphones. Press **SEL** to listen and **REC** to capture. |
+| SOUNDSCAPES | Turn **PRESETS** to browse the 100 radio aporee recordings by theme. Choose ALL, WEATHER, BIRDS, WATER, URBAN, MACHINES, HOLLOW, SUBMERGED, or IMPACT. The white time remaining appears above the bitrate. |
+| WORLD | Turn **PRESETS** to choose a country. **SELECT** alternates between its broadcast radios, live microphones and Soundscapes as available. HOME shows the type of the selected source. |
 | FAVORITES | Hold **OCT+** and press the lit **SAVE** button to add or remove the focused source. Turn **ALGORITHM** to FAVORITES to browse the list. |
 
 Hold **OCT−** to reveal the four HOME controls and adjust them immediately. A turn of any K knob also reveals them. Its first step opens the controls, and its next step adjusts the setting. The controls close after three seconds of inactivity.
@@ -36,7 +37,7 @@ Hold **OCT−** to reveal the four HOME controls and adjust them immediately. A 
 | Source | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | SOUNDSCAPES | LENGTH | REGION | END | FADE |
-| LIVE, WORLD, FAVORITES | LEVEL | PAN | SEND | MON |
+| LIVE RADIOS, LIVE MICS, WORLD, FAVORITES | LEVEL | PAN | SEND | MON |
 
 LENGTH and REGION apply to the next Soundscape selection. END can loop the current take, choose the next matching take, or stop when the file ends. FADE sets the loop transition to 35, 70, or 140 ms. For the other sources, LEVEL, PAN, and SEND share their settings with MIX. MON switches listening on or off while the stream continues.
 
@@ -44,7 +45,7 @@ LENGTH and REGION apply to the next Soundscape selection. END can loop the curre
 
 Choose a track with **PRESETS** in EDIT. In HOME, press **REC** to capture up to two seconds from the radio. Press **REC** again to stop early. The capture uses the clean radio signal. Choose a free track before recording to keep an existing take.
 
-- **CLIP.** Use K1 IN and K2 OUT to trim. Hold **OCT+** for fine trim. Use K3 to set the loop mode and K4 for radio monitoring. **PLAY** starts the clip and the keys play pitched notes. **SEL** switches the clip's effects on or off. Hold **OCT−** for slices, autoplay, fade, and clip gain.
+- **CLIP.** Use K1 IN and K2 OUT to trim. Hold **OCT+** for fine trim. Use K3 to set the loop mode and K4 for radio monitoring. **PLAY** starts the clip and the keys play pitched notes. **SEL** switches the clip's effects on or off. Hold **OCT−** for slices, autoplay, fade, and clip gain. Hold **OCT−** and press **SEL** to toggle AUTO GAIN for the current track. Turning the gain control switches to manual gain. Scenes remember each track’s setting.
 - **GRAIN.** Adjust position, size, density, and spread with K1–K4. **SEL** freezes or releases the scan. Hold **OCT−** for scan, wet mix, grain interval, and quality.
 - **STRETCH.** Choose 8×, 16×, or 32× with K1. K2 sets the quality profile. AUTO adapts to system load. K3 transposes in semitones and K4 fine-tunes in cents.
 
@@ -74,8 +75,17 @@ Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination w
 ## Save, resample, and use USB audio
 
 - **Save or load.** Press **SAVE**, turn **SELECT** to SAVE SCENE or LOAD SCENE, and press **SEL**.
-- **Record outside EDIT.** Press **REC** from HOME, MIX, FX, LFO, or another page. If a track is free, recording starts immediately. MIX records the mix. Other pages capture the radio when it is playing, or resample the playing tracks if the radio is stopped. When all three tracks are occupied, choose a resample destination with **SELECT** and **SEL**, or press **HOME** to cancel.
+- **Edit the active scene.** Press **SAVE**, turn **SELECT** to EDIT SCENE, and press **SEL**. Choose an action and a destination where prompted. The dialog starts on CANCEL. Turn **SELECT** to CONFIRM and press **SEL** to apply, or press **HOME** to go back.
+  - **CLEAR SAMPLE** removes the recording from track 1, 2, or 3 and keeps that track’s settings and steps.
+  - **CLEAR SEQUENCE** clears one STEPS row (1, 2, 3, or RADIO) or the ORBIT phrase shared by all three tracks. Clearing the RADIO row lets incoming audio through when using STEPS.
+  - **CLEAR TRACK** clears the selected track’s recording and steps and restores its default settings. Other tracks and the shared ORBIT phrase are preserved.
+  - **NEW SCENE** clears all active takes, including the USB slot, and resets patterns, effects, and the mix. It selects track 1 at 100 BPM and keeps the active radio source and its playback state. The mix reset can make a muted radio audible again.
+  - These actions apply to the active scene. LOAD SCENE recalls the saved scene. Use SAVE SCENE when you want to replace that save.
+- **Record radio from HOME.** Press **REC** while the radio is playing. If all three tracks are occupied, turn **SELECT** in RECORD RADIO TO to choose a track, then press **REC** or **SEL** to replace its take. Press **HOME** to cancel.
+- **Resample from GLO → MIX.** Press **REC** while a track is playing, or while the radio monitor is playing with INCLUDE LIVE RADIO enabled. When all tracks are occupied, turn **SELECT** in RESAMPLE TO to choose a track, then press **REC** or **SEL** to confirm. Press **HOME** to cancel.
 - **Replace a take in EDIT.** Press **REC** on the track you want to record into. If it already contains a take, REC blinks and the prompt shows the take name. Press **REC** again or **SEL** to confirm, or press **HOME** to cancel.
+- **Check the source licence.** HOME shows PUBLIC DOMAIN, CC BY or CC BY-SA below the coordinates for catalogued Soundscapes. The licence moves up to the coordinates row when a source has no coordinates. HOME reserves this licence row for field recordings and field microphones. CHECK LICENSE appears when their licence information is unavailable. LIVE MICS shows CREDIT LOCUS SONUS for Locustream, with local time where available. Credit Locus Sonus Vitae and the contributing recordist when using captured audio. The [Locustream terms](https://locusonus.org/soundmap/policy/) cover the stream material. Follow the terms for the specific recording before sharing audio. For CC BY and CC BY-SA, give credit and indicate changes. When sharing a BY-SA adaptation, use the applicable BY-SA licence or an allowed compatible licence. [Creative Commons ShareAlike terms](https://creativecommons.org/licenses/by-sa/4.0/).
+
 - **Include live radio.** Direct radio is off in the resample by default. Toggle INCLUDE LIVE RADIO in the destination menu, or hold **OCT+** and press **REC** in MIX. The setting lasts until you turn it off or restart the FM-1.
 - **Record from a computer.** Send USB audio to the FM-1 and press **OCT−** + **REC**. The SAVE menu also offers IMPORT USB AUDIO.
-- **Restore the radio catalog.** SCAN RADIOS appears below IMPORT USB AUDIO in the SAVE menu and is dimmed when the full catalog is available. If it is selectable, connect the FM-1 to Wi-Fi, turn **SELECT** to SCAN RADIOS, and press **SEL**. Live radio pauses during the download. Press **HOME** to cancel, or wait for RADIOS READY.
+- **Restore the radio catalog.** SCAN RADIOS appears below EDIT SCENE when the expanded catalog needs recovery. If it appears, connect the FM-1 to Wi-Fi, turn **SELECT** to SCAN RADIOS, and press **SEL**. Live radio pauses during the download. Press **HOME** to cancel, or wait for RADIOS READY.

@@ -73,7 +73,7 @@ static void mosaic_quality_admit(void)
 
 typedef struct {
     uint16_t url, title, place, artist;
-    uint32_t id_and_licence;
+    uint32_t id_licence_region;
     int32_t lat, lon;
     uint8_t kbps, themes;
     uint16_t duration;
@@ -85,7 +85,7 @@ enum { APOREE_CATALOG_COUNT=sizeof aporee_catalog/sizeof *aporee_catalog };
 _Static_assert(APOREE_CATALOG_COUNT>0 && APOREE_CATALOG_COUNT<=32*RADIO_CATALOG_WORDS,"soundscape shuffle mask");
 _Static_assert((int)APOREE_CATALOG_MAX_KBPS==(int)RADIO_MAX_KBPS,"soundscape bitrate limit");
 
-enum { AP_LENGTH_ALL, AP_LENGTH_SHORT, AP_LENGTH_MEDIUM, AP_LENGTH_LONG, AP_LENGTH_COUNT, AP_THEME_COUNT=5, AP_REGION_COUNT=8, AP_END_COUNT=3, AP_FADE_COUNT=3 };
+enum { AP_LENGTH_ALL, AP_LENGTH_SHORT, AP_LENGTH_MEDIUM, AP_LENGTH_LONG, AP_LENGTH_COUNT, AP_THEME_COUNT=9, AP_REGION_COUNT=8, AP_END_COUNT=3, AP_FADE_COUNT=3 };
 static uint8_t ap_length_filter, ap_theme_filter;
 static const char aporee_media_prefix[]="https://aporee.org/maps/files/";
 
@@ -107,7 +107,7 @@ static int mosaic_catalog_matches(unsigned item)
     const AporeeCatalogEntry *entry=&aporee_catalog[item];
     unsigned seconds=entry->duration;
     unsigned length=seconds<120u?AP_LENGTH_SHORT:seconds<300u?AP_LENGTH_MEDIUM:AP_LENGTH_LONG;
-    return (!radio_memory->ap_region || (entry->themes>>4)==radio_memory->ap_region) &&
+    return (!radio_memory->ap_region || (entry->id_licence_region>>28)==radio_memory->ap_region) &&
         (!ap_theme_filter || (entry->themes & (1u<<(ap_theme_filter-1u)))) &&
         (!ap_length_filter || (seconds && length==ap_length_filter)) && mosaic_catalog_allowed(item);
 }
@@ -126,6 +126,22 @@ static unsigned mosaic_catalog_seen_count(void)
 }
 #endif
 
+static const char *const aporee_licences[]={"CC-BY-SA","PUBLIC-DOMAIN","CC-BY-NC-ND","CC-BY"};
+
+static const char *mosaic_catalog_licence(const AporeeCatalogEntry *entry)
+{
+    unsigned index=(entry->id_licence_region>>24)&15u;
+    return index<sizeof aporee_licences/sizeof *aporee_licences?aporee_licences[index]:"";
+}
+
+static const char *mosaic_licence_label(const char *licence)
+{
+    static const char *const labels[]={"CC BY-SA","PUBLIC DOMAIN","CC BY-NC-ND","CC BY"};
+    for(unsigned i=0;i<sizeof aporee_licences/sizeof *aporee_licences;i++)
+        if(!strcmp(licence,aporee_licences[i])) return labels[i];
+    return *licence?licence:"CHECK LICENSE";
+}
+
 static void mosaic_catalog_track(ap_track_t *track,unsigned item)
 {
     const AporeeCatalogEntry *entry=&aporee_catalog[item];
@@ -133,9 +149,8 @@ static void mosaic_catalog_track(ap_track_t *track,unsigned item)
     w_cpy(track->title,aporee_strings+entry->title,sizeof track->title);
     w_cpy(track->place,aporee_strings+entry->place,sizeof track->place);
     w_cpy(track->artist,aporee_strings+entry->artist,sizeof track->artist);
-    static const char *const licences[]={"CC-BY-SA","PUBLIC-DOMAIN","CC-BY-NC-ND","CC-BY"};
-    w_cpy(track->licence,licences[entry->id_and_licence>>24],sizeof track->licence);
-    snprintf(track->id,sizeof track->id,"%u",(unsigned)(entry->id_and_licence&0xffffffu));
+    w_cpy(track->licence,mosaic_catalog_licence(entry),sizeof track->licence);
+    snprintf(track->id,sizeof track->id,"%u",(unsigned)(entry->id_licence_region&0xffffffu));
     track->lat=entry->lat;track->lon=entry->lon;
 }
 
@@ -194,7 +209,7 @@ static void mosaic_aporee_unavailable(void)
 static int mosaic_soundscape_loop(void)
 {
     if(!radio_want || live_station || !ap_recalled || !play_url[0]) return 0;
-    if(radio_memory->quality.catalog_item && radio_memory->ap_end) {
+    if(mosaic_tuned_source!=SOURCE_WORLD && radio_memory->quality.catalog_item && radio_memory->ap_end) {
         mosaic_soundscape_end();
         return 1;
     }

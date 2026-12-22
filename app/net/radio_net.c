@@ -21,6 +21,8 @@
 #include "bearssl.h"
 #include "plat.h"
 
+extern void rtd_clock_date(const char *url,const char *date);
+
 enum { TLS_READ, TLS_RECV, TLS_AES, TLS_GHASH, TLS_YIELD, TLS_YIELDS, TLS_BYTES, TLS_COUNTERS };
 static uint32_t stream_timing[TLS_COUNTERS];
 static unsigned stream_crypto_mode=1u;
@@ -432,6 +434,8 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
         }
         if (!k)
             break;                                /* the blank line: the body follows */
+        if (status == 200 && !json && ieq_prefix(line, "date:"))
+            rtd_clock_date(u,header_value(line+5));
         if (status >= 300 && status < 400 && ieq_prefix(line, "location:")) {
             const char *v = line + 9;
             while (*v == ' ')

@@ -890,22 +890,27 @@ static void fm1_main(void)
 #ifdef APP_LOOP
         app_loop();                                 /* the app's background (a radio's tasks) */
 #endif
-        {   /* a screen reader's SysEx (announce.c), before the updater looks */
+        {   /* Dispatch exactly the frame inspected here. Releasing it lets
+             * the USB ISR admit another frame, which needs its own dispatch. */
             const uint8_t *p;
             uint32_t n;
-            if (ota_frame_get(&p, &n) && (ann_frame(p, n, fm1_ms) || log_frame(p, n) || remote_frame(p, n)
+            if (ota_frame_get(&p, &n)) {
+                if (ann_frame(p, n, fm1_ms) || log_frame(p, n) || remote_frame(p, n)
 #if FM1B_WIFI
-                                          || wifi_frame(p, n)
+                    || wifi_frame(p, n)
 #endif
 #ifdef APP_SYSEX
-                                          || app_sysex(p, n)
+                    || app_sysex(p, n)
 #endif
-                                          ))
-                ota_frame_done();
+                    ) {
+                    ota_frame_done();
+                } else {
+                    fm1b_dbg.stage = 4;
+                    usb_cmd(ota_service());         /* updater and commands in its framing */
+                }
+            }
         }
         fm1b_dbg.stage = 4;
-        usb_cmd(ota_service());                     /* M-UPGRADE handshake; the commands in its framing (backup,
-                                                     * mirror, the app's); other SysEx is dropped */
 #if FM1B_BACKUP
         bu_step();                                  /* a backup streaming to the host */
 #endif

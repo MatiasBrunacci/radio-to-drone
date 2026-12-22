@@ -1,0 +1,12 @@
+# The host starts with a saved network. Turn Wi-Fi off, then start a fresh scan.
+wait 2450
+press OCT-
+tap GLO
+release OCT-
+expect wifi_page 1
+tap PLAY
+wait 300
+tap SEL
+wait 2600
+expect wifi_results 0
+shot wifi-empty.png

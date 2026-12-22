@@ -133,7 +133,7 @@ static uint32_t ldr_catalog_crc(uint32_t crc, const uint8_t *buf, uint32_t len)
 }
 
 /* Re-read each sector against the verified package before writing it. */
-static int ldr_write_sector(uint32_t source, uint32_t dest, uint16_t crc, uint8_t *sec, uint8_t *cur)
+static int ldr_write_sector(uint32_t source, uint32_t dest, uint16_t crc, uint8_t *sec, uint8_t *cur, uint32_t generation)
 {
     uint32_t attempt, offset;
     for (attempt = 0; attempt < 3u; attempt++) {
@@ -142,13 +142,21 @@ static int ldr_write_sector(uint32_t source, uint32_t dest, uint16_t crc, uint8_
         if (ota_crc16(sec, 0x1000u, 0) == crc) break;
     }
     if (attempt == 3u) return -13;
+    /* The transport CRC covers the original sector. Only the local header
+     * generation changes, outside the payload covered by the catalog CRC. */
+    if (generation)
+        for (unsigned j = 0; j < 4; j++) sec[4 + j] = (uint8_t)(generation >> (8u * j));
     if (ldr_fread(dest, cur, 0x1000u)) return -8;
     for (attempt = 0; !ota_memeq(sec, cur, 0x1000u); attempt++) {
         if (attempt == 2u) return -11;
         if (ldr_erase(dest)) return -9;
         for (offset = 0; offset < 0x1000u; offset += 256u)
             if (ldr_prog(dest + offset, sec + offset, 256)) return -10;
-        if (ldr_fread(dest, cur, 0x1000u)) return -8;
+        /* The transport CRC covers the original sector. Only the local header
+     * generation changes, outside the payload covered by the catalog CRC. */
+    if (generation)
+        for (unsigned j = 0; j < 4; j++) sec[4 + j] = (uint8_t)(generation >> (8u * j));
+    if (ldr_fread(dest, cur, 0x1000u)) return -8;
     }
     return 0;
 }
@@ -210,15 +218,37 @@ static int ldr_record_at(uint32_t address)
 
 static int ldr_seed_catalog(uint32_t source, const uint16_t *sc, uint8_t *sec, uint8_t *cur)
 {
-    int rc = ldr_catalog_present(LDR_CATALOG_A, sec);
-    if (rc) return rc < 0 ? rc : 0;
-    rc = ldr_catalog_present(LDR_CATALOG_B, sec);
-    if (rc) return rc < 0 ? rc : 0;
+    /* Select the same valid generation as live_catalog_open. Never replace
+     * an unknown active bank or write over the current recovery copy. */
+    uint32_t active = 0, generation = 0;
+    int rc;
+    for (unsigned i = 0; i < 2; i++) {
+        uint32_t bank = i ? LDR_CATALOG_B : LDR_CATALOG_A;
+        rc = ldr_catalog_present(bank, sec);
+        if (rc < 0) return rc;
+        if (!rc) continue;
+        if (ldr_fread(bank, sec, LDR_CATALOG_HEADER)) return -8;
+        uint32_t gen = ota_rd32(sec + 4);
+        if (!active || (int32_t)(gen - generation) > 0) {
+            active = bank;
+            generation = gen;
+        }
+    }
+    if (active) {
+        if (ldr_fread(active, sec, LDR_CATALOG_HEADER)) return -8;
+        /* Official 1.0.9 payload only. Leave custom catalogs untouched. */
+        if (ota_rd32(sec + 8) != 0xb2fc41c4u || ota_rd16(sec + 12) != 38391u ||
+            ota_rd16(sec + 14) != 484u || ota_rd16(sec + 16) != 82u) return 0;
+        if (ota_read(source, sec, 512)) return -7;
+        if (ota_rd16(sec + 14) <= 484u || ota_rd32(sec + 8) == 0xb2fc41c4u) return 0;
+        if (!++generation) generation = 1u;
+    }
 
     /* Stock V15's update record can occupy bank A. Keep all resume records
      * intact until the app and catalog are verified. */
     for (unsigned choice = 0; choice < 2u; choice++) {
         uint32_t bank = choice ? LDR_CATALOG_A : LDR_CATALOG_B;
+        if (bank == active) continue;
         unsigned i;
         for (i = 0; i < LDR_CATALOG_NSEC; i++) {
             rc = ldr_record_at(bank + (i + 1u) * 0x1000u - 0x100u);
@@ -230,13 +260,13 @@ static int ldr_seed_catalog(uint32_t source, const uint16_t *sc, uint8_t *sec, u
         for (i = LDR_CATALOG_NSEC; i > 0u; i--) {
             unsigned sector = i - 1u;
             uint32_t off = sector * 0x1000u;
-            rc = ldr_write_sector(source + off, bank + off, sc[sector], sec, cur);
+            rc = ldr_write_sector(source + off, bank + off, sc[sector], sec, cur, sector ? 0u : generation);
             if (rc) return rc;
         }
         rc = ldr_catalog_present(bank, sec);
         return rc == 1 ? 0 : rc < 0 ? rc : -14;
     }
-    return -14;
+    return active ? 0 : -14;
 }
 
 static int ldr_session(void)
@@ -286,7 +316,7 @@ static int ldr_session(void)
         return rc;
     /* 3. app area, sector by sector */
     for (s = LDR_APP_LO; s < LDR_APP_HI; s += 0x1000u) {
-        rc = ldr_write_sector(fl_off + s, s, sc[(s - LDR_APP_LO) >> 12], sec, cur);
+        rc = ldr_write_sector(fl_off + s, s, sc[(s - LDR_APP_LO) >> 12], sec, cur, 0);
         if (rc) return rc;
         done += 0x1000u;
         ldr_progress(fl_size + done, fl_size + (LDR_APP_HI - LDR_APP_LO));

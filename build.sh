@@ -28,6 +28,8 @@ case "${1:-host}" in
       printf '== %s ==\n' "${scenario##*/}"
       if [[ $scenario == */radio-ram-takes.host ]]; then
         FM1_TEST_RAM_TAKES=1 "$root/app/build/host/radio_host" "$scenario" "$out"
+      elif [[ $scenario == */radio-wifi-empty.host ]]; then
+        FM1_TEST_NO_NETWORKS=1 "$root/app/build/host/radio_host" "$scenario" "$out"
       else
         "$root/app/build/host/radio_host" "$scenario" "$out"
       fi

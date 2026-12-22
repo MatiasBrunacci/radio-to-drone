@@ -6,8 +6,8 @@
  *
  * Felucca memory map.
  * Code + constants execute in place from XIP (app.bin offset 0 = 0x02000120).
- * 0x01C00000..0x01C06000 holds .ram_text (code that must run while the flash
- * is busy: the flash driver); 0x01C06000..0x01C08000 stays for RAM-run debug.
+ * 0x01C00000..0x01C06600 holds .ram_text and the MIX take reserve.
+ * 0x01C06600..0x01C08000 stays for RAM-run debug.
  * RAM  : .data/.bss (128 KiB)
  * POOL : big zero-initialised buffers (FX lines, canvases), section .pool
  * STACKS with 256-byte guard bands; NOINIT survives resets and UBOOT entry.
@@ -15,7 +15,7 @@
 MEMORY
 {
     XIP    (rx)  : ORIGIN = 0x02000120, LENGTH = 0x8EA80
-    RAMTEXT (rwx): ORIGIN = 0x01C00000, LENGTH = 0x6000
+    RAMTEXT (rwx): ORIGIN = 0x01C00000, LENGTH = 0x6600
     RAM    (rwx) : ORIGIN = 0x01C08000, LENGTH = 128K
     POOL   (rw)  : ORIGIN = 0x01C28000, LENGTH = 0x4C000
     NOINIT (rw)  : ORIGIN = 0x01C7C000, LENGTH = 0x3D50
@@ -36,6 +36,10 @@ SECTIONS
     .ram_text : { _rt_start = .; KEEP(*(.ram_text*)) *(.volatile_ram_code) *(*.rf.text.cache.L2.rf_trim)
                   . = ALIGN(4); _rt_end = .; } > RAMTEXT AT > XIP
     _rt_load = LOADADDR(.ram_text);
+    /* The spare MIX take is written in full before playback can use it.
+     * The linker keeps it clear of RAM code and the RAM-run debug window. */
+    .mix_take_ram (NOLOAD) : { *(.mix_take_ram) } > RAMTEXT
+
     .data : { . = ALIGN(4); _data_start = .; *(.data*) *(.sdata*) *(.*_data) . = ALIGN(4); _data_end = .; } > RAM AT > XIP
     _data_load = LOADADDR(.data);
     /* keep the pool's layout as fm1-radio has it: the radio hardware writes somewhere in it (unfound), and moving the

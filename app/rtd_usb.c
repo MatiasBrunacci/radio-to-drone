@@ -23,7 +23,7 @@ _Static_assert(sizeof(PlateShift)==4,"USB reverb controls layout");
 static int local_demo_status=-1;
 #endif
 
-static void mosaic_usb_reply(unsigned op,unsigned status,const uint8_t *bytes,unsigned size)
+static RTD_MINSIZE void mosaic_usb_reply(unsigned op,unsigned status,const uint8_t *bytes,unsigned size)
 {
 #ifdef PLAT_WEB
     if(local_demo_status>=0) {local_demo_status=(int)status;return;}
@@ -36,20 +36,20 @@ static void mosaic_usb_reply(unsigned op,unsigned status,const uint8_t *bytes,un
     }
     frame[6u+2u*size]=0xF7;plat_sysex_send(frame,7u+2u*size);
 }
-static unsigned mosaic_usb_offset(const uint8_t *p)
+static RTD_MINSIZE unsigned mosaic_usb_offset(const uint8_t *p)
 {
     return (unsigned)p[0]|(unsigned)p[1]<<7|(unsigned)p[2]<<14;
 }
-static void mosaic_usb_u32(uint8_t *out,uint32_t value)
+static __attribute__((noinline)) void mosaic_usb_u32(uint8_t *out,uint32_t value)
 {
     for(unsigned i=0;i<4u;i++) out[i]=(uint8_t)(value>>(8u*i));
 }
-static void mosaic_usb_unpack(uint8_t *dest,const uint8_t *src,unsigned n)
+static __attribute__((noinline)) void mosaic_usb_unpack(uint8_t *dest,const uint8_t *src,unsigned n)
 {
     unsigned i;
     for(i=0;i<n;i++) dest[i]=(uint8_t)((src[2u*i]&15u)<<4 | (src[2u*i+1u]&15u));
 }
-static int mosaic_usb_live_catalog(const uint8_t *p,unsigned n,uint8_t *data,unsigned *count)
+static RTD_MINSIZE int mosaic_usb_live_catalog(const uint8_t *p,unsigned n,uint8_t *data,unsigned *count)
 {
     RadioMemory *m=radio_memory;
     const LiveCatalog *old=live_catalog();
@@ -96,13 +96,13 @@ static int mosaic_usb_live_catalog(const uint8_t *p,unsigned n,uint8_t *data,uns
     m->catalog_write_until=plat_ms()+10000u;
     return 0;
 }
-static void mosaic_usb_pack_bank(uint8_t *p)
+static RTD_MINSIZE void mosaic_usb_pack_bank(uint8_t *p)
 {
     p[0]=(uint8_t)mosaic.bpm;p[1]=(uint8_t)(mosaic.bpm>>8);
     p[2]=mosaic.slot;p[3]=mosaic.autoplay;
     memcpy(p+4,mosaic.layer,RADIO_SLOTS*sizeof(RadioLayer));
 }
-static int mosaic_usb_set_bank(const uint8_t *p)
+static RTD_MINSIZE int mosaic_usb_set_bank(const uint8_t *p)
 {
     RadioLayer layer;
     unsigned bpm=p[0]|(unsigned)p[1]<<8,slot=p[2],i;
@@ -130,7 +130,7 @@ static int mosaic_usb_set_bank(const uint8_t *p)
     mosaic_refresh_edit_slot();
     return 0;
 }
-static void mosaic_usb_generate(int16_t const *pcm,uint8_t *block)
+static RTD_MINSIZE void mosaic_usb_generate(int16_t const *pcm,uint8_t *block)
 {
     int pred=pcm[0],index=0;
     unsigned i;
@@ -147,7 +147,7 @@ static void mosaic_usb_generate(int16_t const *pcm,uint8_t *block)
         block[4+i/2]|=(uint8_t)(code<<(4u*(i&1u)));
     }
 }
-static void mosaic_usb_demo_block(const RadioClip *clip,unsigned at,uint8_t *out)
+static RTD_MINSIZE void mosaic_usb_demo_block(const RadioClip *clip,unsigned at,uint8_t *out)
 {
     int16_t samples[64];
     RadioCache cache;
@@ -156,7 +156,7 @@ static void mosaic_usb_demo_block(const RadioClip *clip,unsigned at,uint8_t *out
     for(i=0;i<64u;i++) samples[i]=mosaic_sample(clip,&cache,at/36u*64u+i);
     mosaic_usb_generate(samples,out);
 }
-static int mosaic_usb_command(const uint8_t *p,unsigned n)
+static RTD_MINSIZE int mosaic_usb_command(const uint8_t *p,unsigned n)
 {
     uint8_t data[USB_SLICE],bank[USB_BANK_SIZE];
     unsigned op=n?p[0]:127u,slot=0,offset=0,count=0,status=1;
@@ -244,16 +244,14 @@ static int mosaic_usb_command(const uint8_t *p,unsigned n)
             if(i<radio_memory->usb_pos) break;
             slot=radio_memory->usb_slot;
             radio_ram_slot=(uint8_t)slot;
-            mosaic_publish_capture(slot,radio_memory->usb_frames,radio_memory->usb_rate,radio_memory->usb_name);
+            mosaic_publish_capture(slot,sam_data,radio_memory->usb_frames,radio_memory->usb_rate,radio_memory->usb_name);
             radio_memory->usb_receiving=0;status=0;mosaic_notice("USB CLIP IMPORTED");
         }
         break;
     case USB_TAKE_ABORT:radio_memory->usb_receiving=0;status=0;break;
     case USB_TAKE_CLEAR:
         if(clip && n==2 && !radio_memory->usb_receiving) {
-            mosaic_stop(slot);
-            if(radio_ram_slot==slot) radio_ram_slot=RADIO_SLOTS;
-            mosaic_publish(slot,0,0,1,"",0,0);
+            mosaic_clear_sample(slot);
             status=0;
         }
         break;
@@ -264,7 +262,8 @@ static int mosaic_usb_command(const uint8_t *p,unsigned n)
         if(n==1) {
             data[0]=ui_page;data[1]=mosaic.slot;data[2]=(uint8_t)mosaic_source;
             data[3]=(uint8_t)(radio_recording | (radio_pattern<<1) | (mosaic_receiving()<<2) |
-                (radio_want<<3) | (radio_memory->usb_receiving<<4) | (mosaic_bank<<5) |
+                (radio_want<<3) | (radio_memory->usb_receiving<<4) |
+                ((mosaic_bank==RADIO_REPLACE_MENU?REPLACE_MENU:mosaic_bank)<<5) |
                 (mosaic_shift_options(plat_buttons())<<7));
             for(count=0;count<RADIO_SLOTS;count++) {
                 unsigned frames=takes[count].frames;
@@ -846,7 +845,7 @@ __attribute__((used, visibility("default"))) uint8_t *web_demo_buffer(unsigned s
     return local_demo;
 }
 
-static int mosaic_load_local_demo(void)
+static RTD_MINSIZE int mosaic_load_local_demo(void)
 {
     if(!local_demo || local_demo[0]<1 || local_demo[0]>3) return 0;
     unsigned capture=local_demo[0]==3;
@@ -922,7 +921,7 @@ static int mosaic_load_local_demo(void)
 #endif
 
 #ifdef PLAT_HOST
-static int mosaic_usb_catalog_fixture(const char *path,int bad_crc)
+static RTD_MINSIZE int mosaic_usb_catalog_fixture(const char *path,int bad_crc)
 {
     FILE *file=fopen(path,"rb");
     uint8_t header[LIVE_DATA_OFFSET], bytes[32], reply[7];
@@ -950,7 +949,7 @@ static int mosaic_usb_catalog_fixture(const char *path,int bad_crc)
     return mosaic_usb_live_catalog(end,sizeof end,reply,&count)==(bad_crc!=0);
 }
 
-static int mosaic_usb_self_test(void)
+static RTD_MINSIZE int mosaic_usb_self_test(void)
 {
     uint8_t begin[]={USB_TAKE_BEGIN,3,64,0,0,1,5,4};
     uint8_t write[4+SAM_BLOCK*2]={USB_TAKE_WRITE,0,0,0};

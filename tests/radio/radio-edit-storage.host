@@ -1,0 +1,74 @@
+# A saved flash take must survive NEW SCENE and subsequent recording.
+wait 200
+demo_source
+tap SEL
+tap REC
+wait 650
+tap REC
+expect take_frames >9000
+expect take_frames <12500
+expect monitor 0
+expect scene_receiving 1
+tap HOME
+tap SAVE
+tap SEL
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_takes 0
+expect scene_rows 0
+expect slot 0
+expect monitor 0
+expect scene_receiving 1
+tap REC
+wait 1200
+tap REC
+expect take_frames >17500
+tap HOME
+turn PRESET 1
+tap REC
+wait 700
+tap REC
+expect scene_takes 3
+tap HOME
+tap SAVE
+turn SELECT 1
+tap SEL
+expect slot 0
+expect scene_takes 1
+expect take_frames >9000
+expect take_frames <12500
+expect take_has_signal 1
+tap HOME
+# Autoplay muted the monitor after capture. PLAY unmutes first, then stops.
+expect monitor 0
+expect scene_receiving 1
+tap PLAY
+wait 200
+expect monitor 1
+expect radio_audible 1
+tap PLAY
+wait 1500
+expect scene_receiving 0
+expect radio_audible 0
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+wait 300
+expect scene_receiving 0
+expect radio_audible 0
+expect scene_takes 0
+tap SAVE
+tap SEL
+reboot
+wait 250
+expect scene_takes 0
+expect scene_rows 0

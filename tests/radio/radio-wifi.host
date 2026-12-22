@@ -1,0 +1,18 @@
+wait 2450
+press OCT-
+tap GLO
+release OCT-
+expect wifi_page 1
+wait 150
+shot wifi-status.png
+tap PLAY
+wait 300
+shot wifi-off.png
+tap SEL
+wait 80
+shot wifi-scan.png
+wait 2600
+expect wifi_results 2
+shot wifi-networks.png
+tap HOME
+expect wifi_page 0

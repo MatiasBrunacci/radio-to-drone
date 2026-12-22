@@ -22,6 +22,7 @@ typedef struct {               /* proportional, see tools/gen_font.py */
 #endif
 #define CV_MAX APP_CANVAS_PX      /* (app.h may give less: a WiFi build needs the pool; cv_begin keeps to it) */
 static uint16_t cv_px[CV_MAX] __attribute__((section(".pool")));
+static unsigned cv_pixel_limit=CV_MAX;
 enum { CV_HOME_ROWS=30, CV_HOME_WIDTH=240, CV_HOME_PIXELS=CV_HOME_ROWS*CV_HOME_WIDTH };
 static uint8_t cv_home_geometry_valid;  /* HOME borrows the tail of the shared canvas. */
 static uint32_t cv_w, cv_h;
@@ -67,8 +68,8 @@ static inline uint16_t swap16(uint32_t c) { return (uint16_t)(((c >> 8) & 0xFFu)
 static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
 {
     uint32_t i, n;
-    if (w * h > CV_MAX)
-        h = CV_MAX / w;
+    if (w * h > cv_pixel_limit)
+        h = cv_pixel_limit / w;
     lcd_sync();                     /* the last blit may still read cv_px */
     cv_w = w;
     cv_h = h;

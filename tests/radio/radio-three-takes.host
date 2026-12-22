@@ -7,6 +7,7 @@ expect capture 1
 wait 800
 tap REC
 expect take_frames >4096
+expect short_rec_rollback 1
 tap HOME
 turn PRESET 1
 expect slot 1
@@ -24,7 +25,54 @@ wait 900
 tap REC
 expect take_frames >4096
 tap HOME
-turn PRESET 1
+# MIX can capture an audible radio on its own when explicitly included.
+wait 3200
+expect active_voices 0
+tap PLAY
+expect monitor 1
+tap GLO
+tap REC
+expect resample_option 2
+tap REC
+expect capture 0
+tap REC
+turn SELECT 1
+expect resample_option 3
+tap SEL
+expect resample_live 1
+turn SELECT -1
+tap REC
+expect capture 1
+expect resample 1
+wait 600
+tap REC
+expect capture 0
+expect take_has_signal 1
+tap HOME
+# HOME can overwrite a selected track with the radio while all tracks are full.
+tap REC
+expect radio_replace_option 2
+expect resample_option -1
+turn SELECT 1
+expect radio_replace_option 0
+tap HOME
+expect radio_replace_option -1
+expect capture 0
+tap REC
+turn SELECT -1
+expect radio_replace_option 1
+tap REC
+expect capture 1
+expect resample 0
+expect slot 1
+wait 1150
+tap REC
+expect capture 0
+expect resample_take 0
+expect take_frames >16000
+expect take_has_signal 1
+tap HOME
+turn PRESET 2
 expect slot 0
 tap EDIT
 tap REC
@@ -56,10 +104,95 @@ expect take_frames >8192
 tap EDIT
 turn PRESET 1
 expect slot 1
-expect take_frames >4096
+expect take_frames >16000
 turn PRESET 1
 expect slot 2
 expect take_frames >4096
 turn PRESET 1
 expect slot 0
 expect take_frames >8192
+
+# MIX can keep resampling after all three RAM banks are in use.
+tap HOME
+demo_source
+tap SEL
+tap GLO
+press OCT+
+tap REC
+release OCT+
+expect resample_live 1
+tap REC
+expect resample_option 0
+tap REC
+expect resample 1
+wait 320
+tap REC
+expect capture 0
+expect take_frames >4096
+expect take_frames <6500
+tap GLO
+tap REC
+turn SELECT 1
+expect resample_option 1
+tap REC
+expect resample 1
+wait 620
+tap REC
+expect capture 0
+expect take_frames >8192
+expect take_frames <12000
+tap GLO
+tap REC
+turn SELECT 1
+expect resample_option 2
+tap REC
+expect resample 1
+wait 1000
+tap REC
+expect capture 0
+expect take_frames >14000
+expect take_frames <18500
+tap GLO
+tap REC
+turn SELECT -2
+expect resample_option 0
+tap REC
+expect resample 1
+wait 140
+tap REC
+expect capture 0
+expect take_frames >2500
+expect take_frames <4600
+expect take_has_signal 1
+tap GLO
+tap REC
+turn SELECT 2
+expect resample_option 2
+tap REC
+expect resample 1
+wait 1250
+tap REC
+expect capture 0
+expect take_frames >19500
+expect take_frames <23000
+expect take_has_signal 1
+tap HOME
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect slot 2
+expect resample_take 1
+expect take_frames >19500
+expect take_frames <23000
+tap EDIT
+turn PRESET 1
+expect slot 0
+expect resample_take 1
+expect take_frames >2500
+expect take_frames <4600
+turn PRESET 1
+expect slot 1
+expect resample_take 1
+expect take_frames >8192
+expect take_frames <12000

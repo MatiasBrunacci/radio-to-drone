@@ -1,0 +1,292 @@
+# Protect the saved scene while editing a running demo.
+wait 200
+demo_source
+tap SEL
+wait 400
+expect radio_audible 1
+expect scene_receiving 1
+tap SEQ
+tap SEL
+expect take_frames 16000
+tap SAVE
+tap SEL
+tap SAVE
+turn SELECT 3
+expect save_option 3
+wait 100
+shot scene-save.png
+tap SEL
+wait 100
+shot scene-edit.png
+tap SEL
+expect save_option 0
+turn SELECT 1
+tap SEL
+wait 100
+shot scene-sample.png
+expect save_option 0
+tap SEL
+expect save_option 1
+expect take_frames 16000
+tap SEL
+turn SELECT 1
+tap HOME
+expect save_option 1
+tap SEL
+expect save_option 0
+turn SELECT 1
+tap SEL
+expect save_option -1
+expect take_frames 16000
+turn PRESET 1
+expect take_frames 0
+tap SAVE
+turn SELECT 1
+tap SEL
+turn PRESET 1
+expect take_frames 16000
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 3
+tap SEL
+expect save_option 0
+wait 100
+shot scene-new.png
+tap SEL
+expect save_option 3
+expect take_frames 16000
+tap SEL
+turn SELECT 1
+tap SEL
+expect save_option -1
+expect slot 0
+expect take_frames 0
+expect pattern 0
+wait 200
+expect radio_audible 1
+expect scene_receiving 1
+tap SAVE
+turn SELECT 1
+tap SEL
+expect take_frames 16000
+
+# Fill all four STEPS rows plus a shared note outside the shortened loop.
+tap SEQ
+expect pattern_page 0
+tapkey w0
+turn PRESET 1
+tapkey w1
+turn PRESET 1
+tapkey w2
+turn PRESET 1
+tapkey w3
+expect seq_radio_hits 8
+turn PRESET 1
+tap SEQ
+tap SEQ
+expect pattern_page 5
+turn SELECT 12
+tapkey 7
+press OCT-
+spin K1 -12
+release OCT-
+expect orbit_length 4
+expect scene_rows 31
+expect scene_takes 7
+tap SAVE
+tap SEL
+
+# Explicit ORBIT target, cancel once and then confirm.
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT -1
+expect save_option 4
+wait 100
+shot scene-rows.png
+tap SEL
+wait 100
+shot scene-orbit.png
+expect save_option 0
+tap SEL
+expect scene_rows 31
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_rows 15
+expect orbit_length 4
+expect scene_takes 7
+tap SAVE
+turn SELECT 1
+tap SEL
+expect scene_rows 31
+
+# STEPS RADIO leaves the sampler and ORBIT intact.
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_rows 23
+expect seq_radio_hits 0
+expect scene_takes 7
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 2
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_rows 19
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_rows 17
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_rows 16
+expect scene_takes 7
+tap SAVE
+turn SELECT 1
+tap SEL
+expect scene_rows 31
+
+# SAMPLE preserves sound settings and row. TRACK resets both.
+expect scene_level 85
+tap SAVE
+turn SELECT 3
+tap SEL
+tap SEL
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_takes 6
+expect scene_rows 31
+expect scene_level 85
+tap SAVE
+turn SELECT 1
+tap SEL
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 2
+tap SEL
+tap SEL
+wait 100
+shot scene-track.png
+turn SELECT 1
+tap SEL
+expect scene_takes 6
+expect scene_rows 30
+expect scene_level 100
+expect orbit_length 4
+tap SAVE
+tap SEL
+reboot
+wait 200
+expect scene_takes 6
+expect scene_rows 30
+expect scene_level 100
+
+# Exercise the other track destinations without modifying the saved snapshot.
+tap SAVE
+turn SELECT 3
+tap SEL
+tap SEL
+turn SELECT 2
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_takes 2
+expect scene_rows 30
+tap SAVE
+turn SELECT 1
+tap SEL
+expect scene_takes 6
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 2
+tap SEL
+turn SELECT 1
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_takes 4
+expect scene_rows 28
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 2
+tap SEL
+turn SELECT 2
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_takes 0
+expect scene_rows 24
+tap SAVE
+turn SELECT 1
+tap SEL
+expect scene_takes 6
+expect scene_rows 30
+
+# Running transport and the other tracks must survive a local clear.
+tap SEQ
+expect pattern_page 0
+tap PLAY
+wait 400
+expect pattern 1
+expect active_voices >0
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 2
+tap SEL
+turn SELECT 2
+press SEL
+turn SELECT 1
+expect save_option 0
+release SEL
+tap SEL
+expect scene_takes 6
+expect scene_rows 30
+tap SEL
+turn SELECT 1
+tap SEL
+expect scene_takes 2
+expect scene_rows 26
+expect pattern 1
+expect active_voices >0
+tap SAVE
+turn SELECT 3
+tap SEL
+turn SELECT 3
+tap SEL
+turn SELECT 1
+tap SEL
+expect pattern 0
+expect active_voices 0
+expect scene_rows 0
+expect scene_takes 0

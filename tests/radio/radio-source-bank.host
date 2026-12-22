@@ -19,7 +19,7 @@ tap SAVE
 release OCT+
 wait 80
 expect save_led 0
-turn ALGO -1
+turn ALGO -2
 expect radio_source 3
 expect favorites 1
 tap SEL
@@ -30,7 +30,7 @@ tap SAVE
 release OCT+
 wait 80
 expect favorites 0
-turn ALGO 2
+turn ALGO 3
 expect radio_source 1
 tap SEL
 wait 600
