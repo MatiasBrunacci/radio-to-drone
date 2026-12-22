@@ -48,12 +48,11 @@ class Fm1 extends AudioWorkletProcessor {
       const flash = new Uint8Array(this.mem.buffer, this.ex.web_flash(), this.ex.web_flash_size());
       if (m.store?.flash?.byteLength === flash.length) {
         flash.set(new Uint8Array(m.store.flash));
-      } else {
-        const catalog = new Uint8Array(m.catalog);
-        if (catalog.length > 40960) throw new Error("Station catalog exceeds its flash bank");
-        new Uint8Array(this.mem.buffer, this.ex.web_catalog_buffer(), catalog.length).set(catalog);
-        this.ex.web_load_catalog(catalog.length);
       }
+      const catalog = new Uint8Array(m.catalog);
+      if (catalog.length > 40960) throw new Error("Station catalog exceeds its flash bank");
+      new Uint8Array(this.mem.buffer, this.ex.web_catalog_buffer(), catalog.length).set(catalog);
+      this.ex.web_load_catalog(catalog.length);
       const max = this.ex.web_store_max();
       for (const [obj, bytes] of Object.entries(m.store || {})) {
         if (obj === "flash" || !/^\d+$/.test(obj) || +obj >= this.ex.web_nobj()) continue;

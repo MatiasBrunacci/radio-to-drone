@@ -6,4 +6,4 @@ window.radioToDroneSite = {
   firmwareUrl: "",
 };
 
-Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.0.9.fwsc", "releaseStatus": "Radio To Drone 1.0.9 adds Comb mode to the shared Delay and reduces audio processing load."});
+Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.2.0.fwsc", "releaseStatus": "Radio To Drone 1.2.0 adds EDIT SCENE and LIVE MICS. Explore over 500 radio stations and 100 Soundscapes."});

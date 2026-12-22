@@ -2,8 +2,8 @@
 <!-- SPDX-License-Identifier: MPL-2.0
      Copyright (C) 2026 Charles Vestal -->
 <html lang="en">
-<meta name="radio-stream-relay" content="https://matiasbrunacci.com/radio-to-drone-stream.php">
 <head>
+<meta name="radio-stream-relay" content="https://matiasbrunacci.com/radio-to-drone-stream.php">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radio To Drone in the browser</title>
@@ -113,7 +113,7 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
   <button id="reset" type="button" aria-describedby="reset-why">Reset emulator</button>
   <span id="reset-why" class="sr">Forget what was saved and start again from the factory settings</span>
 </div>
-<p class="emulator-usage">Firmware 1.0.9. Click OCT− or OCT+ to hold it, and click again to release. Shift-click or right-click to hold other buttons. Drag or scroll to turn a knob. Choose SAVE → LOAD SCENE. The local demo starts playing in MIX. If the example opens in EUCLID, press PLAY. Demo radio also works offline. LIVE and SOUNDSCAPES use the local MP3 relay. USB audio capture requires the hardware.</p>
+<p class="emulator-usage">Firmware 1.2.0. Click OCT− or OCT+ to hold it, and click again to release. Shift-click or right-click to hold other buttons. Drag or scroll to turn a knob. Choose SAVE → LOAD SCENE. The local demo starts playing in MIX. If the example opens in EUCLID, press PLAY. Demo radio also works offline. LIVE and SOUNDSCAPES use the local MP3 relay. USB audio capture requires the hardware.</p>
 
 <details class="speak" id="speak">
   <summary><h2>Screen Reader</h2></summary>
@@ -136,31 +136,6 @@ kbd { font: 600 .85em ui-monospace, Menlo, monospace; background: var(--card); b
 
 <script>
 "use strict";
-const spanish = new URLSearchParams(location.search).get("lang") === "es";
-if (spanish) {
-  document.documentElement.lang = "es";
-  document.title = "Radio To Drone en el navegador";
-  const set = (selector, value) => { const element = document.querySelector(selector); if (element) element.textContent = value; };
-  set(".emulator-header h1", "Radio To Drone · Emulador");
-  set(".emulator-header a", "Página del producto");
-  document.querySelector(".emulator-header a").href = "../es.html#emulator";
-  set(".turn", "Gira el teléfono para ver controles más grandes.");
-  set("#go", "Encender");
-  set("#status", "Apagado. El sonido comienza al encenderlo.");
-  set("#mute", "Silenciar");
-  document.querySelector(".keys").lastChild.textContent = " Atajos de teclado";
-  set("#reset", "Reiniciar emulador");
-  set("#reset-why", "Borrar lo guardado y volver a los ajustes de fábrica");
-  set(".emulator-usage", "Firmware 1.0.9. Haz clic en OCT− u OCT+ para mantenerlo pulsado y vuelve a hacer clic para soltarlo. Usa Mayús-clic o clic derecho para mantener otros botones. Arrastra o desplaza la rueda para girar una perilla. Elige SAVE → LOAD SCENE. La demostración local empieza a sonar en MIX. Si el ejemplo abre EUCLID, pulsa PLAY. Demo radio también funciona sin conexión. LIVE y SOUNDSCAPES usan el relay MP3 local. La captura de audio USB requiere el dispositivo físico.");
-  set(".speak h2", "Lector de pantalla");
-  set(".speak legend", "Salida");
-  document.querySelector('input[value="sr"]').parentNode.lastChild.textContent = " Lector de pantalla del sistema";
-  document.querySelector('input[value="off"]').parentNode.lastChild.textContent = " Desactivado";
-  set("#where", "Leer toda la pantalla"); set("#again", "Repetir lo último");
-  set("#panel-keys", "Usa Tab para recorrer perillas, botones y teclas. Las flechas giran las perillas; Re Pág y Av Pág lo hacen más rápido. Espacio o Enter mantiene pulsada una tecla; Mayús y Enter la mantiene hasta pulsarla de nuevo.");
-  document.querySelector("#screen").setAttribute("aria-label", "Pantalla del FM-1. Su texto se lee en el lector de pantalla debajo del panel");
-  document.querySelector("#controls").setAttribute("aria-label", "Panel del FM-1");
-}
 if (new URLSearchParams(location.search).has("embedded")) {
   document.documentElement.dataset.embedded = "";
 }
@@ -668,8 +643,8 @@ function showAlert(t) { $("alert").textContent = t; }
 async function switchOn() {
   const go = $("go");
   go.disabled = true;
-  go.textContent = spanish ? "Iniciando…" : "Starting…";
-  status.textContent = spanish ? "Iniciando…" : "Starting…";
+  go.textContent = "Starting…";
+  status.textContent = "Starting…";
   let ac;
   try {
     ac = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
@@ -700,7 +675,7 @@ async function switchOn() {
           drawLights(m.buttons, m.keys);
           if (m.said) onSaid(m.said);
           window.emuLast = m;
-          if (m.load !== undefined) cpu.textContent = spanish ? `Radio To Drone usa el ${m.load}% del tiempo de este equipo` : `Radio To Drone uses ${m.load}% of this computer's time`;
+          if (m.load !== undefined) cpu.textContent = `Radio To Drone uses ${m.load}% of this computer's time`;
           if (m.store) saveStore(m.store);
         } else if (m.type === "app" && appPart && appPart.message) appPart.message(m);
       };
@@ -714,7 +689,7 @@ async function switchOn() {
     await ac.resume();
     $("start").hidden = true;
     controls.inert = false;
-    status.textContent = ac.sampleRate === 44100 ? (spanish ? "Encendido." : "On.") : (spanish ? `Encendido (audio del navegador a ${ac.sampleRate} Hz).` : `On (the browser runs audio at ${ac.sampleRate} Hz).`);
+    status.textContent = ac.sampleRate === 44100 ? "On." : `On (the browser runs audio at ${ac.sampleRate} Hz).`;
     syncButtons(); syncKeys();
     readerOn();
     knobs.MASTER.hit.focus();                  // the switch is gone: on to the panel
@@ -722,8 +697,8 @@ async function switchOn() {
     await ac?.close().catch(() => {});
     node = null;
     go.disabled = false;
-    go.textContent = spanish ? "Encender" : "Switch on";
-    status.textContent = spanish ? "Apagado." : "Off.";
+    go.textContent = "Switch on";
+    status.textContent = "Off.";
     showAlert("Could not start: " + (err && err.message || err) + ". Chrome, Edge, Firefox and Safari should all work.");
   }
 }
@@ -739,7 +714,7 @@ $("reset").addEventListener("click", () => {
     location.reload();
   } else {
     $("reset").dataset.armed = "1";
-    $("reset").textContent = spanish ? "Pulsa de nuevo para borrar todo" : "Press again to forget everything";
+    $("reset").textContent = "Press again to forget everything";
   }
 });
 </script>

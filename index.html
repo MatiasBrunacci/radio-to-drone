@@ -21,9 +21,9 @@
   <meta name="twitter:image" content="https://matiasbrunacci.github.io/radio-to-drone/assets/share-wifi-soundscape.jpg">
   <meta name="twitter:image:alt" content="Radio To Drone Wi-Fi Soundscape Machine artwork with a glowing globe tuned to Berlin.">
   <link rel="icon" href="assets/mark.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=lang1">
-  <script src="site-config.js?v=1.0.9" defer></script>
-  <script src="site.js?v=lang1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=1.2.0">
+  <script src="site-config.js?v=1.2.0" defer></script>
+  <script src="site.js?v=1.2.0" defer></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -45,7 +45,7 @@
     <section class="hero" id="home">
       <div class="shell hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow"><span></span> Version 1.0.9 for M-VAVE FM-1</p>
+          <p class="eyebrow"><span></span> Version 1.2.0 for M-VAVE FM-1</p>
           <h1>RADIO TO<br><em>DRONE</em></h1>
           <p class="lede">Wi-Fi Soundscape Machine</p>
           <p class="creator">Created by <a href="https://www.matiasbrunacci.com/">Matias Brunacci</a></p>
@@ -115,7 +115,7 @@
               <h3>Your first session</h3>
               <p class="chapter-intro">Start with the example scene, or turn a voice, instrument, or noise from the radio into your first layer.</p>
               <h4>Load the demo scene</h4>
-              <p>In a fresh emulator session, press <kbd>SAVE</kbd>, turn <kbd>SELECT</kbd> one notch to LOAD SCENE, and press <kbd>SEL</kbd>. The local FM-1 session opens in MIX with three Stretch layers. The three layers use the recorded takes, so you can hear the scene even if the original radio stream is unavailable in your browser. With the built-in example, the screen opens in EUCLID. Press <kbd>PLAY</kbd> to hear it and <kbd>GLO</kbd> to explore the mix. If you’ve saved a scene, LOAD SCENE opens that scene. On the FM-1, press <kbd>SEQ</kbd> from HOME and then <kbd>SEL</kbd> with empty tracks to open the built-in example.</p>
+              <p>In a fresh emulator session, press <kbd>SAVE</kbd>, turn <kbd>SELECT</kbd> one notch to LOAD SCENE, and press <kbd>SEL</kbd>. The local FM-1 session opens in MIX with three Stretch layers. Its saved takes play offline, and the RADIO channel plays the patch’s Soundscape when connected. With the built-in example, the screen opens in EUCLID. Press <kbd>PLAY</kbd> to hear it and <kbd>GLO</kbd> to explore the mix. If you’ve saved a scene, LOAD SCENE opens that scene. On the FM-1, press <kbd>SEQ</kbd> from HOME and then <kbd>SEL</kbd> with empty tracks to open the built-in example.</p>
               <div class="screens">
                 <figure class="manual-screen"><a href="assets/screens-web/load-scene-108.png" data-screen aria-label="Enlarge capture: LOAD SCENE highlighted in the SAVE menu"><img src="assets/screens-web/load-scene-108.png" alt="LOAD SCENE highlighted in the SAVE menu" width="720" height="720" loading="lazy"></a><figcaption>LOAD SCENE highlighted in the SAVE menu</figcaption></figure>
                 <figure class="manual-screen"><a href="assets/screens-web/euclid.png" data-screen aria-label="Enlarge capture: EUCLID with three tracks from the example scene"><img src="assets/screens-web/euclid.png" alt="EUCLID with three tracks from the example scene" width="720" height="720" loading="lazy"></a><figcaption>EUCLID with three tracks from the example scene</figcaption></figure>
@@ -123,7 +123,7 @@
               </div>
               <h4>Make a layer from the radio</h4>
               <ol>
-                <li><a href="#wifi">Connect to 2.4 GHz Wi-Fi</a>. In <kbd>HOME</kbd>, choose LIVE with <kbd>ALGORITHM</kbd>, browse with <kbd>SELECT</kbd>, then press <kbd>SEL</kbd> to tune in.</li>
+                <li><a href="#wifi">Connect to 2.4 GHz Wi-Fi</a>. In <kbd>HOME</kbd>, choose LIVE RADIOS with <kbd>ALGORITHM</kbd>, browse with <kbd>SELECT</kbd>, then press <kbd>SEL</kbd> to tune in.</li>
                 <li>With a track free, press <kbd>REC</kbd> from HOME when you hear something you want to keep. Press <kbd>REC</kbd> again to stop early.</li>
                 <li>In CLIP, trim the take with <kbd>K1</kbd> and <kbd>K2</kbd>. Set <kbd>K3</kbd> to FORWARD to loop it. Switch to GRAIN with <kbd>EDIT</kbd> and press <kbd>PLAY</kbd>. Try turning <kbd>K2</kbd> and <kbd>K3</kbd> as it plays.</li>
                 <li>When you want to keep the scene, press <kbd>SAVE</kbd>, choose SAVE SCENE, and press <kbd>SEL</kbd>.</li>
@@ -152,25 +152,25 @@
               <p><strong>Network visible but unable to join?</strong> Check the password. If the hotspot uses WPA3 only, try WPA2-Personal with a password. If the FM-1 says CONNECTED but stations stay silent, check internet access and try another station.</p>
               <h4>Choose a source</h4>
               <dl>
-                <dt>LIVE</dt><dd>Turn <kbd>PRESETS</kbd> to filter by genre and <kbd>SELECT</kbd> to browse stations. Press <kbd>SEL</kbd> to tune in.</dd>
-                <dt>SOUNDSCAPES</dt><dd>Browse 98 radio aporee field recordings. Turn <kbd>PRESETS</kbd> to choose ALL, WEATHER, BIRDS, WATER, or URBAN. Turn <kbd>SELECT</kbd> to browse matches. <kbd>PLAY</kbd> opens the focused recording and <kbd>SEL</kbd> finds a random match. The white countdown above the bitrate shows the time remaining.</dd>
-                <dt>WORLD</dt><dd>Turn <kbd>PRESETS</kbd> to change country. Pick a station with <kbd>SELECT</kbd> and press <kbd>SEL</kbd> to tune in.</dd>
+                <dt>LIVE RADIOS</dt><dd>Turn <kbd>PRESETS</kbd> to filter by genre and <kbd>SELECT</kbd> to browse stations. Press <kbd>SEL</kbd> to tune in.</dd>
+                <dt>SOUNDSCAPES</dt><dd>Browse 100 radio aporee field recordings. Turn <kbd>PRESETS</kbd> to choose ALL, WEATHER, BIRDS, WATER, URBAN, MACHINES, HOLLOW, SUBMERGED, or IMPACT. Turn <kbd>SELECT</kbd> to browse matches. <kbd>PLAY</kbd> opens the focused recording and <kbd>SEL</kbd> finds a random match. The white countdown above the bitrate shows the time remaining.</dd>
+                <dt>LIVE MICS</dt><dd>Browse live field microphones with <kbd>SELECT</kbd>. Press <kbd>SEL</kbd> to listen and <kbd>REC</kbd> to capture. When sharing a recording, credit Locus Sonus Vitae and the contributing recordist. <a href="https://locusonus.org/soundmap/policy/">Locustream terms</a></dd><dt>WORLD</dt><dd>Turn <kbd>PRESETS</kbd> to change country. Pick a station, live microphone or field recording with <kbd>SELECT</kbd> and press <kbd>SEL</kbd> to tune in.</dd>
                 <dt>FAVORITES</dt><dd>Hold <kbd>OCT+</kbd> and press the lit <kbd>SAVE</kbd> button in HOME to add or remove the focused source. Return to your favorites with <kbd>ALGORITHM</kbd>. The list starts empty.</dd>
               </dl>
               <p>In HOME, <kbd>PLAY</kbd> starts or stops the radio. If it is tuned in with monitoring turned off, the first press turns monitoring back on.</p>
               <p>HOME remembers your last source and selection. If the radio was playing, it resumes after Wi-Fi connects.</p>
               <h4 id="scan-radios">Restore the station catalog</h4>
-              <p>If LIVE or WORLD shows only a few stations, connect the FM-1 to Wi-Fi and press <kbd>SAVE</kbd>. Turn <kbd>SELECT</kbd> to SCAN RADIOS, below IMPORT USB AUDIO, and press <kbd>SEL</kbd>. Wait for RADIOS READY, then return to LIVE or WORLD. SCAN RADIOS is dimmed when the catalog is complete. This recovery option runs on the FM-1.</p>
+              <p>If LIVE or WORLD shows only a few stations, connect the FM-1 to Wi-Fi and press <kbd>SAVE</kbd>. Turn <kbd>SELECT</kbd> to SCAN RADIOS, below EDIT SCENE, and press <kbd>SEL</kbd>. Wait for RADIOS READY, then return to LIVE or WORLD. SCAN RADIOS disappears once the catalog is complete. This recovery option runs on the FM-1.</p>
               <div class="screens">
-                <figure class="manual-screen"><a href="assets/screens-web/scan-radios.png" data-screen aria-label="Enlarge capture: SCAN RADIOS highlighted when the catalog is incomplete"><img src="assets/screens-web/scan-radios.png" alt="SCAN RADIOS highlighted when the catalog is incomplete" width="720" height="720" loading="lazy"></a><figcaption>SCAN RADIOS highlighted when the catalog is incomplete</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/scan-needed-120.png" data-screen aria-label="SCAN RADIOS"><img src="assets/screens-web/scan-needed-120.png" alt="SCAN RADIOS" width="240" height="240" loading="lazy"></a><figcaption>SCAN RADIOS</figcaption></figure>
                 <figure class="manual-screen"><a href="assets/screens-web/radios-ready.png" data-screen aria-label="Enlarge capture: RADIOS READY after the catalog has been restored"><img src="assets/screens-web/radios-ready.png" alt="RADIOS READY after the catalog has been restored" width="720" height="720" loading="lazy"></a><figcaption>RADIOS READY after the catalog has been restored</figcaption></figure>
-                <figure class="manual-screen"><a href="assets/screens-web/scan-radios-complete.png" data-screen aria-label="Enlarge capture: SCAN RADIOS dimmed when the catalog is complete"><img src="assets/screens-web/scan-radios-complete.png" alt="SCAN RADIOS dimmed when the catalog is complete" width="720" height="720" loading="lazy"></a><figcaption>SCAN RADIOS dimmed when the catalog is complete</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/scan-ready-120.png" data-screen aria-label="Complete catalog"><img src="assets/screens-web/scan-ready-120.png" alt="Complete catalog" width="240" height="240" loading="lazy"></a><figcaption>Complete catalog</figcaption></figure>
               </div>
               <h4>Reveal the HOME controls</h4>
               <p>Hold <kbd>OCT−</kbd> to show <kbd>K1–K4</kbd> and adjust them immediately. You can also turn a K knob once to reveal the controls. The next step of that knob adjusts its value. The controls close after three seconds without a turn.</p>
               <dl>
                 <dt>SOUNDSCAPES</dt><dd><kbd>K1</kbd> sets LENGTH and <kbd>K2</kbd> sets REGION. These filters apply when you choose the next recording. <kbd>K3</kbd> sets END to LOOP, NEXT, or STOP. NEXT chooses another matching recording at the natural end. <kbd>K4</kbd> sets the loop FADE to 35, 70, or 140 ms.</dd>
-                <dt>LIVE, WORLD, FAVORITES</dt><dd><kbd>K1</kbd> sets LEVEL, <kbd>K2</kbd> sets PAN, <kbd>K3</kbd> sets the radio’s FX SEND, and <kbd>K4</kbd> switches MON monitoring on or off. LEVEL, PAN, and SEND share their settings with MIX. Turning MON off leaves the stream running.</dd>
+                <dt>LIVE RADIOS, LIVE MICS, WORLD, FAVORITES</dt><dd><kbd>K1</kbd> sets LEVEL, <kbd>K2</kbd> sets PAN, <kbd>K3</kbd> sets the radio’s FX SEND, and <kbd>K4</kbd> switches MON monitoring on or off. LEVEL, PAN, and SEND share their settings with MIX. Turning MON off leaves the stream running.</dd>
               </dl>
               <div class="screens">
                 <figure class="manual-screen"><a href="assets/screens-web/soundscapes-options.png" data-screen aria-label="Enlarge capture: Soundscapes length, region, end behavior, and loop fade"><img src="assets/screens-web/soundscapes-options.png" alt="Soundscapes length, region, end behavior, and loop fade" width="720" height="720" loading="lazy"></a><figcaption>Soundscapes length, region, end behavior, and loop fade</figcaption></figure>
@@ -301,8 +301,12 @@
               <h4>Save and recall</h4>
               <p>Press <kbd>SAVE</kbd>, turn <kbd>SELECT</kbd> to choose SAVE SCENE or LOAD SCENE, and confirm with <kbd>SEL</kbd>.</p>
               <div class="screens">
-                <figure class="manual-screen"><a href="assets/screens-web/save-menu-108.png" data-screen aria-label="Enlarge capture: SAVE SCENE highlighted in the SAVE menu"><img src="assets/screens-web/save-menu-108.png" alt="SAVE SCENE highlighted in the SAVE menu" width="720" height="720" loading="lazy"></a><figcaption>SAVE SCENE highlighted in the SAVE menu</figcaption></figure>
+                <figure class="manual-screen"><a href="assets/screens-web/edit-menu-120.png" data-screen aria-label="EDIT SCENE"><img src="assets/screens-web/edit-menu-120.png" alt="EDIT SCENE" width="240" height="240" loading="lazy"></a><figcaption>EDIT SCENE</figcaption></figure>
               </div>
+              <h4>Edit the active scene</h4>
+              <p>Open SAVE → EDIT SCENE. Turn SELECT to choose an action and press SEL. Choose the target when prompted. The dialog starts on CANCEL. Turn to CONFIRM and press SEL to apply, or press HOME to go back.</p>
+              <ul><li><strong>CLEAR SAMPLE</strong> removes a recording and keeps the track settings and steps.</li><li><strong>CLEAR SEQUENCE</strong> clears one STEPS row (1, 2, 3 or RADIO) or the ORBIT phrase shared by all tracks.</li><li><strong>CLEAR TRACK</strong> removes the recording and steps and resets that track.</li><li><strong>NEW SCENE</strong> discards unsaved work, clears all recordings including the USB slot, and resets the mix and tempo to 100 BPM. The radio keeps its source and playback state.</li></ul>
+              <p>LOAD SCENE restores the last saved scene. SAVE SCENE replaces it with your current work.</p>
               <h4 id="resample">Resample the mix</h4>
               <p><strong>Choose a free destination in MIX.</strong> Press <kbd>GLO</kbd> to open MIX, turn <kbd>PRESETS</kbd> to select an empty track, and press <kbd>REC</kbd>. Recording starts there immediately. If the selected track is occupied and another track is free, the FM-1 uses the next free track. To resample just one playing track, solo it in MIX before recording. <kbd>PRESETS</kbd> sets the destination preference and solo sets what you hear in the mix.</p>
               <p><strong>Replace a take when all three tracks are full.</strong> Press <kbd>REC</kbd> anywhere outside EDIT to open RESAMPLE TO. The selected track is highlighted first. Press <kbd>SEL</kbd> to use it, or turn <kbd>SELECT</kbd> to choose another destination. If that track is playing, it keeps playing during capture. Press <kbd>HOME</kbd> to dismiss the prompt and stay on the same page, or press a section button to go there directly.</p>
@@ -338,7 +342,7 @@
         <div>
           <p class="eyebrow"><span></span> M-VAVE FM-1</p>
           <h2>Install Radio To Drone.</h2>
-          <p class="section-intro" id="release-status">Radio To Drone 1.0.9 for the M-VAVE FM-1 adds Comb mode to the shared Delay and reduces audio processing load.</p>
+          <p class="section-intro" id="release-status">Radio To Drone 1.2.0 adds EDIT SCENE and LIVE MICS. Explore over 500 radio stations and 100 Soundscapes.</p>
           <div class="actions">
             <a class="button primary" id="release-install" hidden>Open installer</a>
             <a class="button secondary" href="https://thefirmwarehub.com/#fw-radiotodrone">Install via The Firmware Hub ↗</a>
