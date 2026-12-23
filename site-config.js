@@ -6,4 +6,4 @@ window.radioToDroneSite = {
   firmwareUrl: "",
 };
 
-Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.2.1.fwsc", "releaseStatus": "Radio To Drone 1.2.1 makes Wi-Fi setup and changing stations more reliable. Explore over 500 radio stations and 100 Soundscapes."});
+Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.2.2.fwsc", "releaseStatus": "Radio To Drone 1.2.2 fixes the radio staying silent after tuning a station in an unsupported format. Explore over 500 radio stations and 100 Soundscapes."});
