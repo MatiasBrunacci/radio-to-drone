@@ -1,4 +1,4 @@
-# Radio To Drone 1.2.0 user manual
+# Radio To Drone 1.2.1 user manual
 
 Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine.
 
@@ -7,7 +7,7 @@ Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The
 > [!IMPORTANT]
 > **The FM-1 needs 2.4 GHz Wi-Fi for streaming.** A 5 GHz-only network will not appear. A dual-band router can use the same name for both bands as long as 2.4 GHz is enabled. [Phone hotspot setup](#use-a-phone-hotspot).
 
-- **Connect to Wi-Fi.** In HOME, hold **OCT−** and press **GLO**. Press **SEL** to scan, turn **SELECT** to choose a network, then press **PLAY** to join. Use the keys for the password. Hold **OCT−** for uppercase or **OCT+** for digits and symbols.
+- **Connect to Wi-Fi.** In HOME, hold **OCT−** and press **GLO**. Press **SEL** to scan, turn **SELECT** to choose a network, then press **PLAY** to join. For the password, turn **K1** to pick a character and **K2** to change rows. Press **SEL** to add it, **OCT−** to delete (hold to keep deleting), and **PLAY** to join.
 - **Play the hardware example.** With empty tracks, press **SEQ** to open STEPS, press **SEL** to load the example, and press **PLAY**. Open **GLO** to hear and adjust the layers in MIX.
 - **Try the browser demo.** From a fresh emulator session, open **SAVE**, turn **SELECT** to LOAD SCENE, and press **SEL**. If a browser scene is already saved, LOAD SCENE opens that scene.
 
@@ -22,7 +22,7 @@ Turn on mobile data and the Wi-Fi hotspot. A 5G cellular connection works fine. 
 
 ## Tune the radio
 
-Turn **ALGORITHM** in HOME to switch sources. Turn **SELECT** to browse the current source, and press **SEL** to tune or pick a Soundscape at random. **PLAY** starts or stops the radio. With monitoring off and the stream active, the first press enables monitoring.
+Turn **ALGORITHM** in HOME to switch sources. Turn **SELECT** to browse the current source, and press **SEL** to tune. The current source keeps playing while you browse. In SOUNDSCAPES, hold **OCT−** and press **SEL** to pick a recording at random. **PLAY** starts or stops the radio. With monitoring off and the stream active, the first press enables monitoring.
 
 | Source | Browse |
 | --- | --- |

@@ -23,10 +23,10 @@ turn SELECT 4
 tap SEL
 wait 3000
 expect radio_scan 0
-expect live_count 501
+expect live_count 502
 reboot
 wait 300
-expect live_count 501
+expect live_count 502
 
 # The scan row is hidden when the catalog is full.
 tap SAVE

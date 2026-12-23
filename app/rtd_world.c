@@ -89,9 +89,9 @@ static RTD_MINSIZE int live_catalog_publish(uint32_t base,LiveCatalog *header)
  * client has no trust store. The host simulator uses a local fixture. */
 static const char live_scan_url[]=
     "https://raw.githubusercontent.com/MatiasBrunacci/radio-to-drone/"
-    "gh-pages/emulator/stations-1a926083.bin";
-enum { LIVE_SCAN_BYTES=39216, LIVE_SCAN_STATIONS=496, LIVE_SCAN_COUNTRIES=82 };
-#define LIVE_SCAN_CRC UINT32_C(0x1a926083)
+    "gh-pages/emulator/stations-8d98e435.bin";
+enum { LIVE_SCAN_BYTES=39143, LIVE_SCAN_STATIONS=497, LIVE_SCAN_COUNTRIES=85 };
+#define LIVE_SCAN_CRC UINT32_C(0x8d98e435)
 static RTD_MINSIZE int live_scan_needed(void)
 {
     const LiveCatalog *catalog=live_catalog();
@@ -102,8 +102,8 @@ static RTD_MINSIZE int live_scan_needed(void)
 static RTD_MINSIZE int live_scan_matches(const void *payload)
 {
     static const uint8_t expected[]=
-        "\x90\x85\xe4\xd4\xfd\xb9\x40\xc9\x4b\x13\x9e\x6e\xcb\x76\x62\x7d"
-        "\xe6\x4a\x51\x68\x83\xc9\x5f\x49\xd1\x6f\x70\x3f\xa3\x9a\x7d\x75";
+        "\x26\xde\xb6\xa5\x1f\xbc\x7e\x87\x69\xe8\x7f\x20\xdd\xe9\xcf\x77"
+        "\xdc\x48\x7e\xe6\x3f\x83\xfb\x89\xb8\xb2\x93\x9d\xf1\x9a\xe3\x3b";
     br_sha256_context sha;
     uint8_t digest[32];
     br_sha256_init(&sha);

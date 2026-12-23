@@ -96,18 +96,59 @@ static int st_current(uint32_t obj, st_hdr_t *h)
     return -1;
 }
 
+/* An 8-byte object can also be appended: each new value takes 16 bytes of the current sector, so it needs no erase
+ * (which stops the audio for about 14 ms). The last valid entry wins over the payload. Firmware without this log
+ * still loads the payload, the value of the last full save. */
+#define ST_LOG_OFF 512u
+#define ST_LOG_LEN 8u
+#define ST_LOG_MAX ((ST_SECTOR - ST_LOG_OFF) / sizeof(st_log_t))
+typedef struct {
+    uint8_t data[ST_LOG_LEN];
+    uint32_t seq, crc;                          /* the header's seq: an entry belongs to its own sector */
+} st_log_t;
+
+/* the last valid entry -> *last (returns 1, 0 = none) and the first free place -> *next; uses st_buf */
+static int st_log_find(uint32_t obj, uint32_t copy, const st_hdr_t *h, st_log_t *last, uint32_t *next)
+{
+    const st_log_t *e = (const st_log_t *)st_buf;
+    uint32_t i, k;
+    int found = 0;
+    *next = ST_LOG_MAX;
+    if (st_read(st_sector(obj, copy) + ST_LOG_OFF, st_buf, ST_SECTOR - ST_LOG_OFF))
+        return 0;
+    *next = 0;
+    for (i = 0; i < ST_LOG_MAX; i++) {
+        const uint8_t *b = (const uint8_t *)&e[i];
+        for (k = 0; k < sizeof *e && b[k] == 0xFFu; k++)
+            ;
+        if (k == sizeof *e)
+            continue;
+        *next = i + 1u;                         /* a torn entry keeps its place */
+        if (e[i].seq == h->seq && e[i].crc == st_crc32(&e[i], sizeof *e - 4u)) {
+            *last = e[i];
+            found = 1;
+        }
+    }
+    return found;
+}
+
 /* load object into dst (up to max bytes); returns the length, or -1 (none; an empty object is none too: a restore
  * writes one for an object the backup did not have, backup.c) */
 static int st_load(uint32_t obj, void *dst, uint32_t max)
 {
-    uint32_t i;
+    uint32_t i, next;
     st_hdr_t h;
-    if (st_current(obj, &h) < 0 || !h.len)
+    st_log_t e;
+    int cur = st_current(obj, &h), log = h.len == ST_LOG_LEN;
+    if (cur < 0 || !h.len)
         return -1;
     if (h.len > max)
         h.len = max;
     for (i = 0; i < h.len; i++)
         ((uint8_t *)dst)[i] = st_buf[i];
+    if (log && st_log_find(obj, (uint32_t)cur, &h, &e, &next))
+        for (i = 0; i < h.len; i++)
+            ((uint8_t *)dst)[i] = e.data[i];
     return (int)h.len;
 }
 
@@ -167,5 +208,28 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
         if (st_head(obj, c, &chk) || chk.seq != h.seq || st_body(obj, c, &chk))
             return -7;
     }
+    return 0;
+}
+
+/* save without an erase while the current sector has room for the entry, else as st_save */
+static int st_append(uint32_t obj, const void *src, uint32_t len)
+{
+    st_hdr_t h;
+    st_log_t e, chk;
+    uint32_t i, next, off;
+    int cur = len == ST_LOG_LEN ? st_current(obj, &h) : -1;
+    if (cur < 0 || h.len != ST_LOG_LEN)
+        return st_save(obj, src, len);
+    st_log_find(obj, (uint32_t)cur, &h, &e, &next);
+    if (next >= ST_LOG_MAX)
+        return st_save(obj, src, len);
+    for (i = 0; i < ST_LOG_LEN; i++)
+        e.data[i] = ((const uint8_t *)src)[i];
+    e.seq = h.seq;
+    e.crc = st_crc32(&e, sizeof e - 4u);
+    off = st_sector(obj, (uint32_t)cur) + ST_LOG_OFF + next * sizeof e;
+    if (st_prog(off, &e, sizeof e) || st_read(off, &chk, sizeof chk) || chk.seq != e.seq || chk.crc != e.crc ||
+        chk.crc != st_crc32(&chk, sizeof chk - 4u))
+        return st_save(obj, src, len);
     return 0;
 }

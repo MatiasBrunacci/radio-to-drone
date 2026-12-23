@@ -1,15 +1,15 @@
-# Install Radio To Drone 1.2.0
+# Install Radio To Drone 1.2.1
 
-Radio To Drone 1.2.0 is a free firmware release for the M-VAVE FM-1. The package uses USB identity `FM-1_81010200` and includes its update loader, the radio station catalogs, and the hardware example scene.
+Radio To Drone 1.2.1 is a free firmware release for the M-VAVE FM-1. The package uses USB identity `FM-1_81010201` and includes its update loader, the radio station catalogs, and the hardware example scene.
 
 1. Save your edits and export any scenes, takes, and presets you want to keep.
 2. Start the FM-1 normally. Connect the FM-1 using a USB data cable and close other apps or tabs using MIDI.
-3. In a Web MIDI browser, open either the [web installer](https://matiasbrunacci.github.io/radio-to-drone/install/) or [Radio To Drone on The Firmware Hub](https://thefirmwarehub.com/#fw-radiotodrone). Follow the prompts to install Radio To Drone 1.2.0. Keep the FM-1 connected until it restarts.
+3. In a Web MIDI browser, open either the [web installer](https://matiasbrunacci.github.io/radio-to-drone/install/) or [Radio To Drone on The Firmware Hub](https://thefirmwarehub.com/#fw-radiotodrone). Follow the prompts to install Radio To Drone 1.2.1. Keep the FM-1 connected until it restarts.
 4. Open HOME and connect to 2.4 GHz Wi-Fi to stream audio. If **SAVE → SCAN RADIOS** appears, use it to recover the expanded catalog.
 
-[Download radio-1.2.0.fwsc](https://github.com/MatiasBrunacci/radio-to-drone/releases/download/v1.2.0/radio-1.2.0.fwsc) · [Checksums](https://github.com/MatiasBrunacci/radio-to-drone/releases/download/v1.2.0/SHA256SUMS)
+[Download radio-1.2.1.fwsc](https://github.com/MatiasBrunacci/radio-to-drone/releases/download/v1.2.1/radio-1.2.1.fwsc) · [Checksums](https://github.com/MatiasBrunacci/radio-to-drone/releases/download/v1.2.1/SHA256SUMS)
 
-Before downgrading, switch Delay to FREE or CLOCK and save the scene. Earlier versions cannot load scenes saved with COMB.
+Before downgrading, switch Delay to FREE or CLOCK and save the scene. Versions before 1.0.9 cannot load scenes saved with COMB. An earlier version may also open on a station you chose some time ago.
 
 [User manual](manual.md) · [Component licenses](../LICENSE.md)
 

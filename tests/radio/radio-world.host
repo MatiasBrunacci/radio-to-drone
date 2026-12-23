@@ -91,7 +91,7 @@ expect radio_source 3
 expect favorites 1
 
 # Reeling in the Soundscapes index leaves the transport off. PLAY starts
-# the displayed file, and SELECT then skips to the next catalog entry.
+# the displayed file, SELECT then browses and SEL tunes the next one.
 turn ALGO -2
 expect radio_source 1
 expect radio_focus 0
@@ -103,6 +103,8 @@ wait 6000
 expect play_led 1
 turn SELECT 1
 expect radio_focus 1
+expect radio_catalog_item 1
+tap SEL
 expect radio_catalog_item 2
 wait 6000
 expect play_led 1

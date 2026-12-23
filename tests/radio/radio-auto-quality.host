@@ -25,11 +25,8 @@ expect live_station 5
 turn SELECT 1
 tap SEL
 expect live_station 1
-# SELECT enters the ready catalogue directly and stays in SOUNDSCAPES.
+# SEL tunes the focused file. OCT- SEL picks another one at random.
 turn ALGO 1
-press OCT-
-tap SEL
-release OCT-
 expect radio_catalog_item 0
 expect radio_catalog_lookup 0
 tap SEL
@@ -39,7 +36,9 @@ expect radio_catalog_seen 1
 expect radio_catalog_lookup 0
 wait 6000
 expect ap_playing 1
+press OCT-
 tap SEL
+release OCT-
 expect radio_source 1
 expect radio_catalog_seen 2
 expect radio_catalog_lookup 0

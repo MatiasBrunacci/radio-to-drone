@@ -1,0 +1,60 @@
+# Turning SELECT browses while the current file plays. SEL tunes, OCT- SEL picks at random.
+wait 300
+expect radio_source 1
+tap PLAY
+wait 6000
+expect ap_playing 1
+expect radio_catalog_item 1
+shot browse-tuned.png
+turn SELECT 5
+wait 2000
+expect radio_focus 5
+expect radio_catalog_item 1
+expect radio_catalog_seen 1
+expect ap_playing 1
+shot browse-away.png
+# END NEXT moves on without taking the selection along.
+press OCT-
+wait 200
+shot browse-shift.png
+turn K3 1
+release OCT-
+expect radio_end_mode 1
+radio_eof
+wait 6000
+expect ap_playing 1
+expect radio_catalog_seen 2
+expect radio_catalog_item >1
+expect radio_focus 5
+tap SEL
+wait 6000
+expect ap_playing 1
+expect radio_catalog_item 6
+expect radio_focus 5
+# With the playing file focused, NEXT takes the selection along.
+radio_eof
+wait 6000
+expect ap_playing 1
+expect radio_source 1
+press OCT-
+tap SEL
+release OCT-
+wait 6000
+expect ap_playing 1
+expect radio_source 1
+expect radio_length_match 1
+# A filter that excludes the selection moves it, not the audio.
+turn PRESET 2
+expect radio_theme_filter 2
+expect ap_playing 1
+tap SEL
+wait 6000
+expect ap_playing 1
+expect radio_length_match 1
+# Stopped: browse, then SEL starts the focused file directly.
+tap PLAY
+wait 2200
+expect ap_playing 0
+tap SEL
+wait 6000
+expect ap_playing 1

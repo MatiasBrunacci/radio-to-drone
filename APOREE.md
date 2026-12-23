@@ -4,7 +4,7 @@ Radio To Drone includes the metadata for 100 field recordings from the [radio ap
 
 - Choose **SOUNDSCAPES** with ALGORITHM, and choose a theme with PRESETS.
 - Hold **OCT−** for **LENGTH**, **REGION**, **END**, and **FADE**. A K knob also reveals these controls in HOME.
-- Press **SEL** for a random match, or use **SELECT** to browse the filtered catalog.
+- Turn **SELECT** to browse the filtered catalog while the current recording plays, and press **SEL** to tune. Hold **OCT−** and press **SEL** for a random match.
 - Choose **LOOP**, **NEXT**, or **STOP** for the natural end of the recording. The loop transition can use a 35, 70, or 140 ms fade.
 
 The firmware bundles catalog metadata and streams the audio from its source. Themes are curated from titles, places, and radio aporee search results. The region filter uses recording coordinates and Natural Earth continent boundaries. Browse the original maps for the source recordings and their contributor credits.

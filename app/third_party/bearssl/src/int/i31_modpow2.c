@@ -76,6 +76,7 @@ br_i31_modpow_opt(uint32_t *x,
 		memcpy(t2 + mwlen, x, mlen);
 		base = t2 + mwlen;
 		for (u = 2; u < ((unsigned)1 << win_len); u ++) {
+			br_fm1_yield();
 			br_i31_montymul(base + mwlen, base, x, m, m0i);
 			base += mwlen;
 		}
@@ -120,6 +121,7 @@ br_i31_modpow_opt(uint32_t *x,
 		 * We could get exactly k bits. Compute k squarings.
 		 */
 		for (i = 0; i < k; i ++) {
+			br_fm1_yield();   /* an RSA-4096 check held the FM-1 for 0.3 s */
 			br_i31_montymul(t1, x, x, m, m0i);
 			memcpy(x, t1, mlen);
 		}
@@ -148,6 +150,7 @@ br_i31_modpow_opt(uint32_t *x,
 		 * Multiply with the looked-up value. We keep the
 		 * product only if the exponent bits are not all-zero.
 		 */
+		br_fm1_yield();
 		br_i31_montymul(t1, x, t2, m, m0i);
 		CCOPY(NEQ(bits, 0), x, t1, mlen);
 	}

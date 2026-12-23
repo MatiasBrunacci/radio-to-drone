@@ -327,6 +327,24 @@ static uint32_t http_number(const char **at)
     return result;
 }
 
+/* lwIP's blocking connect() waits ~20 s for a silent server and cannot be cancelled: a retune had to sit
+ * through it. Poll it instead: the stream's ends on a stop, any after 8 s (two lost SYNs resent). */
+static int conn_connect(conn_t *c, int s, const struct sockaddr_in *a)
+{
+    uint32_t started = shim_ms();
+    int on = 1;
+    ioctlsocket(s, FIONBIO, &on);
+    while (connect(s, (const struct sockaddr *)a, sizeof *a) < 0 && errno != EISCONN) {
+        if ((errno != EINPROGRESS && errno != EALREADY) || (c == &sc && stop_req) ||
+            (uint32_t)(shim_ms() - started) >= 8000u)
+            return -1;
+        os_time_dly(1);
+    }
+    on = 0;
+    ioctlsocket(s, FIONBIO, &on);
+    return 0;
+}
+
 static int http_open(conn_t *c, char *u, unsigned umax, int json)
 {
     char host[64], req[640], line[URL_MAX];
@@ -358,10 +376,8 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
     a.sin_family = AF_INET;
     a.sin_port = htons((uint16_t)port);
     memcpy(&a.sin_addr, he->h_addr_list[0], 4);
-    if (connect(s, (struct sockaddr *)&a, sizeof a) < 0) {
-        int err = 0;
-        socklen_t el = sizeof err;
-        getsockopt(s, SOL_SOCKET, SO_ERROR, &err, &el);
+    if (conn_connect(c, s, &a) < 0) {
+        int err = errno;
         closesocket(s);
         snprintf(c->why, 32, "connect failed (%d)", err);
         shim_log(c->why);

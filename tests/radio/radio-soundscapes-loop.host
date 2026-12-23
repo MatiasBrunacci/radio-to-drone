@@ -11,8 +11,16 @@ wait 6000
 expect ap_playing 1
 expect radio_catalog_item 1
 expect radio_catalog_seen 1
-turn SELECT 1
+# Browsing keeps the current file on air. SEL tunes the focused one.
+turn SELECT 2
+wait 3000
+expect radio_focus 2
+expect radio_catalog_item 1
+expect ap_playing 1
+turn SELECT -1
+tap SEL
 wait 6000
+expect radio_focus 1
 expect radio_catalog_item 2
 expect ap_playing 1
 reboot
@@ -57,7 +65,7 @@ release OCT-
 expect radio_length_filter 1
 expect ap_playing 1
 expect radio_length_match 0
-turn SELECT 1
+tap SEL
 wait 6000
 expect ap_playing 1
 expect radio_length_match 1

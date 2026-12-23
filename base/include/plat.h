@@ -204,6 +204,7 @@ int plat_store_head(uint32_t obj, void *dst, uint32_t n);     /* its first n byt
 int plat_store_size(uint32_t obj);                           /* its length in bytes, < 0 = none / bad (an app that
                                                                * wants it whole or not at all checks it first) */
 int plat_store_save(uint32_t obj, const void *src, uint32_t len);   /* 0 = ok */
+int plat_store_append(uint32_t obj, const void *src, uint32_t len); /* the same; 8 bytes: mostly without an erase */
 #define PLAT_STORE_MAX 3840u           /* bytes per object */
 #define PLAT_SCREEN_RING 2048u
 /* Optional app-owned screen stream: bounded, low-priority MIDI transport.

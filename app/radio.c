@@ -97,16 +97,19 @@ static int16_t *sample_bank;
 
 /* Aporee supplies MP3s. No AAC decoder or permanently reserved AAC arena. */
 static uint8_t dec_kind; /* 0 none, 1 MP3 */
+/* Only the CPU touches the decoder's state: it stays out of the heap WiFi and TLS share.
+ * A subsection of its own, so what outlives a reset keeps its address. */
+static mp3dec_t mp3_state __attribute__((section(".noinit.mp3")));
 static void dec_drop(void)
 {
-    free(mp3); free(pcm_tmp); mp3 = 0; pcm_tmp = 0; dec_kind = 0;
+    free(pcm_tmp); mp3 = 0; pcm_tmp = 0; dec_kind = 0;
 }
 static int dec_use(void)
 {
     if (mp3 && pcm_tmp) return 0;
-    mp3 = malloc(sizeof *mp3);
+    mp3 = &mp3_state;
     pcm_tmp = malloc(MINIMP3_MAX_SAMPLES_PER_FRAME * sizeof *pcm_tmp);
-    if (!mp3 || !pcm_tmp) { dec_drop(); return -1; }
+    if (!pcm_tmp) { dec_drop(); return -1; }
     mp3dec_init(mp3); dec_kind = 1; return 0;
 }
 /* Use the reserve already allocated, including for VBR files whose first frame

@@ -346,6 +346,19 @@ void shim_stacks_release(void)
             killed_at[i] = 0;
         }
 }
+/* While joining: only the stacks of tasks that returned by themselves (the app's stream). A killed one's may still be
+ * pointed into. The library copies its scan inside a join, and one kept 8 KB stack left it without the heap for that. */
+void shim_stacks_release_returned(void)
+{
+    int i;
+    for (i = 1; i < NTASK; i++)
+        if (!tasks[i].used && !killed_at[i] && STACK(i)) {
+            free(stk_mem[i - 1]);
+            stk_mem[i - 1] = 0;
+            STACK(i) = 0;
+            STACK_N(i) = 0;
+        }
+}
 #endif
 static int free_slot(const char *name)
 {

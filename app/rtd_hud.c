@@ -716,10 +716,10 @@ static RTD_UI void hud_radio(Hud h,const GlobeFrame *g)
         if(bottom>226) {
             const char *favorite=mosaic_shift_hint();
             const char *action=unavailable?"SEL:RETRY":mosaic_source==SOURCE_APOREE?
-                "SELECT:FILE|SEL:RANDOM":"SELECT:STATION|SEL:TUNE";
+                "SELECT:FILE|SEL:TUNE":"SELECT:STATION|SEL:TUNE";
             const char *hint=mosaic_receiving() && !(plat_buttons()&RB(OCTUP))?"REC:CAPTURE":
                 *favorite?favorite:"OCT- GLO:WI-FI";
-            if(shifted) hud_footer(h,"OCT- GLO:WI-FI","REC:USB CAPTURE");
+            if(shifted) hud_footer(h,mosaic_source==SOURCE_APOREE?"SEL:RANDOM":"OCT- GLO:WI-FI","REC:USB CAPTURE");
             else hud_footer(h,action,hint);
         }
     }

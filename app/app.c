@@ -228,6 +228,15 @@ static char ui_key[UI_ROWS][UI_KEY] __attribute__((section(".pool")));
 
 static void ui_hint_text(const char *left,const char *right,int y);
 
+/* The system pages draw a whole screen in one pass, longer than Stretch's reserve: its turns between rows. */
+static void ui_stretch_turn(void)
+{
+    const uint32_t started = plat_ticks24();
+    while (radio_memory && mosaic_stretch_reserve_below(ST_RATE * 160u / 1000u) &&
+           plat_ticks24() - started < 3000u * PLAT_TICKS_PER_US && mosaic_stretch_service())
+        ;
+}
+
 static void ui_row(int slot, uint32_t y, uint32_t h, const char *l, const char *r, uint16_t lc, uint16_t rc,
                    uint16_t bg)
 {
@@ -241,6 +250,7 @@ static void ui_row(int slot, uint32_t y, uint32_t h, const char *l, const char *
             return;
         memcpy(ui_key[slot], key, sizeof key);
     }
+    ui_stretch_turn();
     cv_begin(240, h, bg);
     if(footer) {
         cv_rect(0,0,240,1,K_LINE);
@@ -337,8 +347,9 @@ static void ui_nets(void)
             if (k < scan_n) {
                 scan_t *s = &scan_list[k];
                 ssid_show(ss, s->ssid, 17);
-                snprintf(l, sizeof l, "%s%s", s->saved ? "* " : "", ss);
-                snprintf(r, sizeof r, "%d ch %u %s", s->rssi, s->channel, s->secured ? "lock" : "open");
+                w_cpy(l, ss, sizeof l);
+                snprintf(r, sizeof r, "%s  %s", s->saved ? "SAVED" : s->secured ? "LOCK" : "OPEN",
+                         s->rssi >= -60 ? "STRONG" : s->rssi >= -75 ? "FAIR" : "WEAK");
                 if (w_eq(s->ssid, plat_wifi_ssid()) && wifi_st == WS_CONNECTED)
                     fg = K_TEAL;
                 if (k == ui_sel) {
@@ -361,107 +372,6 @@ static void ui_nets(void)
            "SEL:SCAN|HOME:EXIT",K_DIM,K_DIM,K_BG);
 }
 
-/* ---- the password page: the 27 keys type (F3 = a ... E5 = z, G5 = delete); hold OCT- for capitals, OCT+ for
- * digits (F3 .. D4) and space / symbols (D#4 .. F#5) */
-static char pw_ssid[33], pw_buf[64];
-static int pw_len;
-static uint8_t pw_other;                          /* Other...: 1 its name typed first, 2 then its password */
-static uint32_t pw_keys;                          /* held, for the drawing */
-static const char PW_SYM[] = " !@#$%&*-_.,?+/:";
-
-static int pw_layer(uint32_t b)
-{
-    return (b & (1u << B_OCTUP)) ? 2 : (b & (1u << B_OCTDN)) ? 1 : 0;
-}
-static char pw_char(int k, int layer)
-{
-    if (k >= 26)
-        return 0;                                 /* delete */
-    if (layer == 2)
-        return k < 10 ? (char)('0' + k) : PW_SYM[k - 10];
-    return (char)((layer == 1 ? 'A' : 'a') + k);
-}
-static void pw_open(const char *ssid)             /* (a kept password is not shown: it is typed again) */
-{
-    w_cpy(pw_ssid, ssid, sizeof pw_ssid);
-    pw_buf[0] = 0;
-    pw_len = 0;
-    pw_other = !ssid[0];
-    ui_page = PG_PASS;
-    ui_dirty = 1;
-    ui_msg[0] = 0;
-}
-static void pw_key(int k, int layer)
-{
-    char c = pw_char(k, layer);
-    if (!c) {
-        if (pw_len)
-            pw_buf[--pw_len] = 0;
-    } else if (pw_len < (int)sizeof pw_buf - 1) {
-        pw_buf[pw_len++] = c;
-        pw_buf[pw_len] = 0;
-    }
-}
-
-/* F3 .. G5 as a little piano: 16 white keys, 11 black, each with what it types now */
-static void ui_piano(int slot, uint32_t y, int layer, uint32_t held)
-{
-    static const uint8_t BLACK[12] = {0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0};   /* from F */
-    char key[UI_KEY];
-    int k, wi = 0;
-    const int kw = 14, x0 = 8, wh = 40, bh = 26;
-    snprintf(key, sizeof key, "P%d%x", layer, (unsigned)held);
-    if (w_eq(ui_key[slot], key))
-        return;
-    memcpy(ui_key[slot], key, sizeof key);
-    cv_begin(240, (uint32_t)wh, K_BG);
-    for (k = 0; k < 27; k++)                      /* white keys first, then the black ones over them */
-        if (!BLACK[k % 12]) {
-            char t[3] = {layer < 0 ? 0 : pw_char(k, layer), 0, 0};
-            int x = x0 + wi * kw;
-            if (!t[0] && layer >= 0)
-                t[0] = '<';
-            cv_rect(x, 0, kw - 1, wh, (held >> k & 1u) ? K_CORAL : K_TEXT);
-            cv_rect(x + kw - 1, 0, 1, wh, K_LINE);
-            cv_text(x + (kw - 1 - text_w(&FONT_XS, t)) / 2, wh - 16, &FONT_XS, t,
-                    K_BG);
-            wi++;
-        }
-    wi = 0;
-    for (k = 0; k < 27; k++) {
-        if (!BLACK[k % 12]) {
-            wi++;
-            continue;
-        }
-        {
-            char t[2] = {layer < 0 ? 0 : pw_char(k, layer), 0};
-            int x = x0 + wi * kw - 6;
-            cv_rect(x, 0, 12, bh, (held >> k & 1u) ? K_CORAL : K_BG);
-            cv_text(x + (12 - text_w(&FONT_XS, t)) / 2, 6, &FONT_XS, t, (held >> k & 1u) ? K_BG : K_TEXT);
-        }
-    }
-    cv_blit(0, y);
-}
-
-static void ui_pass(void)
-{
-    char ss[33], shown[24];
-    int layer = pw_layer(plat_buttons());
-    ssid_show(ss, pw_other == 1 ? "a hidden network" : pw_ssid, 22);
-    ui_title(0, pw_other == 1 ? "NETWORK NAME" : "PASSWORD", "");
-    ui_row(1, 40, 22, ss, "", K_DIM, K_DIM, K_BG);
-    {   /* the end of what is typed, with a cursor */
-        int from = pw_len > 21 ? pw_len - 21 : 0;
-        snprintf(shown, sizeof shown, "%s_", pw_buf + from);
-    }
-    ui_row(2, 66, 30, shown, "", K_TEXT, K_DIM, K_PANEL);
-    ui_row(3, 100, 20, layer == 1 ? "CAPITALS" : layer == 2 ? "DIGITS + SYMBOLS" : "LETTERS",
-           "OCT- CAPS   OCT+ 123", layer ? K_CORAL : K_DIM, K_DIM, K_BG);
-    ui_piano(4, 128, layer, pw_keys);
-    ui_row(12, 206, 16, ui_msg, "", K_CORAL, K_DIM, K_BG);
-    ui_row(13, 226, 14, pw_other == 1 ? "PLAY:NEXT" : "PLAY:JOIN", "HOME:EXIT", K_DIM, K_DIM, K_BG);
-}
-
 #include "aporee_ui.c"
 #include "field_screen.c"
 
@@ -470,6 +380,7 @@ static void ui_page_set(int pg);
 /* ARP edits the same temporary sample played by the main keyboard. */
 #include "rtd_panel.c"
 #include "rtd_hud.c"
+#include "rtd_password.c"
 #include "rtd_usb.c"
 
 static void ui_draw(void)
@@ -483,6 +394,7 @@ static void ui_draw(void)
     if (ui_dirty) {
         int i;
         ui_dirty=0;
+        ui_stretch_turn();
         lcd_fill(0,0,240,240,K_BG);
         for(i=0;i<UI_ROWS;i++) ui_key[i][0]=0;
     }
@@ -696,31 +608,7 @@ static void input(void)
             pw_open(scan_list[ui_sel].ssid);
         }
     } else if (ui_page == PG_PASS) {
-        uint32_t keys = plat_keys(), kdown = keys & ~pw_keys;
-        int k;
-        pw_keys = keys;
-        for (k = 0; k < 27; k++)
-            if (kdown >> k & 1u)
-                pw_key(k, pw_layer(now));
-        if (down & (1u << B_HOME))
-            ui_page_set(PG_NETS);
-        if ((down & (1u << B_PLAY)) && pw_other == 1) {
-            if (pw_len) {                         /* the name: now its password */
-                w_cpy(pw_ssid, pw_buf, sizeof pw_ssid);
-                pw_buf[0] = 0;
-                pw_len = 0;
-                pw_other = 2;
-                ui_msg[0] = 0;
-                ui_dirty = 1;
-            }
-        } else if (down & (1u << B_PLAY)) {
-            if (pw_len < 8 && !(pw_other && !pw_len)) {   /* (a hidden network may be open: no password) */
-                snprintf(ui_msg, sizeof ui_msg, "WPA passwords are 8+ characters");
-            } else {
-                wifi_join_to(pw_ssid, pw_buf);    /* kept once it joins */
-                ui_page_set(PG_WIFI);
-            }
-        }
+        pw_input(now, down, turn);
     }
 }
 void app_input_only(void)
@@ -900,6 +788,12 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"sampler_usb")) *got=radio_usb;
     else if(!strcmp(what,"wifi_results")) *got=ui_page==PG_NETS ? scan_n : -2;
     else if(!strcmp(what,"wifi_page")) *got=ui_page==PG_WIFI;
+    else if(!strcmp(what,"password_length")) *got=ui_page==PG_PASS ? pw_len : -1;
+    else if(!strcmp(what,"password_hash") || !strcmp(what,"join_hash")) {
+        unsigned hash=0;
+        for(const char *p=what[0]=='p' ? pw_buf : join_pass;*p;p++) hash=hash*31u+(uint8_t)*p;
+        *got=(int)(hash&0x7fffffffu);
+    }
     else if(!strcmp(what,"grain_interval")) *got=(int)mosaic_grain_interval(&mosaic.layer[mosaic.slot]);
     else if(!strcmp(what,"grain_quality")) *got=grain_quality;
     else if(!strcmp(what,"grain_eco")) *got=grain_eco;
@@ -1169,7 +1063,7 @@ static void lights(void)
         }
     } else {
         lb=RB(SEL)|RB(HOME);
-        if(ui_page==PG_PASS) {lb|=RB(OCTDN)|RB(OCTUP);lk=(1u<<NKEYS)-1u;}
+        if(ui_page==PG_PASS) lb|=RB(OCTDN);
     }
     plat_lights(lb,lk,((1u<<NB)-1u)&~(lb|RB(PLAY)|RB(REC)|RB(SAVE)|MOSAIC_SHIFT),0,2);
 }
@@ -1233,6 +1127,14 @@ void app_loop(void)
         radio_stop();                             /* the network went: so does the stream */
     radio_poll();
     if(mosaic_stretch_service()) radio_stretch_catch_up();
+    /* A TLS handshake is never idle: at one Stretch slice a pass its tracks ran dry. Until the
+     * new station sounds, they take the turns they need before the network's next one. */
+    if (radio_want && radio_st != RS_PLAYING) {
+        const uint32_t started = plat_ticks24();
+        while (mosaic_stretch_reserve_below(ST_RATE * 160u / 1000u) &&
+               plat_ticks24() - started < 6000u * PLAT_TICKS_PER_US && mosaic_stretch_service())
+            ;
+    }
 }
 
 #ifdef PLAT_HOST

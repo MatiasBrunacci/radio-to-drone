@@ -1,6 +1,6 @@
 wait 300
 catalog_fixture live-catalog.bin 0
-expect live_count 501
+expect live_count 502
 expect radio_source 1
 turn ALGO 1
 expect radio_source 4
@@ -10,29 +10,29 @@ expect world_country 2
 expect radio_focus 2
 shot world-radio.png
 turn SELECT 1
-expect radio_focus 514
+expect radio_focus 515
 shot world-mic.png
 tap SEL
 wait 600
-expect live_station 502
+expect live_station 503
 turn SELECT 1
-expect radio_focus 535
+expect radio_focus 536
 shot world-soundscape.png
 tap SEL
 expect radio_catalog_item 13
 wait 6000
 expect ap_playing 1
 turn SELECT -1
-expect radio_focus 514
+expect radio_focus 515
 # LIVE MICS, unlike WORLD, cycles only the microphone catalog.
 turn ALGO 2
 expect radio_source 5
-expect radio_focus 501
+expect radio_focus 502
 shot home-live-mics.png
 turn SELECT -1
-expect radio_focus 522
+expect radio_focus 523
 turn SELECT 1
-expect radio_focus 501
+expect radio_focus 502
 press OCT+
 tap SAVE
 release OCT+
@@ -41,7 +41,7 @@ expect radio_source 3
 expect favorites 1
 tap SEL
 wait 600
-expect live_station 502
+expect live_station 503
 expect ap_playing 1
 tap REC
 expect capture 1

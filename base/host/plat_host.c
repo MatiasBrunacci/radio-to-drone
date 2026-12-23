@@ -573,6 +573,7 @@ int plat_store_save(uint32_t obj, const void *src, uint32_t len)
     store_writes++;
     return 0;
 }
+int plat_store_append(uint32_t obj, const void *src, uint32_t len) { return plat_store_save(obj, src, len); }
 
 static uint32_t cpu_pct;
 uint32_t plat_cpu_pct(void) { return cpu_pct; }

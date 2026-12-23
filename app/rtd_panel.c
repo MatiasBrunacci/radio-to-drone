@@ -150,8 +150,9 @@ static RTD_UI unsigned mosaic_restore_live(unsigned item)
     const LiveCatalog *catalog=live_catalog();
     if(catalog && catalog->crc==LIVE_SCAN_CRC) {
         /* These 1.0.9 positions were reused by different stations. */
-        static const uint16_t replaced[]={5,6,7,8,19,23,26,27,30,37,40,109,138,144,152,
-            159,237,268,307,437,439,458,460};
+        static const uint16_t replaced[]={5,6,7,8,14,19,23,26,27,30,37,40,41,49,53,
+            105,109,132,138,140,142,144,152,159,203,213,231,237,268,271,
+            307,372,377,381,384,417,437,439,454,458,460,476,477};
         for(unsigned i=0;i<sizeof replaced/sizeof *replaced;i++) if(item==replaced[i]) return count;
     }
     return item;
@@ -170,10 +171,15 @@ static RTD_UI int mosaic_preferences_save(void)
     }
     radio_memory->home_save_at=0;
     /* Resume and reselect can request the exact preferences already in flash.
-     * Avoid erasing a sector and pausing audio for a redundant write. */
+     * Skip the redundant write. A new station is appended: erasing a sector
+     * would cut the reverb and delay tails for 14 ms. Favorites and autoplay
+     * take a full save, the only one that older firmware reads. */
     HomePreferences saved;
-    if(plat_store_load(OBJ_LIVE_FAV,&saved,sizeof saved)==sizeof saved &&
-       !memcmp(&saved,&prefs,sizeof prefs)) return 0;
+    if(plat_store_load(OBJ_LIVE_FAV,&saved,sizeof saved)==sizeof saved) {
+        if(!memcmp(&saved,&prefs,sizeof prefs)) return 0;
+        if(saved.favorites==prefs.favorites && saved.autoplay==prefs.autoplay)
+            return plat_store_append(OBJ_LIVE_FAV,&prefs,sizeof prefs);
+    }
     return plat_store_save(OBJ_LIVE_FAV,&prefs,sizeof prefs);
 }
 
@@ -421,7 +427,7 @@ static RTD_UI void mosaic_fill_station(ap_track_t *out,unsigned station)
     out->lat=s.lat;out->lon=s.lon;
 }
 static uint32_t last_station_select_ms, last_station_select_us;
-enum { TUNE_RESUME, TUNE_RANDOM };
+enum { TUNE_RESUME, TUNE_SELECT, TUNE_RANDOM };
 static RTD_UI int mosaic_bookmark_playable(const ap_track_t *track)
 {
     if(!strcmp(track->licence,"CC-BY-NC-ND") || !mosaic_quality_allowed(track->url)) return 0;
@@ -475,7 +481,7 @@ static RTD_UI void mosaic_tune(int action)
             live_count()+1u:0u);
     } else {
         ap_active_region=0;ap_near_leave();
-        int ok=action==TUNE_RESUME && item<APOREE_CATALOG_COUNT?
+        int ok=action!=TUNE_RANDOM && item<APOREE_CATALOG_COUNT?
             mosaic_catalog_play(item):mosaic_catalog_next(1);
         if(!ok) {mosaic_notice("NO SOUNDSCAPE MATCH");return;}
         item=mosaic_focus[source]=quality->catalog_item-1u;
@@ -489,8 +495,11 @@ static RTD_UI void mosaic_tune(int action)
 }
 static RTD_UI void mosaic_soundscape_end(void)
 {
+    /* Keep the selection where it is while browsing past the current file. */
+    int follow=mosaic_focus[SOURCE_APOREE]==mosaic_tuned_item;
     if(radio_memory->ap_end==1u && mosaic_catalog_next(0)) {
-        mosaic_tuned_item=mosaic_focus[SOURCE_APOREE]=radio_memory->quality.catalog_item-1u;
+        mosaic_tuned_item=radio_memory->quality.catalog_item-1u;
+        if(follow) mosaic_focus[SOURCE_APOREE]=mosaic_tuned_item;
         mosaic_tune_lat=ap_now.lat;
         mosaic_tune_lon=ap_now.lon;
     } else {
@@ -1465,6 +1474,7 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
     }
     mosaic_capture_event();
     if(!mosaic_page(ui_page) && !mosaic_bank) {
+        if(ui_page==PG_PASS) {mosaic_clip_shift_update(0);return 0;}   /* its keys are its own: OCT- deletes, HOME goes back */
         if(down&RB(REC)) {mosaic_capture_button(now);return 1;}
         mosaic_clip_shift_update(0);
         if(down&RB(HOME)) {mosaic_open(PG_HOME);return 1;}
@@ -1639,6 +1649,10 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
             if(k[1]) radio_memory->ap_region=(uint8_t)mosaic_wrap(radio_memory->ap_region+k[1],AP_REGION_COUNT);
             if(k[2]) radio_memory->ap_end=(uint8_t)mosaic_wrap(radio_memory->ap_end+k[2],AP_END_COUNT);
             if(k[3]) radio_memory->ap_fade=(uint8_t)mosaic_wrap(radio_memory->ap_fade+k[3],AP_FADE_COUNT);
+            if((presets || k[0] || k[1]) && !mosaic_catalog_matches(mosaic_focus[SOURCE_APOREE])) {
+                mosaic_aporee_focus(1);
+                if(!mosaic_catalog_matches(mosaic_focus[SOURCE_APOREE])) mosaic_notice("NO SOUNDSCAPE MATCH");
+            }
         } else if(mosaic_source!=SOURCE_DEMO) {
             if(k[0]) mosaic.input.level=(uint8_t)mosaic_limit(mosaic.input.level+k[0],0,100);
             if(k[1]) mosaic.input.pan=(int8_t)mosaic_limit(mosaic.input.pan+k[1],-100,100);
@@ -1650,17 +1664,12 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
         }
         if(turn) {
             if(mosaic_browse_source(mosaic_source)) mosaic_live_focus(mosaic_source,turn);
-            else if(mosaic_source==SOURCE_APOREE) {
-                unsigned previous=mosaic_focus[SOURCE_APOREE];
-                mosaic_aporee_focus(turn);
-                if(previous!=mosaic_focus[SOURCE_APOREE] && mosaic_tuned_source==SOURCE_APOREE && radio_want)
-                    mosaic_tune(TUNE_RESUME);
-            }
+            else if(mosaic_source==SOURCE_APOREE) mosaic_aporee_focus(turn);
             else if(mosaic_source==SOURCE_DEMO)
                 mosaic_focus[SOURCE_DEMO]=mosaic_wrap(mosaic_focus[SOURCE_DEMO]+turn,3u);
             else if(mosaic_source==SOURCE_FAVORITES) mosaic_fav_focus(turn);
         }
-        if((down&RB(SEL)) && (mosaic_source!=SOURCE_APOREE || !shifted)) mosaic_tune(TUNE_RANDOM);
+        if(down&RB(SEL)) mosaic_tune(mosaic_source==SOURCE_APOREE && shifted?TUNE_RANDOM:TUNE_SELECT);
         if(down&RB(PLAY)) {
             radio_memory->home_resume=0;
             if((radio_want || radio_demo_on) && !radio_monitor) radio_monitor=1;

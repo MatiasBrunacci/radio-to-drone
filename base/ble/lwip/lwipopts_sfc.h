@@ -280,7 +280,7 @@ extern void dns_set_server(unsigned int *dnsserver);
    ---------- Debugging options ----------
    ---------------------------------------
 */
-//#define LWIP_NOASSERT
+#define LWIP_NOASSERT  /* FM-1: a failed check only printed and went on; its texts took 18 KB of flash */
 
 /* #define LWIP_DEBUG  1   FM-1: off: every packet formatted a log line (flash, time, the log ring full of it) */
 

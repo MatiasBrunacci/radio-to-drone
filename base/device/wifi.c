@@ -227,6 +227,7 @@ static volatile uint8_t wifi_pick;                /* a scan of ours, to choose f
 static uint32_t wifi_tried;
 static uint32_t wifi_scan_retry_at;               /* a scan the library refused: asked again then (0: none) */
 static uint8_t wifi_scan_tries;
+static uint32_t wifi_enter_by;                    /* a join waiting for the stream to close: until when (0: none) */
 
 static void wifi_failed(const char *why, uint32_t again_ms)
 {
@@ -239,8 +240,10 @@ static void wifi_failed(const char *why, uint32_t again_ms)
 
 static int wifi_scan_now(void)                    /* the library idle first: it refuses a scan while it joins */
 {
-    if (wifi_st == WIFI_JOINING || wifi_st == WIFI_FAILED)
+    if (wifi_st == WIFI_JOINING || wifi_st == WIFI_FAILED) {
+        wifi_enter_by = 0;
         wifi_enter_sta_mode("", "");
+    }
     if (wifi_scan_req() == 0)
         return 0;
     wifi_scan_tries = 5;                          /* again each second, a few times */
@@ -256,16 +259,19 @@ static void wifi_pick_start(void)                 /* a scan, then the strongest 
     wifi_scan_now();
 }
 
-/* a join failed (or a dropped network's rejoin): the next strongest saved network a new scan hears; when none is
- * left, failed, and again in 30 s (a radio left on comes back when its network does) */
+/* a join failed (or a dropped network's rejoin): the next saved network, joined without a scan first (idling the
+ * library for one starts an empty join, whose failures came back here and the saved network was never tried); when
+ * none is left, failed, and again in 30 s (a radio left on comes back when its network does) */
 static void wifi_next(const char *why)
 {
+    if (wifi_st == WIFI_FAILED)                   /* the library's own late tries: they put the retry off */
+        return;
     wifi_why = why;
     if (wifi_try >= WF_NET_N) {                   /* joined by hand: no going on to the saved ones */
         wifi_failed(why, 30000u);
         return;
     }
-    wifi_join_due = 3;                            /* (the main loop: the library's events come from its tasks) */
+    wifi_join_due = 4;                            /* (the main loop: the library's events come from its tasks) */
 }
 
 static void wifi_join(const char *ssid, const char *pass)
@@ -275,16 +281,15 @@ static void wifi_join(const char *ssid, const char *pass)
     wifi_ip = 0;
     wifi_why = "";
     wifi_st = WIFI_JOINING;
-    wifi_enter_sta_mode(wifi_ssid, wifi_pass);
+    wifi_enter_by = (shim_ms() + 3000u) | 1u;     /* (wifi_poll) */
 }
 
 static int wifi_event_cb(void *ctx, int event)
 {
-    char lb[24] = "wifi ev ";
+    char lb[6] = "ev ";                          /* (the log folds lines with the same first five characters) */
     (void)ctx;
-    lb[8] = (char)('0' + event / 10 % 10);
-    lb[9] = (char)('0' + event % 10);
-    lb[10] = 0;
+    lb[3] = (char)('0' + event / 10 % 10);
+    lb[4] = (char)('0' + event % 10);
     shim_log(lb);
     switch (event) {
     case WIFI_EVENT_MODULE_INIT: {                /* not started yet: the network it starts on */
@@ -337,18 +342,20 @@ static int wifi_event_cb(void *ctx, int event)
         }
         break;
     case WIFI_EVENT_STA_CONNECT_TIMEOUT_NOT_FOUND_SSID:
-        wifi_next("not found");
+        wifi_next("NOT FOUND");
         break;
     case WIFI_EVENT_STA_CONNECT_ASSOCIAT_FAIL:
+        wifi_next("JOIN FAILED");
+        break;
     case WIFI_EVENT_STA_CONNECT_ASSOCIAT_TIMEOUT:
-        wifi_next("could not join");             /* (a wrong password, or a network that went) */
+        wifi_next("JOIN TIMEOUT");             /* (a wrong password, or a network that went) */
         break;
     case WIFI_EVENT_STA_NETWORK_STACK_DHCP_TIMEOUT:
-        wifi_next("no address");
+        wifi_next("NO ADDRESS");
         break;
     case WIFI_EVENT_MODULE_START_ERR:
         wifi_st = WIFI_FAILED;
-        wifi_why = "radio did not start";
+        wifi_why = "RADIO DID NOT START";
         break;
     default:
         break;
@@ -393,7 +400,7 @@ static void wifi_scan_collect(void)
         s->secured = r[i].enc != 0;
         s->channel = (uint8_t)r[i].channel_number;
         s->missed = 0;
-        for (j = wf_scan_n; j > 0 && wf_scan_list[j - 1].rssi < s->rssi; j--) {
+        for (j = wf_scan_n; j > 0 && wf_scan_list[j - 1].rssi < (int8_t)r[i].rssi; j--) {
             wf_scan_t t = wf_scan_list[j];
             wf_scan_list[j] = wf_scan_list[j - 1];
             wf_scan_list[j - 1] = t;
@@ -429,7 +436,7 @@ static void wifi_scan_collect(void)
             wifi_tried |= 1u << best;
             wifi_join(wf_nets.n[best].ssid, wf_nets.n[best].pass);
         } else {
-            wifi_failed(wifi_tried ? wifi_why : "not found", wifi_tried ? 30000u : 15000u);
+            wifi_failed(wifi_tried ? wifi_why : "NOT FOUND", wifi_tried ? 30000u : 15000u);
         }
     }
     if (r) {
@@ -478,11 +485,25 @@ static void wifi_poll(void)
     }
     radio_stuck_check();
     radio_settle(wifi_st >= WIFI_ON);
+    if (wifi_st == WIFI_JOINING || wifi_st == WIFI_FAILED) {
+        extern void shim_stacks_release_returned(void);
+        shim_stacks_release_returned();
+    }
+    /* The library joins once the stream's task has ended, its TLS buffer and stack back in the heap: both at
+     * once left 2 KB of it. One stuck in a connect is not waited for longer than 3 s. */
+    if (wifi_enter_by) {
+        if (radio_net_running() && (int32_t)(shim_ms() - wifi_enter_by) < 0) {
+            radio_net_stop();
+        } else {
+            wifi_enter_by = 0;
+            wifi_enter_sta_mode(wifi_ssid, wifi_pass);
+        }
+    }
     if (wifi_st == WIFI_FAILED && wifi_retry_at && (int32_t)(shim_ms() - wifi_retry_at) >= 0 && wf_nets_count()) {
         wifi_retry_at = 0;                        /* the saved networks again: a new round */
         wifi_try = 0;
         wifi_tried = 0;
-        wifi_join_due = 3;
+        wifi_join_due = 4;
     }
     if (wifi_scan_retry_at && (int32_t)(shim_ms() - wifi_scan_retry_at) >= 0) {
         wifi_scan_retry_at = 0;
@@ -492,13 +513,20 @@ static void wifi_poll(void)
             wifi_scan_retry_at = shim_ms() + 1000u;
         } else if (wifi_pick) {                   /* the library would not scan: no choice, try again later */
             wifi_pick = 0;
-            wifi_failed("no scan", 15000u);
+            wifi_failed("NO SCAN", 15000u);
         }
     }
     if (wifi_join_due == 4) {
+        int k = 0, count = wf_nets_count();
         wifi_join_due = 0;
-        wifi_tried = 1u;
-        wifi_join(wf_nets.n[0].ssid, wf_nets.n[0].pass);
+        while (k < count && (wifi_tried >> k & 1u))
+            k++;
+        if (k < count) {
+            wifi_tried |= 1u << k;
+            wifi_join(wf_nets.n[k].ssid, wf_nets.n[k].pass);
+        } else {
+            wifi_failed(wifi_why, 30000u);
+        }
     } else if (wifi_join_due == 3) {
         wifi_join_due = 0;
         wifi_pick_start();
@@ -529,6 +557,8 @@ void plat_wifi_on(int on)
         wifi_ip = 0;
         wifi_ssid[0] = 0;
         wifi_why = "";
+        wifi_join_due = 0;
+        wifi_enter_by = 0;
         wifi_rssi = 0;
         wifi_st = WIFI_STARTING;
         {
