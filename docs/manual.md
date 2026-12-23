@@ -2,6 +2,8 @@
 
 Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine.
 
+**MASTER** sets the output volume. In EDIT, MIX, FX and the other track pages, **PRESETS** chooses the track.
+
 ## First session
 
 > [!IMPORTANT]
@@ -10,6 +12,10 @@ Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The
 - **Connect to Wi-Fi.** In HOME, hold **OCT−** and press **GLO**. Press **SEL** to scan, turn **SELECT** to choose a network, then press **PLAY** to join. For the password, turn **K1** to pick a character and **K2** to change rows. Press **SEL** to add it, **OCT−** to delete (hold to keep deleting), and **PLAY** to join.
 - **Play the hardware example.** With empty tracks, press **SEQ** to open STEPS, press **SEL** to load the example, and press **PLAY**. Open **GLO** to hear and adjust the layers in MIX.
 - **Try the browser demo.** From a fresh emulator session, open **SAVE**, turn **SELECT** to LOAD SCENE, and press **SEL**. If a browser scene is already saved, LOAD SCENE opens that scene.
+
+### Saved, hidden, and switched-off networks
+
+The FM-1 reconnects to a saved network on its own. In the network list, a network marked SAVED joins with **PLAY** without typing the password again. Press **SAVE** to enter a new password for it. For a hidden network, choose the last row and press **PLAY**, type its name, press **PLAY**, then type the password (leave it empty if the network is open) and press **PLAY**. On the Wi-Fi screen, **PLAY** turns Wi-Fi off or on.
 
 ### Use a phone hotspot
 
@@ -41,30 +47,41 @@ Hold **OCT−** to reveal the four HOME controls and adjust them immediately. A 
 
 LENGTH and REGION apply to the next Soundscape selection. END can loop the current take, choose the next matching take, or stop when the file ends. FADE sets the loop transition to 35, 70, or 140 ms. For the other sources, LEVEL, PAN, and SEND share their settings with MIX. MON switches listening on or off while the stream continues.
 
+HOME remembers your last source and selection. If the radio was playing, it starts again after Wi-Fi connects.
+
 ## Capture and play clips
 
 Choose a track with **PRESETS** in EDIT. In HOME, press **REC** to capture up to two seconds from the radio. Press **REC** again to stop early. The capture uses the clean radio signal. Choose a free track before recording to keep an existing take.
 
-- **CLIP.** Use K1 IN and K2 OUT to trim. Hold **OCT+** for fine trim. Use K3 to set the loop mode and K4 for radio monitoring. **PLAY** starts the clip and the keys play pitched notes. **SEL** switches the clip's effects on or off. Hold **OCT−** for slices, autoplay, fade, and clip gain. Hold **OCT−** and press **SEL** to toggle AUTO GAIN for the current track. Turning the gain control switches to manual gain. Scenes remember each track’s setting.
-- **GRAIN.** Adjust position, size, density, and spread with K1–K4. **SEL** freezes or releases the scan. Hold **OCT−** for scan, wet mix, grain interval, and quality.
-- **STRETCH.** Choose 8×, 16×, or 32× with K1. K2 sets the quality profile. AUTO adapts to system load. K3 transposes in semitones and K4 fine-tunes in cents.
+- **CLIP.** Use K1 IN and K2 OUT to trim. Hold **OCT+** for fine trim. Use K3 to choose ONE SHOT, FORWARD, REVERSE, or PING-PONG, and K4 for radio monitoring. **PLAY** starts the clip and the keys play pitched notes. **SEL** switches the clip's effects on or off. Hold **OCT−** for SLICES (K1, 2 to 8, played from the keys), AUTO PLAY (K2), FADE (K3), and clip GAIN (K4). Hold **OCT−** and press **SEL** to toggle AUTO GAIN for the current track. Turning the gain control switches to manual gain. Scenes remember each track’s setting.
+- **GRAIN.** Adjust position, size, density, and spread with K1–K4. **SEL** freezes or releases the scan. **PLAY** starts the cloud and the keys set its pitch. Hold **OCT−** for SCAN speed, WET balance, grain INTERVAL, and QUALITY (22 kHz, AUTO, or 44 kHz, shared by all GRAIN tracks).
+- **STRETCH.** Choose 8×, 16×, or 32× with K1. K2 sets the quality profile. AUTO adapts to system load. K3 transposes in semitones and K4 fine-tunes in cents. Holding **OCT−** shows performance readings.
 
 Press **EDIT** or turn **SELECT** within EDIT to switch pages. Press **PLAY** on the engine page you want to hear.
 
 ## Make patterns and choose scales
 
-- **STEPS.** Press **SEQ** and use the white keys to toggle steps. Use K1 for tempo and K2 to choose a slice. Select the radio lane to gate the incoming signal on marked steps.
-- **EUCLID.** Press **SEQ** to cycle from STEPS. K1–K4 set steps, pulses, rotation, and chance. Turn **ALGORITHM** to choose a scale. Pitched modes move sampler hits through the scale as the pattern advances. The outer radio ring controls the radio gate.
+- **STEPS.** Press **SEQ** and use the white keys to toggle steps. Use K1 for tempo and K2 to choose a slice. Choose the RADIO row with **PRESETS** to gate the incoming signal on marked steps.
+- **EUCLID.** Press **SEQ** to cycle from STEPS. K1–K4 set steps, pulses, rotation, and chance. Turn **ALGORITHM** to choose a scale. Pitched modes move sampler hits through the scale as the pattern advances. Press **SEL** to cycle a track between MANUAL (the STEPS row), CONT (a continuous grain loop), and EUCLID. The outer radio ring controls the radio gate.
 - **ORBIT.** Continue cycling with **SEQ**. Play the keys to enter notes, use **SELECT** to move the cursor, and press **SEL** to clear a step. Three playheads share the phrase. K1–K4 set speed, direction, transpose, and enable. Hold **OCT−** for length, tempo, swing, and start position. Use **ALGORITHM** to choose the scale. Notes are adjusted to the scale after transposition.
 - **ARP.** Press **ARP**, choose a track with **PRESETS**, and hold notes. K1–K4 set rate, order, gate, and hold. Turn **SELECT** to choose the scale. **SEL** or **PLAY** clears the current arpeggio.
+- **ENV.** Press **ENV** and use K1–K3 to set attack, length, and release of the notes triggered by STEPS, EUCLID, and ORBIT.
 
 ARP, ORBIT, and EUCLID each have their own scale. Options are Chromatic, Major, Minor, Major Pentatonic, Minor Pentatonic, and Dorian. Chromatic keeps the entered notes for ARP and ORBIT and uses the clip pitch for EUCLID. Scale selections are saved with the scene.
 
 ## Mix, effects, and Morph
 
-Press **GLO** to open MIX. Turn **SELECT** or press **GLO** to switch between LEVEL, PAN, and FX SEND. K1–K3 address the tracks and K4 addresses the radio. In FX SEND, use **PRESETS** to focus a channel and **SEL** to toggle its effects. Hold **OCT−** and turn a channel knob to mute or solo. **OCT−** + **SEL** clears solo.
+Press **GLO** to open MIX. Turn **SELECT** or press **GLO** to switch between LEVEL, PAN, and FX SEND. K1–K3 address the tracks and K4 addresses the radio. In FX SEND, use **PRESETS** to focus a channel and **SEL** to toggle its effects. Hold **OCT−** and turn a channel knob to mute or solo. **OCT−** + **SEL** clears solo. In LEVEL and PAN, **SEL** mutes or unmutes the focused channel. **PLAY** starts or stops the focused channel, and the keys play the selected track.
 
 Press **FX** or turn **SELECT** on the effects screen to cycle Filter, Delay, and Reverb. Choose a track or Radio with **PRESETS**. In the Delay and Reverb pages, each channel has its own send and the return is shared. Lowering a channel's level reduces new signal to the effects and lets existing tails decay.
+
+| Effect | K1 | K2 | K3 | K4 | Holding OCT− |
+| --- | --- | --- | --- | --- | --- |
+| FILTER | MODE: OFF, LP, HP, BP | CUTOFF | RES | | |
+| DELAY | SEND | TIME | FB (feedback) | TONE | STEREO or PING PONG, FREE, CLOCK or COMB, WIDTH, RETURN |
+| REVERB | SEND | DECAY | DAMP | PRE DLY | RETURN, TONE, MOD, and how much Delay feeds the Reverb |
+
+In CLOCK, the delay time follows the tempo. In REVERB, **SEL** freezes or releases the tail.
 
 **Comb mode.** On DELAY, hold **OCT−** and turn **K2** to COMB. While holding **OCT−**, use **K1** to choose STEREO or PING PONG. Release **OCT−**, pick a channel with **PRESETS**, and raise its **K1** SEND. With **OCT−** released, **K2** sets the short delay from 1.0 to 11.0 ms in 0.1 ms steps, **K3** sets feedback up to 90%, and **K4** adjusts tone. Try 3.0 ms with moderate feedback, then turn K2 slowly to sweep the resonance.
 
@@ -74,7 +91,7 @@ Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination w
 
 ## Save, resample, and use USB audio
 
-- **Save or load.** Press **SAVE**, turn **SELECT** to SAVE SCENE or LOAD SCENE, and press **SEL**.
+- **Save or load.** Press **SAVE**, turn **SELECT** to SAVE SCENE or LOAD SCENE, and press **SEL**. The saved scene loads when the FM-1 starts. Recordings and settings you have not saved are lost when you switch it off.
 - **Edit the active scene.** Press **SAVE**, turn **SELECT** to EDIT SCENE, and press **SEL**. Choose an action and a destination where prompted. The dialog starts on CANCEL. Turn **SELECT** to CONFIRM and press **SEL** to apply, or press **HOME** to go back.
   - **CLEAR SAMPLE** removes the recording from track 1, 2, or 3 and keeps that track’s settings and steps.
   - **CLEAR SEQUENCE** clears one STEPS row (1, 2, 3, or RADIO) or the ORBIT phrase shared by all three tracks. Clearing the RADIO row lets incoming audio through when using STEPS.
@@ -87,5 +104,15 @@ Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination w
 - **Check the source licence.** HOME shows PUBLIC DOMAIN, CC BY or CC BY-SA below the coordinates for catalogued Soundscapes. The licence moves up to the coordinates row when a source has no coordinates. HOME reserves this licence row for field recordings and field microphones. CHECK LICENSE appears when their licence information is unavailable. LIVE MICS shows CREDIT LOCUS SONUS for Locustream, with local time where available. Credit Locus Sonus Vitae and the contributing recordist when using captured audio. The [Locustream terms](https://locusonus.org/soundmap/policy/) cover the stream material. Follow the terms for the specific recording before sharing audio. For CC BY and CC BY-SA, give credit and indicate changes. When sharing a BY-SA adaptation, use the applicable BY-SA licence or an allowed compatible licence. [Creative Commons ShareAlike terms](https://creativecommons.org/licenses/by-sa/4.0/).
 
 - **Include live radio.** Direct radio is off in the resample by default. Toggle INCLUDE LIVE RADIO in the destination menu, or hold **OCT+** and press **REC** in MIX. The setting lasts until you turn it off or restart the FM-1.
-- **Record from a computer.** Send USB audio to the FM-1 and press **OCT−** + **REC**. The SAVE menu also offers IMPORT USB AUDIO.
+- **Sample audio from a computer.** Send USB audio to the FM-1 and press **OCT−** + **REC**. The SAVE menu also offers IMPORT USB AUDIO.
 - **Restore the radio catalog.** SCAN RADIOS appears below EDIT SCENE when the expanded catalog needs recovery. If it appears, connect the FM-1 to Wi-Fi, turn **SELECT** to SCAN RADIOS, and press **SEL**. Live radio pauses during the download. Press **HOME** to cancel, or wait for RADIOS READY.
+
+## Record the FM-1 on a computer
+
+The FM-1 works as a USB audio input, so you can record it with just the USB cable, with no mixer or drivers.
+
+1. Connect the FM-1 to your computer with a USB data cable.
+2. In a recording app such as Audacity, choose **FM-1 Radio** as the stereo recording device. It offers 44.1 and 48 kHz.
+3. Record and play.
+
+The recording is the master output, so **MASTER** also sets the recording level. If the app records silence on Windows or macOS, allow it to use the microphone.
