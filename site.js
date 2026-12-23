@@ -46,7 +46,7 @@ if (location.protocol === "file:") {
 } else {
   const panel = document.createElement("iframe");
   panel.title = document.documentElement.lang === "es" ? "Emulador interactivo de Radio To Drone" : "Interactive Radio To Drone emulator";
-  panel.src = document.documentElement.lang === "es" ? "emulator/?embedded&lang=es&v=1.2.0" : "emulator/?embedded&v=1.2.0";
+  panel.src = document.documentElement.lang === "es" ? "emulator/?embedded&lang=es&v=1.2.1" : "emulator/?embedded&v=1.2.1";
   panel.loading = "lazy";
   panel.addEventListener("load", () => {
     const page = panel.contentDocument;
