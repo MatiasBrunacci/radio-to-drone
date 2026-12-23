@@ -637,6 +637,7 @@ int radio_net_start(const char *u, uint8_t *buf, uint32_t size, int retry)
         radio_rd = radio_wr = 0;
     }
     radio_net_why[0] = 0;
+    radio_net_aac = 0;                            /* the last stream's: it would end this one before its headers */
     stop_req = 0;
     radio_net_state = RN_CONNECTING;              /* now, not when the task first runs: the last stream's state (an */
     running = 1;                                  /* unplayable one) was read meanwhile, with no reason: ": turn K4" */

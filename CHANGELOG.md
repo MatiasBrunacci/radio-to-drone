@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- Fixed the radio staying silent on every station after tuning one that broadcasts in AAC, until the FM-1 was restarted. The FM-1 plays MP3 streams. A station in another format still shows OFFLINE, and the next one now plays normally.
+
 ## 1.2.1
 
 - Redesigned Wi-Fi password entry. A grid shows all 95 printable ASCII characters, including symbols that could not be typed before. A failed attempt keeps what you typed.

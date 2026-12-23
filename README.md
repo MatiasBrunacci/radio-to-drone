@@ -6,7 +6,7 @@
 
 [Try it in your browser](https://matiasbrunacci.github.io/radio-to-drone/#emulator) · [Watch the trailer](https://matiasbrunacci.github.io/radio-to-drone/#demo) · [Installation guide](docs/release.md) · [Install via The Firmware Hub](https://thefirmwarehub.com/#fw-radiotodrone) · [Read the illustrated manual](https://matiasbrunacci.github.io/radio-to-drone/#manual)
 
-[What changed in 1.2.1](CHANGELOG.md) · [User manual](docs/manual.md) · [Browser build](tools/browser-emulator/README.md)
+[What changed in 1.2.2](CHANGELOG.md) · [User manual](docs/manual.md) · [Browser build](tools/browser-emulator/README.md)
 
 ## What you can do
 

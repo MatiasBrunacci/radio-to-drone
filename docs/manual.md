@@ -1,4 +1,4 @@
-# Radio To Drone 1.2.1 user manual
+# Radio To Drone 1.2.2 user manual
 
 Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine.
 
