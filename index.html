@@ -326,13 +326,13 @@
             <p>The saved scene loads when the FM-1 starts. Recordings and settings you have not saved are lost when you switch it off. <kbd>MASTER</kbd> sets the output volume.</p><h4 id="usb-record">Record the FM-1 on a computer</h4><p>The FM-1 works as a USB audio input: no mixer or drivers needed. Connect it with a USB data cable, choose <strong>FM-1 Radio</strong> as the stereo recording device in an app such as Audacity (44.1 or 48 kHz), and record. You capture the master output, so <kbd>MASTER</kbd> also sets the recording level. If the app records silence, allow it to use the microphone.</p></article>
             <article class="chapter" id="faq"><h3>Frequently asked questions</h3>
 <details><summary>Which device is supported?</summary><p>Radio To Drone is firmware for the M-VAVE FM-1. You can also try the browser emulator without the hardware.</p></details>
-<details><summary>Why can’t I connect to Wi-Fi?</summary><p>The FM-1 needs a visible 2.4 GHz network. Check the password and internet connection, move closer to the router, and try WPA2-Personal if your hotspot uses WPA3 only. See <a href="#wifi">Wi-Fi setup</a>.</p></details>
-<details><summary>Why can’t I hear a station?</summary><p>Check that Wi-Fi has internet access, press PLAY in HOME, check RADIO level and monitoring, and try another station. Individual streams can be unavailable.</p></details>
-<details><summary>Why are there only a few stations?</summary><p>Connect to Wi-Fi and use SAVE → SCAN RADIOS. Wait for RADIOS READY. See <a href="#scan-radios">station catalog recovery</a>.</p></details>
-<details><summary>Can I use it without internet?</summary><p>Radio streams need internet. Saved takes can play offline; the browser emulator also has a built-in Demo radio source.</p></details>
-<details><summary>How do I save or reload my work?</summary><p>Press SAVE, choose SAVE SCENE or LOAD SCENE with SELECT, and confirm with SEL. See <a href="#scenes">scenes</a>.</p></details>
+<details><summary>Why can’t I connect to Wi-Fi?</summary><p>The FM-1 needs a visible 2.4 GHz network. Check the password and internet connection, move closer to the router, and try WPA2-Personal if your hotspot uses WPA3 only. If your password has symbols you cannot find, update to version 1.2.1 or later. See <a href="#wifi">Wi-Fi setup</a>.</p></details>
+<details><summary>Why can’t I hear a station?</summary><p>Check that Wi-Fi has internet access, press PLAY in HOME, turn up MASTER, check RADIO level and monitoring, and try another station. Some streams are offline or use a format the FM-1 cannot play.</p></details>
+<details><summary>Why are there only a few stations?</summary><p>If SCAN RADIOS appears in the SAVE menu, connect to Wi-Fi, run it, and wait for RADIOS READY. See <a href="#scan-radios">station catalog recovery</a>.</p></details>
+<details><summary>Can I use it without internet?</summary><p>Radio streams need internet. Takes kept with SAVE SCENE play offline; the browser emulator also has a built-in Demo radio source.</p></details>
+<details><summary>How do I save or reload my work?</summary><p>Press SAVE, choose SAVE SCENE or LOAD SCENE with SELECT, and confirm with SEL. The saved scene loads when the FM-1 starts. See <a href="#scenes">scenes</a>.</p></details>
 <details><summary>How do I record the mix or USB audio?</summary><p>To record the FM-1 on a computer, use it as a <a href="#usb-record">USB audio input</a>. Use REC in MIX to resample to a track. For incoming USB audio, select a track in EDIT and press OCT− + REC. See <a href="#resample">resampling</a> and <a href="#scenes">USB audio</a>.</p></details>
-<details><summary>Can I return to the official firmware?</summary><p>Yes. Export your session first; returning to V15 can erase Radio To Drone scenes, takes, and saved Wi-Fi settings. Follow the <a href="https://thefirmwarehub.com/kb/#back-to-the-official-firmware">restoration guide</a>.</p></details></article>
+<details><summary>Why did my recordings disappear after I switched off?</summary><p>Takes and settings stay on the FM-1 only after SAVE → SAVE SCENE. Save before switching off.</p></details><details><summary>How do I update Radio To Drone?</summary><p>Run the <a href="#release">installer</a> with the new version. The startup screen shows the version you have. Save your scene first. Updates are meant to keep it, but installing firmware can erase it.</p></details><details><summary>Can I copy my scenes and takes to a computer?</summary><p>There is no tool for that yet. To keep the audio, play it and <a href="#usb-record">record it over USB</a>.</p></details><details><summary>Can I return to the official firmware?</summary><p>Yes. Returning to V15 can erase Radio To Drone scenes, takes, and saved Wi-Fi settings, so record any audio you want to keep first. Follow the <a href="https://thefirmwarehub.com/kb/#back-to-the-official-firmware">restoration guide</a>.</p></details></article>
           </div>
         </div>
       </div>
@@ -352,11 +352,11 @@
         </div>
         <div class="install-guide">
           <h3>Before you install</h3>
-          <p>Export any scenes, takes, or presets you want to keep before switching firmware. Returning to official V15 can erase Radio To Drone scenes, takes, and saved Wi-Fi settings.</p>
+          <p>Switching firmware can erase Radio To Drone scenes, takes, and saved Wi-Fi settings. <a href="#usb-record">Record over USB</a> any audio you want to keep.</p>
           <h3>Install over USB</h3>
           <p>Charge your FM-1, connect it with a USB data cable, and close other apps or tabs using MIDI. Follow the installer and keep the cable connected until the FM-1 restarts. Confirm the Radio To Drone startup screen before unplugging.</p>
           <h3>Return to official V15</h3>
-          <p>Export your Radio To Drone session first. Then use <strong>Back to official V15</strong> in the Firmware Hub’s Official firmware section.</p>
+          <p>Record any audio you want to keep first. Then use <strong>Back to official V15</strong> in the Firmware Hub’s Official firmware section.</p>
           <p><a href="https://thefirmwarehub.com/kb/#back-to-the-official-firmware">Firmware Hub’s V15 restoration guide</a></p>
         </div>
       </div>
