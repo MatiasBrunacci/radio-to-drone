@@ -6,4 +6,4 @@ window.radioToDroneSite = {
   firmwareUrl: "",
 };
 
-Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.2.2.fwsc", "releaseStatus": "Radio To Drone 1.2.2 fixes the radio staying silent after tuning a station in an unsupported format. Explore over 500 radio stations and 100 Soundscapes."});
+Object.assign(window.radioToDroneSite, {"installerUrl": "install/", "firmwareUrl": "firmware/radio-1.3.0.fwsc", "releaseStatus": "Radio To Drone 1.3.0 adds MIDI input, the DIAL page, and RESET SOUND. Explore over 500 radio stations and 100 Soundscapes."});
