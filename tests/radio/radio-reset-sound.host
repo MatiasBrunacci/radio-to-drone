@@ -1,0 +1,109 @@
+# SAVE > EDIT SCENE > RESET SOUND: tracks, mixer and effects return to their
+# initial values. Takes, sequences and tempo stay. base_N as in radio-midi-control.host.
+wait 200
+demo_source
+tap SEL
+wait 400
+tap SEQ
+tap SEL
+expect scene_takes 7
+tap SEQ
+tap SEQ
+tapkey w0
+turn K1 20
+expect bpm 120
+expect scene_rows 1
+tap SEQ
+
+# Change the selected track, the radio, the engine and the shared effects.
+tap EDIT
+tap EDIT
+expect edit_page 1
+midi B0 07 20
+midi B0 0A 00
+midi B0 4A 10
+midi B0 47 7F
+midi B0 5B 7F
+midi B0 5E 7F
+midi B0 14 7F
+midi B0 17 7F
+tap FX
+tap FX
+turn K2 20
+turn K3 20
+tap SAVE
+turn SELECT -1
+tap SEL
+midi B3 07 10
+midi B3 0A 00
+midi B3 5B 7F
+wait 12
+tap SEL
+tap HOME
+expect midi_split 0
+expect base_6 25
+expect base_5 0
+expect track_filter 1
+expect base_7 100
+expect radio_level 13
+expect radio_reverb_send 100
+expect echo_bus 1
+tap SAVE
+tap SEL
+wait 300
+tap SEQ
+tap PLAY
+wait 300
+expect pattern 1
+
+# Cancel changes nothing.
+tap SAVE
+turn SELECT 2
+shot save-groups.png
+tap SEL
+turn SELECT 3
+wait 60
+shot edit-groups.png
+tap SEL
+expect save_option 0
+wait 60
+shot reset-sound.png
+tap SEL
+expect save_option 3
+expect base_6 25
+tap SEL
+turn SELECT 1
+tap SEL
+expect save_option -1
+expect pattern 1
+expect scene_takes 7
+expect scene_rows 1
+expect bpm 120
+expect base_0 32
+expect base_3 20
+expect base_4 87
+expect base_5 100
+expect base_6 100
+expect base_7 0
+expect base_8 0
+expect track_filter 0
+expect track_res 0
+expect radio_level 100
+expect radio_pan 0
+expect echo_bus 0
+expect radio_reverb_send 0
+tap PLAY
+tap EDIT
+expect edit_page 0
+midi 90 3C 7F
+wait 40
+expect play_kind 1
+midi B0 7B 00
+
+# The saved scene is untouched until SAVE SCENE.
+reboot
+wait 300
+expect scene_takes 7
+expect base_6 25
+expect radio_level 13
+expect echo_bus 1

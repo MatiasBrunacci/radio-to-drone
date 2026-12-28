@@ -1,0 +1,85 @@
+# MIDI clock and transport: sequences follow an external tempo, 24 clocks a quarter note.
+wait 200
+tap SEQ
+tap SEL
+wait 50
+tap SEQ
+tap SEQ
+expect pattern 0
+expect sync_bpm 0
+
+# Start waits for the first clock, and that clock is the downbeat.
+midi FA
+wait 100
+expect pattern 1
+expect seq_steps 0
+clock 1 21
+expect seq_steps 1
+clock 5 21
+expect seq_steps 1
+clock 1 21
+expect seq_steps 2
+clock 3 21
+expect sync_bpm >110
+expect sync_bpm <130
+# 1200 clocks later there is no drift: still one step every six.
+clock 1200 21
+expect seq_steps 202
+expect sync_bpm 119
+# Another tempo, without losing the count.
+clock 600 14
+expect seq_steps 302
+expect sync_bpm >176
+expect sync_bpm <181
+
+# Stop holds the place while the clock runs on. Continue goes on from there.
+midi FC
+wait 12
+expect pattern 0
+expect active_voices 0
+clock 30 14
+expect seq_steps 302
+midi FB
+clock 12 14
+expect pattern 1
+expect seq_steps 304
+# Start again: from the first step.
+midi FA
+clock 4 14
+expect seq_steps 1
+
+# No clock for half a second: the scene's own tempo takes over.
+wait 1000
+expect sync_bpm 0
+expect pattern 1
+expect seq_steps >3
+midi FC
+wait 20
+expect pattern 0
+
+# A Start with no clock at all runs at the scene's tempo.
+midi FA
+wait 900
+expect seq_steps >2
+midi FC
+
+# ARP: Stop silences a held chord and Start brings it back.
+tap ARP
+turn K4 1
+key 7 down
+wait 30
+key 12 down
+wait 30
+key 7 up
+key 12 up
+expect arp_notes 2
+clock 60 21
+expect sync_bpm >115
+midi FC
+clock 12 21
+expect play_kind 0
+expect arp_notes 2
+midi FA
+clock 3 21
+expect play_kind 8
+midi FC

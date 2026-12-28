@@ -108,8 +108,12 @@ task_t *shim_cur = &tasks[0];
 uint32_t shim_task_now __attribute__((section(".noinit")));   /* the task running (a watchdog reset's breadcrumb) */
 static uint32_t ticks_ms(void) { return shim_ms(); }
 
+/* While the WiFi library keeps the main loop waiting (a join: 1.4 s), what the app cannot leave for later. */
+void (*shim_wait_turn)(void) __attribute__((section(".noinit")));   /* (RAM is full) */
+
 void shim_os_init(void)
 {
+    shim_wait_turn = 0;
     memset(tasks, 0, sizeof tasks);
     strcpy(tasks[0].name, "app_core");
     tasks[0].used = 1;
@@ -289,7 +293,17 @@ static void wait_on(int what, void *obj, int timeout_ticks)
             shim_cur->deadline = 1;
         if (timeout_ticks < 0)                    /* a yield: due now, the others go first */
             shim_cur->deadline = ticks_ms() ? ticks_ms() : 1u;
-        block();
+        if (shim_wait_turn && shim_cur == &tasks[0] && timeout_ticks >= 0) {
+            const uint32_t end = shim_cur->deadline;
+            while (!can_run(shim_cur)) {          /* in short waits, its turn between them */
+                uint32_t next = (ticks_ms() + 1u) | 1u;
+                shim_wait_turn();
+                shim_cur->deadline = end && (int32_t)(next - end) > 0 ? end : next;
+                block();
+                shim_cur->deadline = end;
+            }
+        } else
+            block();
         shim_cur->wait = ow;
         shim_cur->wobj = oo;
         shim_cur->deadline = od;

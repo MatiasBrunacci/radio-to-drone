@@ -1,0 +1,96 @@
+# DIAL: the needle off the station, static, whistle keys, lock and new signals.
+wait 200
+demo_source
+tap SEL
+wait 2500
+expect radio_audible 1
+tap HOME
+expect dial_page 1
+expect dial 1
+wait 3000
+expect dial_mix 100
+turn K3 -20
+wait 3000
+expect dial_needle 0
+expect dial_signal >95
+shot dial-tuned.png
+
+# K1 moves the needle four units a step and the station sinks.
+turn K1 10
+wait 300
+expect dial_tune 40
+expect dial_needle 40
+expect dial_signal <40
+shot dial-off.png
+turn K1 12
+wait 300
+expect dial_signal <3
+expect radio_audible 1
+
+# SEL locks on the station; a key still plays the whistle and lets go.
+tap SEL
+wait 400
+expect dial_lock 1
+expect dial_needle 0
+expect dial_signal >95
+key 12 down
+wait 300
+expect dial_needle 33
+key 12 up
+wait 300
+expect dial_needle 0
+
+# Past the edge comes another station, from the other side.
+expect tuned_item 0
+turn K1 3
+expect dial_lock 0
+expect dial_tune 100
+turn K1 1
+expect dial_tune -100
+expect tuned_item 1
+turn K1 3
+expect dial_tune -88
+
+# SELECT asks for a new signal, AUTO changes alone.
+turn SELECT 1
+expect tuned_item 2
+turn K1 25
+turn K4 4
+wait 12000
+expect tuned_item 0
+turn K4 -4
+wait 12000
+expect tuned_item 0
+
+# PLAY stops the static too. HOME leaves the radio clean.
+tap PLAY
+wait 100
+expect dial_mix 0
+wait 4000
+expect radio_audible 0
+tap PLAY
+wait 1500
+expect radio_audible 1
+tap FX
+wait 100
+expect dial 1
+tap HOME
+expect dial_page 1
+expect dial 1
+tap HOME
+wait 200
+expect dial 0
+expect dial_mix 0
+expect dial_page 0
+expect radio_audible 1
+shot dial-home.png
+tap FX
+tap HOME
+expect dial_page 0
+expect dial 0
+
+# REC on the page takes the static with it.
+tap HOME
+tap REC
+wait 2300
+expect take_frames >30000

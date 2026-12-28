@@ -594,6 +594,7 @@ point_mul(jacobian *P, const unsigned char *x, size_t xlen,
 			CCOPY(bnz & qz, &Q, &T, sizeof Q);
 			CCOPY(bnz & ~qz, &Q, &U, sizeof Q);
 			qz &= ~bnz;
+			br_fm1_yield();   /* fm1-radio (inner.h) */
 		}
 		x ++;
 	}

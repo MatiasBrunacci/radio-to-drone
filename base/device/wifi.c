@@ -238,11 +238,21 @@ static void wifi_failed(const char *why, uint32_t again_ms)
         wifi_retry_at = 1;
 }
 
+/* The library holds the main loop 1.4 s here: Stretch, which it feeds, takes its turns meanwhile (app.c). */
+extern void (*shim_wait_turn)(void);
+extern void app_wait_turn(void);
+static void wifi_enter(char *ssid, char *pass)
+{
+    shim_wait_turn = app_wait_turn;
+    wifi_enter_sta_mode(ssid, pass);
+    shim_wait_turn = 0;
+}
+
 static int wifi_scan_now(void)                    /* the library idle first: it refuses a scan while it joins */
 {
     if (wifi_st == WIFI_JOINING || wifi_st == WIFI_FAILED) {
         wifi_enter_by = 0;
-        wifi_enter_sta_mode("", "");
+        wifi_enter("", "");
     }
     if (wifi_scan_req() == 0)
         return 0;
@@ -496,7 +506,7 @@ static void wifi_poll(void)
             radio_net_stop();
         } else {
             wifi_enter_by = 0;
-            wifi_enter_sta_mode(wifi_ssid, wifi_pass);
+            wifi_enter(wifi_ssid, wifi_pass);
         }
     }
     if (wifi_st == WIFI_FAILED && wifi_retry_at && (int32_t)(shim_ms() - wifi_retry_at) >= 0 && wf_nets_count()) {

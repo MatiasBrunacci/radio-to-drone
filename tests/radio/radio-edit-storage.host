@@ -13,9 +13,9 @@ tap HOME
 tap SAVE
 tap SEL
 tap SAVE
-turn SELECT 3
+turn SELECT 2
 tap SEL
-turn SELECT 3
+turn SELECT 4
 tap SEL
 turn SELECT 1
 tap SEL
@@ -43,7 +43,6 @@ expect scene_takes 1
 expect take_frames >9000
 expect take_frames <12500
 expect take_has_signal 1
-tap HOME
 # Autoplay muted the monitor after capture. PLAY unmutes first, then stops.
 expect monitor 0
 expect scene_receiving 1
@@ -56,9 +55,9 @@ wait 1500
 expect scene_receiving 0
 expect radio_audible 0
 tap SAVE
-turn SELECT 3
+turn SELECT 2
 tap SEL
-turn SELECT 3
+turn SELECT 4
 tap SEL
 turn SELECT 1
 tap SEL

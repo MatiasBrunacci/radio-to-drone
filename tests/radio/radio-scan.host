@@ -28,10 +28,10 @@ reboot
 wait 300
 expect live_count 502
 
-# The scan row is hidden when the catalog is full.
+# The scan row is hidden when the catalog is full: MIDI IN takes its place.
 tap SAVE
 turn SELECT -1
-expect save_option 3
+expect save_option 4
 turn SELECT 1
 expect save_option 0
 expect radio_scan 0

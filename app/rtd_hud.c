@@ -50,6 +50,7 @@ static int8_t home_drawn_battery;
 static RTD_UI void hud_head(Hud h,const char *title,unsigned page,unsigned count)
 {
     if(h.origin) return;
+    unsigned columns=count>8u?(count+1u)/2u:count;
     int width=text_w(&FONT_S,title)+12;
     int battery=plat_battery();
     int hint_edge=UI_BATTERY_LEFT-6;
@@ -59,11 +60,18 @@ static RTD_UI void hud_head(Hud h,const char *title,unsigned page,unsigned count
     hud_rect(h,0,0,width,17,HUD_WHITE);
     hud_text(h,6,y,&FONT_S,title,width-12,HUD_BLACK);
     ui_battery(battery);
+    int right=hint_edge-(int)columns*6;
+    for(unsigned i=0;i<count;i++) {
+        int dot=right+2+(int)(i%columns)*6;
+        int dot_y=count>8u?3+(int)(i/columns)*7:7;
+        if(i==page) hud_rect(h,dot,dot_y,4,4,HUD_WHITE);
+        else hud_frame(h,dot,dot_y,4,4,0,HUD_DIM);
+    }
 
     if(ui_page==PG_HOME || ui_page==PG_REGION) {
         const char *net=wifi_st==WS_OFF?"WI-FI OFF":"WI-FI ON";
         home_drawn_battery=(int8_t)battery;
-        hud_text(h,hint_edge-text_w(&FONT_T,net),(17-FONT_T.h)/2,&FONT_T,net,70,HUD_DIM);
+        hud_text(h,right-4-text_w(&FONT_T,net),(17-FONT_T.h)/2,&FONT_T,net,70,HUD_DIM);
         return;
     }
 
@@ -80,19 +88,11 @@ static RTD_UI void hud_head(Hud h,const char *title,unsigned page,unsigned count
         snprintf(tag,sizeof tag,"TRACK %u / %s",slot+1u,state);
     }
 
-    unsigned columns=count>8u?(count+1u)/2u:count;
-    int right=hint_edge-(int)columns*6;
     int left=width+5;
     const felucca_font_t *tag_font=text_w(&FONT_S,tag)<=right-left?&FONT_S:&FONT_T;
     int tag_width=text_w(tag_font,tag);
     int x=mosaic_limit((240-tag_width)/2,left,right-tag_width);
     hud_text(h,x,(17-tag_font->h)/2,tag_font,tag,right-x,highlighted?HUD_RED:HUD_WHITE);
-    for(unsigned i=0;i<count;i++) {
-        int dot=right+2+(int)(i%columns)*6;
-        int dot_y=count>8u?3+(int)(i/columns)*7:7;
-        if(i==page) hud_rect(h,dot,dot_y,4,4,HUD_WHITE);
-        else hud_frame(h,dot,dot_y,4,4,0,HUD_DIM);
-    }
 }
 /* Separate actions with | and mark the end of the button label with :. */
 static RTD_UI void ui_hint_text(const char *left,const char *right,int y)
@@ -250,6 +250,7 @@ static RTD_UI unsigned hud_aporee_left(void)
        !radio_want || !mosaic_is_selected() || !radio_hz || !radio_kbps)
         return UINT16_MAX;
     uint32_t played=pcm_r-radio_memory->loop_pcm_start;
+    if((int32_t)played<0) played=0;               /* the next pass starts inside the overlap */
     uint32_t span=radio_memory->loop_pcm_span;
     if(span) return played<span?(span-played)/radio_hz:0;
     unsigned item=radio_memory->quality.catalog_item;
@@ -298,6 +299,12 @@ static RTD_UI int hud_draw_due(uint32_t elapsed)
     if(radio_memory && radio_recording && radio_resampling && mosaic_sampler_page(ui_page))
         return (ui_dirty || elapsed>=250u) && !mosaic_stretch_low_reserve() &&
             (radio_st!=RS_PLAYING || pcm_w-pcm_r>=3u*1152u);
+    /* The dial changes station under any page. With Stretch playing, frames give way to its reserve. */
+    if(radio_memory && radio_memory->dial.on && ui_page!=PG_HOME && mosaic_stretch_reserve_below(UINT32_MAX))
+        return elapsed>=(ui_dirty?100u:250u) &&
+            (elapsed>=1000u || !mosaic_stretch_reserve_below(ST_RATE*160u/1000u));
+    /* On any page a frame can wait briefly for a track about to run dry. */
+    if(elapsed<300u && mosaic_stretch_low_reserve()) return 0;
     if(ui_page==PG_FILTER || (ui_page==PG_PATTERN && radio_memory && mosaic_patpage==PAT_MIX))
         return ui_dirty || elapsed>=(plat_cpu_pct()>=64u?250u:100u);
     if(mosaic_sampler_page(ui_page) && radio_memory && !radio_recording && radio_want &&
@@ -507,34 +514,6 @@ static RTD_UI void hud_globe_line(Hud h,int x,int y,int a,int b,uint16_t color)
     hud_line(h,x,y,a,b,color);
 }
 
-static RTD_UI void intro_globe_prepare(unsigned frame)
-{
-    GlobeFrame globe={0};
-    globe.center_lat=180000;
-    globe.center_lon=((int)(frame/4u)*4-30)*10000;
-    float lon=hud_rad(globe.center_lon);
-    globe.sin_lat=5063;
-    globe.cos_lat=15582;
-    globe.sin_lon=(int32_t)(fm_sinf(lon)*16384);
-    globe.cos_lon=(int32_t)(fm_cosf(lon)*16384);
-    lcd_sync();
-    uint8_t run_stretch=stretch_between_strips;
-    stretch_between_strips=0;
-    hud_globe_project(&globe);
-    stretch_between_strips=run_stretch;
-}
-
-static RTD_UI void intro_globe_draw(int top,uint16_t coast,uint16_t rim)
-{
-    Hud h={top+GLOBE_Y-INTRO_CENTER_Y,0};
-    for(unsigned i=0;i<globe_cache_segments;i++) {
-        const uint8_t *line=globe_coast+COAST_SEGMENT_BYTES*i;
-        hud_globe_line(h,line[0],line[1],line[2],line[3],coast);
-    }
-    for(unsigned i=0;i<96;i++)
-        hud_globe_line(h,globe_rim[i][0],globe_rim[i][1],globe_rim[i+1u][0],globe_rim[i+1u][1],rim);
-}
-
 static RTD_UI void hud_globe_target(Hud h,int x,int y,int active)
 {
     if(!active) {
@@ -613,7 +592,7 @@ static RTD_UI void hud_radio(Hud h,const GlobeFrame *g)
     int algo_top=knobs?153:194;
     int bottom=h.origin+(int)cv_h;
     if(h.origin<226 && bottom>STATION_TOP) hud_globe(h,g);
-    hud_head(h,"RADIO",0,0);
+    hud_head(h,"RADIO",0,2);
     int unavailable=mosaic_source==SOURCE_APOREE && radio_memory->quality.unavailable;
     if(h.origin<STATION_END && bottom>STATION_TOP) {
         char status[48], fitted[48], quality[20], coords[28];
@@ -1316,7 +1295,7 @@ static const char *hud_orbit(Hud h,int shifted)
     }
     if(shifted) {
         hud_number(h,0,"LEN",phrase->length,"",1,RADIO_STEPS);
-        hud_number(h,1,"BPM",mosaic.bpm,"",40,240);
+        hud_number(h,1,radio_memory->sync.bpm?"MIDI":"BPM",mosaic_tempo(),"",40,240);
         hud_number(h,2,"SWING",phrase->swing,"%",0,ORBIT_MAX_SWING);
         hud_number(h,3,"OFFSET",head->start%phrase->length,"",0,RADIO_STEPS-1);
         return "OCT-:HEAD|ALGO:SCALE";
@@ -1520,6 +1499,53 @@ static RTD_UI void hud_arp(Hud h)
     hud_choice(h,3,"HOLD",arp->hold?"ON":"OFF");
 }
 
+static RTD_UI void hud_dial(Hud h)
+{
+    enum { MID=120, REACH=106, TOP=64, BASE=172 };
+    RadioDial *d=&radio_memory->dial;
+    int bottom=h.origin+(int)cv_h;
+    if(!h.origin) d->drawn=!d->power?d->target:d->detune+(d->detune<0?-d->arrive:d->arrive);
+    hud_head(h,"DIAL",1,2);
+    if(h.origin<56 && bottom>18) {
+        const char *state=d->lock?"LOCK":!d->power?"OFF":mosaic_receiving()?"ON AIR":"SEEKING";
+        int width=text_w(&FONT_T,state),tuned=d->power && !radio_demo_on;
+        hud_text(h,8,21,&FONT_S,d->power?mosaic_on_air():"PLAY TO START",224,HUD_WHITE);
+        if(tuned) hud_text(h,8,40,&FONT_T,ap_now.place,210-width,HUD_DIM);
+        hud_text(h,232-width,40,&FONT_T,state,width,d->lock || !d->power?HUD_DIM:HUD_RED);
+    }
+    if(h.origin<183 && bottom>56) {
+        hud_frame(h,7,57,226,122,4,HUD_DIM);
+        hud_text(h,18,61,&FONT_T,mosaic_sources[mosaic_source],90,HUD_DIM);
+        for(int x=-10;x<=10;x++) {
+            int at=MID+x*REACH/10;
+            hud_line(h,at,x%5?BASE:BASE-5,at,BASE+3,x%5?HUD_GRID:HUD_DIM);
+        }
+        /* Static: more dots the further the needle is from the station. */
+        uint32_t rng=(plat_ms()/90u+1u)*2654435761u;
+        unsigned dots=d->power?(unsigned)((float)d->hiss*(.2f+1.8f*(1-d->signal))):0;
+        while(dots--) {
+            rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;
+            int x=(int)(rng%213u),spread=(int)(rng>>9&63u)-(int)(rng>>16&63u);
+            hud_pixel(h,14+x,118+spread*3/4,HUD_DIM);
+        }
+        int previous=BASE-6;
+        for(int x=0;x<=2*REACH;x+=4) {
+            float q=(float)(x-REACH)*(3.0f/REACH);
+            q*=q;
+            int y=BASE-6-(int)(92.0f/(1+q*q));
+            if(x) hud_line(h,MID-REACH+x-4,previous,MID-REACH+x,y,HUD_WHITE);
+            previous=y;
+        }
+        int x=MID+(int)(fm_clampf(d->drawn,-1,1)*REACH);
+        hud_rect(h,x-1,TOP,2,BASE-TOP+4,HUD_RED);
+    }
+    static const char *const rates[DIAL_RATES]={"OFF","60 S","30 S","15 S","8 S"};
+    hud_number(h,0,"TUNE",d->tune,"",-100,100);
+    hud_number(h,1,"STATIC",d->hiss,"%",0,100);
+    hud_number(h,2,"DRIFT",d->drift,"%",0,100);
+    hud_choice(h,3,"AUTO",rates[d->rate]);
+    hud_footer(h,"SELECT:NEW|SEL:LOCK","KEYS:TUNE");
+}
 static RTD_UI void hud_pattern(Hud h)
 {
     unsigned channel=mosaic_surface_channel();
@@ -1563,7 +1589,7 @@ static RTD_UI void hud_pattern(Hud h)
     switch(mosaic_patpage) {
     case PAT_STEPS:
         hud_steps(h);
-        hud_number(h,0,"BPM",mosaic.bpm,"",40,240);
+        hud_number(h,0,radio_memory->sync.bpm?"MIDI":"BPM",mosaic_tempo(),"",40,240);
         if(channel==RADIO_INPUT) hud_column(h,1,"RADIO","GATE",0);
         else hud_number(h,1,"HIT",mosaic_hit,"",0,l->slices?l->slices:1);
         footer="PRESET:LAYER|KEYS:STEPS";break;
@@ -1641,6 +1667,15 @@ static RTD_UI void hud_overlay(Hud h)
     int replace=mosaic_bank==REPLACE_MENU;
     int x=replace?22:wifi_prompt?25:35, y=replace?76:wifi_prompt?78:resample?47:59;
     int width=240-2*x, height=replace?83:wifi_prompt?84:resample?137:119;
+    /* Lists of SAVE: a thin line opens each group in the mask. */
+    unsigned midi_item=SAVE_SCAN+live_scan_needed(),count=0,groups=0;
+    if(mosaic_bank==SAVE_MENU && radio_memory->edit_page<EDIT_TARGET) {
+        int root=radio_memory->edit_page==EDIT_ROOT;
+        count=root?midi_item+1u:EDIT_ACTIONS;
+        groups=root?1u<<SAVE_USB|1u<<midi_item:1u<<RESET_SOUND;
+        height=14+(int)count*20+(root?14:7);
+        y=114-height/2;
+    }
     hud_rect(h,x,y,width,height,HUD_PANEL);
     hud_frame(h,x,y,width,height,5,HUD_DIM);
     if(replace) {
@@ -1656,16 +1691,13 @@ static RTD_UI void hud_overlay(Hud h)
         hud_text(h,38,117,&FONT_T,"HOLD OCT- AND PRESS GLO",164,HUD_WHITE);
         hud_text(h,38,135,&FONT_T,"THEN SEL FOR NETWORKS",164,HUD_DIM);
     } else if(mosaic_bank==SAVE_MENU) {
-        static const char *const actions[]={"SAVE SCENE","LOAD SCENE","IMPORT USB AUDIO","EDIT SCENE","SCAN RADIOS"};
+        static const char *const actions[]={"SAVE SCENE","LOAD SCENE","EDIT SCENE","IMPORT USB AUDIO","SCAN RADIOS"};
+        static const char *const midi[]={"MIDI IN: ANY CH","MIDI IN: CH 1-4"};
         static const char *const confirm[]={"CANCEL","CONFIRM"};
         unsigned page=radio_memory->edit_page,target=radio_memory->edit_target;
         const char *const *items=actions;
-        unsigned count=4u+live_scan_needed();
-        int row=68;
-        if(page==EDIT_ACTION) {
-            items=edit_actions;
-            count=EDIT_ACTIONS;
-        }
+        int row=count?y+7:68;
+        if(page==EDIT_ACTION) items=edit_actions;
         if(page==EDIT_TARGET) {
             items=radio_memory->edit_action==CLEAR_SEQUENCE?edit_rows:edit_tracks;
             count=mosaic_target_count();
@@ -1679,6 +1711,9 @@ static RTD_UI void hud_overlay(Hud h)
             if(radio_memory->edit_action==NEW_SCENE) {
                 hud_text(h,51,88,&FONT_T,"LOSE UNSAVED EDITS",140,HUD_WHITE);
                 hud_text(h,51,106,&FONT_T,"ALL TAKES / MIX RESET",140,HUD_DIM);
+            } else if(radio_memory->edit_action==RESET_SOUND) {
+                hud_text(h,51,88,&FONT_T,"TRACKS / MIX / FX",140,HUD_WHITE);
+                hud_text(h,51,106,&FONT_T,"KEEP TAKES + STEPS",140,HUD_DIM);
             } else if(radio_memory->edit_action==CLEAR_SEQUENCE) {
                 hud_text(h,51,88,&FONT_T,edit_rows[target],140,HUD_WHITE);
                 hud_text(h,51,106,&FONT_T,target>RADIO_INPUT?"CLEAR SHARED NOTES":"KEEP SOUND",140,HUD_DIM);
@@ -1691,8 +1726,10 @@ static RTD_UI void hud_overlay(Hud h)
         }
         for(unsigned i=0;i<count;i++,row+=20) {
             int selected=i==mosaic_bank_item;
+            if(groups>>i&1u) {hud_line(h,43,row+3,196,row+3,HUD_GRID);row+=7;}
             if(selected) hud_rect(h,43,row,154,20,HUD_DARK_RED);
-            hud_text(h,51,row+2,&FONT_S,items[i],140,selected?HUD_WHITE:HUD_DIM);
+            const char *item=!page && i==midi_item?midi[radio_memory->midi_split]:items[i];
+            hud_text(h,51,row+2,&FONT_S,item,140,selected?HUD_WHITE:HUD_DIM);
         }
     } else {
         hud_text(h,51,resample?54:66,&FONT_T,resample?"RESAMPLE TO":"RECORD RADIO TO",140,HUD_WHITE);
@@ -1731,6 +1768,7 @@ static RTD_UI void mosaic_draw(void)
         Hud h={(int)y,0};
         cv_begin(240,rows,HUD_BLACK);
         if(home) hud_radio(h,&frame.globe);
+        else if(ui_page==PG_DIAL) hud_dial(h);
         else if(mosaic_sampler_page(ui_page)) hud_sampler(h);
         else if(ui_page==PG_FILTER) hud_fx(h,&frame.filter);
         else hud_pattern(h);
@@ -1743,3 +1781,5 @@ static RTD_UI void mosaic_draw(void)
     hud_draw_ticks+=plat_ticks24()-started;
     hud_draw_calls++;
 }
+
+#include "rtd_intro.c"

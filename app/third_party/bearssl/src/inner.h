@@ -79,7 +79,7 @@
  * of 8 (so that decoding an integer with that many bytes does not
  * overflow).
  */
-#define BR_MAX_EC_SIZE   528
+#define BR_MAX_EC_SIZE   384   /* fm1-radio: P-521 is not offered; its room put the handshake near the end of its stack */
 
 /*
  * Some macros to recognize the current architecture. Right now, we are

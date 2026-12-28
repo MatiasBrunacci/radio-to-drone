@@ -1,0 +1,116 @@
+# MIDI controllers and channels. base_N: 0-3 grain, 4 cutoff, 5 pan (100 = centre), 6 level, 7 delay, 8 reverb.
+wait 200
+tap SEQ
+tap SEL
+tap EDIT
+press OCT-
+release OCT-
+expect slot 0
+expect midi_split 0
+
+# Any channel moves the selected track.
+midi B0 07 7F
+wait 12
+expect base_6 100
+midi B5 07 40
+wait 12
+expect base_6 50
+midi B0 0A 00
+wait 12
+expect base_5 0
+midi B0 0A 40
+wait 12
+expect base_5 100
+midi B0 0A 7F
+wait 12
+expect base_5 200
+midi B0 5B 7F
+midi B0 5E 40
+wait 12
+expect base_8 100
+expect base_7 50
+midi B0 14 10
+midi B0 15 20
+midi B0 16 30
+midi B0 17 7F
+wait 12
+expect base_0 16
+expect base_1 32
+expect base_2 48
+expect base_3 127
+midi B0 01 05
+wait 12
+expect base_0 5
+# CUTOFF turns the filter on. An unknown controller changes nothing.
+midi B0 4A 30
+midi B0 47 2A
+midi B0 66 11
+wait 12
+expect track_filter 1
+expect base_4 48
+expect track_res 42
+
+# MORPH in MANUAL: the controller moves the side in view.
+tap LFO
+press OCT-
+turn K2 -2
+turn K2 1
+turn K4 -1
+release OCT-
+midi B0 4A 64
+wait 12
+expect now_4 100
+expect base_4 48
+press OCT-
+turn K2 -2
+release OCT-
+expect now_4 48
+
+# SAVE > MIDI IN: one channel for each track, 4 for the radio.
+tap SAVE
+turn SELECT -1
+shot midi-menu.png
+tap SEL
+expect midi_split 1
+wait 60
+shot midi-menu-split.png
+tap HOME
+midi B1 07 00
+midi B3 07 7F
+midi B3 0A 7F
+midi B3 5E 7F
+midi B3 14 7F
+midi B4 07 01
+wait 12
+expect slot 0
+expect base_6 50
+expect radio_level 100
+expect radio_delay_send 100
+midi 91 3C 7F
+midi 93 3C 7F
+wait 12
+expect play_kind 0
+expect active_voices 1
+# The same note on two channels: each release finds its own track.
+midi 90 3C 7F
+wait 12
+expect active_voices 2
+midi B1 7B 00
+wait 40
+expect active_voices 1
+expect play_kind 1
+midi B0 7B 00
+wait 40
+expect active_voices 0
+turn PRESET 1
+expect slot 1
+expect base_6 0
+
+# The setting survives a restart, and switches back.
+reboot
+wait 300
+expect midi_split 1
+tap SAVE
+turn SELECT -1
+tap SEL
+expect midi_split 0

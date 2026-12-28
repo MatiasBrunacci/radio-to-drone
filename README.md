@@ -6,7 +6,7 @@
 
 [Try it in your browser](https://matiasbrunacci.github.io/radio-to-drone/#emulator) · [Watch the trailer](https://matiasbrunacci.github.io/radio-to-drone/#demo) · [Installation guide](docs/release.md) · [Install via The Firmware Hub](https://thefirmwarehub.com/#fw-radiotodrone) · [Read the illustrated manual](https://matiasbrunacci.github.io/radio-to-drone/#manual)
 
-[What changed in 1.2.2](CHANGELOG.md) · [User manual](docs/manual.md) · [Browser build](tools/browser-emulator/README.md)
+[What changed in 1.3.0](CHANGELOG.md) · [User manual](docs/manual.md) · [Browser build](tools/browser-emulator/README.md)
 
 ## What you can do
 
@@ -14,6 +14,8 @@
 - **Edit the active scene.** Use **SAVE → EDIT SCENE** to clear a take, a STEPS row, the shared ORBIT phrase, or a track. **NEW SCENE** resets the active scene and keeps the selected radio source and its playback state.
 - **Capture and transform.** Record into three tracks. Use **Clip** to trim and loop, **Grain** to scatter a fragment, or **Stretch** to turn it into a sustained texture.
 - **Build a scene.** Sequence with **Steps**, **Euclid**, or **Orbit**. Animate parameters with **Morph**, mix the three tracks and the live radio channel, then shape them with filter, delay, and plate reverb.
+- **Play it with MIDI.** Send notes, knobs, and clock over USB or the MIDI IN jack. Each track plays its own engine, and STEPS, EUCLID, ORBIT, ARP, and delay can follow an external clock.
+- **Play the radio itself.** Press **HOME** again to open **DIAL**, drift between stations through static, and record what you hear.
 - **Shape the resonance.** On DELAY, hold **OCT−** and turn **K2** to [COMB](https://matiasbrunacci.github.io/radio-to-drone/#comb). Each track and the radio can send audio to the shared 1–11 ms delay.
 
 ## Your first soundscape
@@ -29,7 +31,7 @@ To hear the built-in example on hardware, start with empty tracks, press **SEQ**
 
 Run `bash build.sh host` with Python 3 and Pillow, a C compiler, and FFmpeg. It runs the native simulator scenarios and writes their output to `build/`.
 
-For an FM-1 build, set `AC79_SDK` to the JieLi AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. To reproduce the packaged build from its source snapshot, run `RADIO_BUILD_REVISION=543f616d bash build.sh device`.
+For an FM-1 build, set `AC79_SDK` to the JieLi AC79 SDK and `JIELI_TOOLCHAIN` to the Linux pi32v2 toolchain, then run `bash build.sh device`. The app and update loader are packaged together in `app/build/`. To reproduce the packaged build from its source snapshot, run `RADIO_BUILD_REVISION=740f0951 bash build.sh device`.
 
 ## Credits and licensing
 

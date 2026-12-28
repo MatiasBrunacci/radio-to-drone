@@ -1,0 +1,102 @@
+# MIDI notes: any channel plays the selected track with its own engine.
+wait 200
+tap SEQ
+tap SEL
+tap EDIT
+expect slot 0
+expect edit_page 0
+expect play_kind 0
+
+# CLIP, one-shot: middle C is the take as recorded. The key's release does not cut it.
+midi 90 3C 7F
+wait 12
+expect play_kind 1
+expect arp_stride 11888
+expect voice_velocity 100
+midi 80 3C 40
+wait 60
+expect play_kind 1
+midi 9F 48 40
+wait 12
+expect arp_stride 23777
+expect voice_velocity 25
+# Two octaves are the limit: a higher C sounds in the top one.
+midi 90 54 7F
+wait 12
+expect arp_stride 47554
+midi 90 60 7F
+wait 12
+expect arp_stride 47554
+midi B0 7B 00
+wait 40
+expect play_kind 0
+
+# CLIP, loop: it sounds while its key is held. The last key wins.
+spin K3 1
+midi TRS 90 3C 7F
+wait 1500
+expect play_kind 1
+midi TRS 90 3E 7F
+wait 12
+midi TRS 80 3C 00
+wait 60
+expect play_kind 1
+# Another track selected meanwhile: the release still finds its voice.
+turn PRESET 1
+midi 90 3E 00
+wait 40
+expect active_voices 0
+
+# PLAY starts a voice of its own: a stray release leaves it alone.
+turn PRESET -1
+tap PLAY
+expect play_kind 1
+midi 80 3E 00
+wait 40
+expect play_kind 1
+tap PLAY
+expect play_kind 0
+
+# GRAIN: the note adds to the track's pitch and the scene keeps its own.
+turn PRESET 1
+tap EDIT
+expect edit_page 1
+spin K3 1
+midi 90 3C 7F
+wait 20
+expect play_kind 2
+expect grain_stride 11888
+midi 90 48 7F
+wait 12
+expect grain_stride 23777
+midi 80 48 00
+wait 40
+
+# STRETCH: starts from the main loop, a held loop changes pitch without a new start.
+turn PRESET 1
+tap EDIT
+tap EDIT
+expect edit_page 2
+midi 90 3C 7F
+wait 400
+expect play_kind 6
+expect stretch_pitch_live 0
+midi 90 43 7F
+wait 400
+expect play_kind 6
+expect stretch_pitch_live 700
+expect stretch_underruns 0
+midi B0 7B 00
+wait 60
+expect play_kind 0
+
+# A master clock and a dense stream are drained: the queue never fills.
+clock 300 1
+tap EDIT
+expect edit_page 0
+midi 90 3C 7F
+wait 12
+expect play_kind 1
+midi B0 78 00
+wait 40
+expect active_voices 0

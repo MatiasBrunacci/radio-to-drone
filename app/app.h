@@ -30,7 +30,7 @@ int app_host_cmd(const char *cmd,const char *a,const char *b,const char *c,const
 #define FM1B_UAC_RING_POOL 1             /* USB audio's ring in the pool: the RAM is full (fm1-base unity.c) */
 #define APP_WIFI_TX_RATES 0x7FFu          /* WiFi sends at 1 .. 18M and MCS0-2 (21.7M) only: the fast rates fail at
                                          * the FM-1's range (-75 dBm and under), and a stream needs < 1M */
-#define FM1B_TRS 0                       /* no MIDI in from the jack: a radio (the flash goes to the places) */
+#define FM1B_TRS 1                       /* MIDI in from the jack, beside USB's */
 
 /* the store: the panel calibration (the platform's), the radio's address and calibration (OBJ_BLE), the networks
  * kept (OBJ_WIFI), the station of the last session and the synth's settings (OBJ_RADIO), the favorites (OBJ_FAV:

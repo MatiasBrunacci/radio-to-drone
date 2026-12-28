@@ -61,6 +61,8 @@ static void stream_crypto_yield(void);
 extern int snprintf(char *buf, unsigned long sz, const char *f, ...);
 extern void *malloc(unsigned long n);
 extern void free(void *p);
+extern void shim_stacks_release_returned(void);
+extern uint32_t radio_loop_skip(void);              /* radio.c: what to leave out at the start of a next pass */
 extern void radio_entropy(uint8_t *p, unsigned n);   /* the app's: timing and converter noise */
 extern void os_time_dly(int ticks);
 void br_fm1_yield(void) { os_time_dly(0); }        /* BearSSL's long computations let WiFi's tasks run (inner.h) */
@@ -150,7 +152,10 @@ static conn_t sc = {-1, 0, 0, radio_net_why};
 volatile uint32_t radio_loop_at; /* boundary in the compressed ring, cleared by the decoder */
 volatile uint32_t radio_file_size;
 static uint32_t file_start;
-static uint8_t loop_file;
+static uint8_t loop_file;                         /* LOOP_* */
+/* A repeating file asks for its next pass while this one still arrives. The server
+ * sends a short file to its own queue at once and closes an idle connection 5 s later. */
+enum { LOOP_FILE = 1, LOOP_KEEP = 2, LOOP_ASKED = 4 };   /* it repeats, the server keeps the connection, asked ahead */
 enum { FILE_ETAG_BYTES = 48 };
 #define file_etag (url + URL_MAX)
 
@@ -188,6 +193,29 @@ static const uint16_t SUITES[] = {
     BR_TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, BR_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
     BR_TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, BR_TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384};
 
+/* Some servers take P-384 only. It is offered after such a refusal, and never before: a server that takes
+ * both could choose it, and it costs several times P-256. P-256 keeps its own faster code. */
+static uint8_t tls_p384 __attribute__((section(".noinit")));   /* (RAM is full; radio_task sets it) */
+static const br_ec_impl *ec_for(int curve) { return curve == BR_EC_secp256r1 ? &br_ec_p256_m31 : &br_ec_prime_i31; }
+static const unsigned char *ec2_generator(int curve, size_t *len) { return ec_for(curve)->generator(curve, len); }
+static const unsigned char *ec2_order(int curve, size_t *len) { return ec_for(curve)->order(curve, len); }
+static size_t ec2_xoff(int curve, size_t *len) { return ec_for(curve)->xoff(curve, len); }
+static uint32_t ec2_mul(unsigned char *G, size_t n, const unsigned char *x, size_t xlen, int curve)
+{
+    return ec_for(curve)->mul(G, n, x, xlen, curve);
+}
+static size_t ec2_mulgen(unsigned char *R, const unsigned char *x, size_t xlen, int curve)
+{
+    return ec_for(curve)->mulgen(R, x, xlen, curve);
+}
+static uint32_t ec2_muladd(unsigned char *A, const unsigned char *B, size_t n, const unsigned char *x, size_t xlen,
+                           const unsigned char *y, size_t ylen, int curve)
+{
+    return ec_for(curve)->muladd(A, B, n, x, xlen, y, ylen, curve);
+}
+static const br_ec_impl EC_P256_P384 = {1u << BR_EC_secp256r1 | 1u << BR_EC_secp384r1, ec2_generator, ec2_order,
+                                        ec2_xoff, ec2_mul, ec2_mulgen, ec2_muladd};
+
 static int tls_open(conn_t *c, const char *host)
 {
     br_ssl_engine_context *e;
@@ -195,6 +223,10 @@ static int tls_open(conn_t *c, const char *host)
     if (tls_taken)
         return -2;                                /* the other task holds it */
     c->buf = malloc(BR_SSL_BUFSIZE_MONO);
+    if (!c->buf) {                                /* a finished task's kept stack may split the room: give those back */
+        shim_stacks_release_returned();
+        c->buf = malloc(BR_SSL_BUFSIZE_MONO);
+    }
     if (!c->buf)
         return -1;
     tls_taken = 1;
@@ -204,7 +236,7 @@ static int tls_open(conn_t *c, const char *host)
     br_ssl_engine_set_versions(e, BR_TLS12, BR_TLS12);
     br_ssl_engine_set_suites(e, SUITES, sizeof SUITES / sizeof SUITES[0]);
     br_ssl_engine_set_rsavrfy(e, &br_rsa_i31_pkcs1_vrfy);
-    br_ssl_engine_set_ec(e, &br_ec_p256_m31);
+    br_ssl_engine_set_ec(e, c == &sc && tls_p384 ? &EC_P256_P384 : &br_ec_p256_m31);
     br_ssl_engine_set_ecdsa(e, &br_ecdsa_i31_vrfy_asn1);
     br_ssl_engine_set_hash(e, br_sha1_ID, &br_sha1_vtable);
     br_ssl_engine_set_hash(e, br_sha256_ID, &br_sha256_vtable);
@@ -264,6 +296,11 @@ static int conn_write(conn_t *c, const void *b, unsigned n)
         return -1;
     }
     return 0;
+}
+
+static int conn_can_write(conn_t *c)              /* between records: TLS reads and writes share one buffer */
+{
+    return !c->tls || (br_ssl_engine_current_state(&c->tls->cc.eng) & (BR_SSL_SENDAPP | BR_SSL_RECVAPP)) == BR_SSL_SENDAPP;
 }
 
 /* "http[s]://host[:port]/path" */
@@ -345,22 +382,46 @@ static int conn_connect(conn_t *c, int s, const struct sockaddr_in *a)
     return 0;
 }
 
+static __attribute__((noinline)) int http_ask(conn_t *c, const char *host, const char *path, const char *range, int json)
+{
+    char req[640];
+    int n = snprintf(req, sizeof req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: FM-1 Net/0.1\r\n%s"
+                 "%sConnection: %s\r\n\r\n", path, host,
+                 json ? "Accept: application/json\r\nX-Requested-With: XMLHttpRequest\r\nReferer: https://aporee.org/maps/\r\n" : "Icy-MetaData: 0\r\nAccept: */*\r\n", range,
+                 !json && loop_file ? "keep-alive" : "close");
+    return n < 0 || (unsigned)n >= sizeof req || conn_write(c, req, (unsigned)n) ? -1 : 0;
+}
+
+static __attribute__((noinline)) void http_ask_ahead(void)
+{
+    char host[64];
+    const char *path;
+    int port, secure;
+    if (!split(url, host, sizeof host, &port, &path, &secure) && !http_ask(&sc, host, path, "", 0))
+        loop_file |= LOOP_ASKED;
+    else
+        loop_file &= ~LOOP_KEEP;
+}
+
 static int http_open(conn_t *c, char *u, unsigned umax, int json)
 {
-    char host[64], req[640], line[URL_MAX];
+    char host[64], req[40], line[URL_MAX];
     const char *path;
-    int port, s, n = 0, status = 0, secure, rc;
+    int port, s, status = 0, secure, rc;
     uint32_t t_hs;                                /* when the request (and so the handshake) began */
     struct hostent *he;
     struct sockaddr_in a;
     char type[40] = {0}, etag[FILE_ETAG_BYTES] = {0};
     uint32_t length = 0, first = 0, last = 0, total = 0;
     uint32_t offset = !json && radio_file_size ? radio_wr - file_start : 0;
-    int encoded = 0;
+    int encoded = 0, reuse = !json && c->sock >= 0, asked = reuse && (loop_file & LOOP_ASKED);
+    if (!json)
+        loop_file &= LOOP_FILE;
     if (split(u, host, sizeof host, &port, &path, &secure)) {
         why_to(c->why, "not an http(s):// url");
         return -1;
     }
+    if (!reuse) {
     he = gethostbyname(host);
     if (!he || !he->h_addr_list || !he->h_addr_list[0]) {
         why_to(c->why, "dns failed");
@@ -393,22 +454,20 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
         why_to(c->why, rc == -2 ? "tls busy" : "tls: no memory");
         return -1;
     }
+    }
     line[0] = 0;
     if (offset)
         snprintf(line, sizeof line, "Range: bytes=%lu-\r\nIf-Range: %s\r\n",
                  (unsigned long)offset, file_etag);
-    n = snprintf(req, sizeof req, "GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: FM-1 Net/0.1\r\n%s"
-                 "%sConnection: close\r\n\r\n", path, host,
-                 json ? "Accept: application/json\r\nX-Requested-With: XMLHttpRequest\r\nReferer: https://aporee.org/maps/\r\n" : "Icy-MetaData: 0\r\nAccept: */*\r\n", line);
     t_hs = shim_ms();
-    if (n < 0 || (unsigned)n >= sizeof req || conn_write(c, req, (unsigned)n)) {        /* for https, the handshake happens here */
+    if (!asked && http_ask(c, host, path, line, json)) {        /* for https, the handshake happens here */
         conn_close(c);
         if (!c->why[0] || !secure)
             why_to(c->why, "send failed");
         shim_log(c->why);
         return -1;
     }
-    if (secure) {
+    if (secure && !reuse) {
         char b[32];
         snprintf(b, sizeof b, "tls up after %lu ms", (unsigned long)(shim_ms() - t_hs));
         shim_log(b);
@@ -489,6 +548,9 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
                     }
                 }
             }
+        } else if (!json && loop_file && ieq_prefix(line, "connection:")) {
+            if (has_word(line, "keep-alive"))
+                loop_file |= LOOP_KEEP;
         } else if (!json && ieq_prefix(line, "etag:")) {
             const char *v = header_value(line + 5);
             unsigned len = strlen(v);
@@ -550,14 +612,29 @@ static int http_open(conn_t *c, char *u, unsigned umax, int json)
 static void radio_task(void *arg)
 {
     int tries, rc = -1;
+    uint32_t skip = 0;
     (void)arg;
     running = 1;
 open_file:
     radio_net_state = RN_CONNECTING;
+    tls_p384 = 0;
     for (tries = 0; tries < 4 && !stop_req; tries++) {
+        int reuse = sc.sock >= 0;
         rc = http_open(&sc, url, URL_MAX, 0);
+        if (rc == -1 && reuse) {                  /* the server closed it meanwhile: a new one */
+            sc.why[0] = 0;
+            tries--;
+            continue;
+        }
+        if (rc == -1 && !tls_p384 && !strcmp(sc.why, "tls error 296")) {   /* the server's handshake_failure */
+            sc.why[0] = 0;
+            tls_p384 = 1;
+            tries--;
+            continue;
+        }
         if (rc != 1)
             break;
+        tls_p384 = 0;
     }
     if (rc != 0) {
         radio_net_state = rc == -2 ? RN_UNPLAYABLE : RN_ERROR;
@@ -571,12 +648,16 @@ open_file:
             if (loop_file) {
                 if (radio_loop_at) { os_time_dly(1); continue; }
                 radio_loop_at = file_start = radio_wr;
-                conn_close(&sc);
+                skip = radio_loop_skip();
+                if (!(loop_file & LOOP_KEEP))
+                    conn_close(&sc);
                 goto open_file;
             }
             radio_net_state = RN_ENDED;
             break;
         }
+        if ((loop_file & (LOOP_KEEP | LOOP_ASKED)) == LOOP_KEEP && radio_file_size && conn_can_write(&sc))
+            http_ask_ahead();
         uint32_t used = radio_wr - radio_rd, room = ring_size - used, at = radio_wr % ring_size, n;
         int got;
         if (room < 1460u) {                       /* full: let the decoder catch up */
@@ -590,6 +671,8 @@ open_file:
             n = 2920u;
         if (n > remaining)
             n = remaining;
+        if (skip && n > skip)
+            n = skip;
         uint32_t before=plat_ticks24();
         stream_timing_active=1;
         got = conn_read(&sc, ring + at, n);
@@ -606,7 +689,11 @@ open_file:
             break;
         }
         stream_timing[TLS_BYTES]+=(uint32_t)got;
-        radio_wr += (uint32_t)got;
+        if (skip) {                               /* before the file's first sound: not kept */
+            skip -= (uint32_t)got;
+            file_start -= (uint32_t)got;
+        } else
+            radio_wr += (uint32_t)got;
         /* A file server can send the entire reserve in one burst. Give decoding
          * and WiFi a turn even when recv() never needs to wait. */
         os_time_dly(0);

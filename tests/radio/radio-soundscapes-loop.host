@@ -83,6 +83,9 @@ expect radio_length_match 1
 press OCT-
 turn K2 1
 turn K3 1
+expect radio_loop_fade 140
+turn K4 1
+expect radio_loop_fade 35
 turn K4 2
 release OCT-
 expect radio_region_filter 1

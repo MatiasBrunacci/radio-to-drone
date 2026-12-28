@@ -9,12 +9,12 @@
 #include "fm1_uart.h"           /* registers (felucca-bsp chip/; the host test adds it to its include path) */
 
 #define UM_RING 128u
-static volatile uint8_t um_ring[UM_RING] __attribute__((aligned(16)));
+static volatile uint8_t um_ring[UM_RING] __attribute__((aligned(16),section(".noinit")));   /* the RAM is full */
 static struct {
     uint32_t rd, pend;
     uint32_t bytes, drops, msgs;
     uint8_t st, need, got, d0, sysex;
-} um;
+} um __attribute__((section(".noinit")));
 
 static int um_put(uint32_t pkt)                    /* into midi_in_q (usb.c): 0 = full */
 {
@@ -28,6 +28,8 @@ static int um_put(uint32_t pkt)                    /* into midi_in_q (usb.c): 0 
 
 static void uart_midi_init(void)                   /* before TIMER5 starts: PORTH read-modify-write */
 {
+    um.rd = um.pend = um.bytes = um.drops = um.msgs = 0;   /* .noinit keeps the last run's */
+    um.st = um.need = um.got = um.d0 = um.sysex = 0;
     fm1_uart1_midi_init(um_ring, UM_RING);
 }
 

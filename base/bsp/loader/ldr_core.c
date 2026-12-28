@@ -236,9 +236,9 @@ static int ldr_seed_catalog(uint32_t source, const uint16_t *sc, uint8_t *sec, u
     }
     if (active) {
         if (ldr_fread(active, sec, LDR_CATALOG_HEADER)) return -8;
-        /* Official 1.0.9, 1.0.10-1.1, 1.2.0 and 1.2.1-dev payloads. Leave custom catalogs untouched. */
+        /* Official 1.0.9, 1.0.10-1.1, 1.2.0, 1.2.1-dev, 1.2.1-1.2.2 and 1.3.0-dev payloads. Leave custom catalogs untouched. */
         uint32_t crc = ota_rd32(sec + 8), stations = ota_rd16(sec + 14);
-        if (crc != 0xb2fc41c4u && crc != 0xdabfd445u && crc != 0x1a926083u && crc != 0x7574c4e6u) return 0;
+        if (crc != 0xb2fc41c4u && crc != 0xdabfd445u && crc != 0x1a926083u && crc != 0x7574c4e6u && crc != 0x8d98e435u && crc != 0xdd72d3e6u) return 0;
         if (ota_read(source, sec, 512)) return -7;
         if (ota_rd16(sec + 14) < stations || ota_rd32(sec + 8) == crc) return 0;
         if (!++generation) generation = 1u;

@@ -1,4 +1,4 @@
-# Radio To Drone 1.2.2 user manual
+# Radio To Drone 1.3.0 user manual
 
 Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine.
 
@@ -49,6 +49,23 @@ LENGTH and REGION apply to the next Soundscape selection. END can loop the curre
 
 HOME remembers your last source and selection. If the radio was playing, it starts again after Wi-Fi connects.
 
+## Play the radio with DIAL
+
+In HOME, press **HOME** again to switch between the globe and DIAL, which treats the radio as an instrument.
+
+| Control | DIAL |
+| --- | --- |
+| K1 TUNE | Moves the needle off the station. The signal closes into static and a whistle. Past the edge, another station comes in. |
+| K2 STATIC | Sets the amount of noise. |
+| K3 DRIFT | Makes the needle wander on its own. |
+| K4 AUTO | Changes station every 60, 30, 15, or 8 seconds, or OFF. |
+| SELECT | Jumps to another station at random. |
+| SEL | Locks or releases the needle. |
+| Keys | Move the needle while held. |
+| ALGORITHM, PLAY | Change the source, and stop or start the radio. |
+
+**REC** records DIAL as you hear it, static included. DIAL keeps sounding on other pages. Return to the globe to switch it off and hear the clean radio. DIAL settings last until you switch the FM-1 off.
+
 ## Capture and play clips
 
 Choose a track with **PRESETS** in EDIT. In HOME, press **REC** to capture up to two seconds from the radio. Press **REC** again to stop early. The capture uses the clean radio signal. Choose a free track before recording to keep an existing take.
@@ -96,6 +113,7 @@ Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination w
   - **CLEAR SAMPLE** removes the recording from track 1, 2, or 3 and keeps that track’s settings and steps.
   - **CLEAR SEQUENCE** clears one STEPS row (1, 2, 3, or RADIO) or the ORBIT phrase shared by all three tracks. Clearing the RADIO row lets incoming audio through when using STEPS.
   - **CLEAR TRACK** clears the selected track’s recording and steps and restores its default settings. Other tracks and the shared ORBIT phrase are preserved.
+  - **RESET SOUND** returns the sound of the tracks and radio, the mix, and the effects to their defaults. It keeps the recordings, their trim and slices, the patterns, the scales, and the tempo.
   - **NEW SCENE** clears all active takes, including the USB slot, and resets patterns, effects, and the mix. It selects track 1 at 100 BPM and keeps the active radio source and its playback state. The mix reset can make a muted radio audible again.
   - These actions apply to the active scene. LOAD SCENE recalls the saved scene. Use SAVE SCENE when you want to replace that save.
 - **Record radio from HOME.** Press **REC** while the radio is playing. If all three tracks are occupied, turn **SELECT** in RECORD RADIO TO to choose a track, then press **REC** or **SEL** to replace its take. Press **HOME** to cancel.
@@ -116,3 +134,23 @@ The FM-1 works as a USB audio input, so you can record it with just the USB cabl
 3. Record and play.
 
 The recording is the master output, so **MASTER** also sets the recording level. If the app records silence on Windows or macOS, allow it to use the microphone.
+
+## Play it with MIDI
+
+Send MIDI from a computer or USB host over the USB cable, or connect a 3.5 mm TRS type A cable to MIDI IN. DIN and TRS type B gear needs an adapter. A keyboard that only has USB cannot be plugged straight into the FM-1.
+
+Notes play a track with its CLIP, GRAIN, or STRETCH engine. Middle C (note 60) plays the take at its recorded pitch, velocity sets the volume, and each track plays one note at a time. A looping track sounds while the key is held. With slices, each note plays one slice.
+
+Press **SAVE** and choose the last row to set the channels:
+
+- **MIDI IN: ANY CH** (default). Every channel plays the selected track.
+- **MIDI IN: CH 1-4**. Channels 1 to 3 play tracks 1 to 3. Channel 4 controls the radio. Other channels are ignored.
+
+| CC | Parameter |
+| --- | --- |
+| 1 or 20, 21, 22, 23 | GRAIN position, size, density, spread |
+| 7, 10 | Level, pan (also radio) |
+| 71, 74 | Filter resonance and cutoff (also radio) |
+| 91, 94 | Reverb send, delay send (also radio) |
+
+With external MIDI Clock, STEPS, EUCLID, ORBIT, ARP, and a CLOCK delay follow that tempo, shown as MIDI instead of BPM. Start, Continue, and Stop control the sequence.

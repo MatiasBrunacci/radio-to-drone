@@ -86,11 +86,19 @@ static void rset_load(void)
         rset.syn = SYN_DEFAULT;
     if(n < (int)sizeof rset || rset.near_lat < -900000 || rset.near_lat > 900000 ||
        rset.near_lon < -1800000 || rset.near_lon > 1800000) rset.rsv=0;
+    if(radio_memory) radio_memory->midi_split=rset.rsv>>1&1u;   /* bit 1: earlier versions clear it */
     rset.rsv &= 1u;
     syn = rset.syn;
 
 }
-static void rset_save(void) { plat_store_save(OBJ_RADIO, &rset, sizeof rset); }
+static int rset_save(void)
+{
+    uint8_t rsv=rset.rsv;
+    if(radio_memory && radio_memory->midi_split) rset.rsv|=2u;
+    int rc=plat_store_save(OBJ_RADIO, &rset, sizeof rset);
+    rset.rsv=rsv;
+    return rc;
+}
 
 /* ---- the networks around: fm1-base's scan, copied when a scan's results arrive */
 #define SCAN_N 12
@@ -234,6 +242,15 @@ static void ui_stretch_turn(void)
     const uint32_t started = plat_ticks24();
     while (radio_memory && mosaic_stretch_reserve_below(ST_RATE * 160u / 1000u) &&
            plat_ticks24() - started < 3000u * PLAT_TICKS_PER_US && mosaic_stretch_service())
+        ;
+}
+
+/* For wifi.c, while a join holds the main loop: the radio is stopped then, so Stretch can take more of it. */
+void app_wait_turn(void)
+{
+    const uint32_t started = plat_ticks24();
+    while (radio_memory && mosaic_stretch_reserve_below(ST_RATE * 160u / 1000u) &&
+           plat_ticks24() - started < 6000u * PLAT_TICKS_PER_US && mosaic_stretch_service())
         ;
 }
 
@@ -381,6 +398,7 @@ static void ui_page_set(int pg);
 #include "rtd_panel.c"
 #include "rtd_hud.c"
 #include "rtd_password.c"
+#include "rtd_midi.c"
 #include "rtd_usb.c"
 
 static void ui_draw(void)
@@ -546,6 +564,7 @@ void app_init(void)
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
+    mosaic_midi_poll(n);
     radio_render(lr, n, master_q12);
 }
 void app_panic(void) { radio_st = RS_OFF;screen_stop(); }
@@ -697,7 +716,7 @@ int app_host_cmd(const char *cmd,const char *a,const char *b,const char *c,const
     }
     if(!strcmp(cmd,"usb_audio")) {host_usb_audio=atoi(a)!=0;return 1;}
     if(!strcmp(cmd,"splash")) {
-        if(*a) intro_frame((unsigned)mosaic_limit(atoi(a),0,INTRO_FRAMES),1);
+        if(*a) intro_host(atoi(a));
         else app_splash();
         return 1;
     }
@@ -844,6 +863,26 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"orbit_scale")) *got=mosaic.scale[SCALE_ORBIT];
     else if(!strcmp(what,"euclid_scale")) *got=mosaic.scale[SCALE_EUCLID];
     else if(!strcmp(what,"seq_stride")) *got=(int)radio_voices[mosaic.slot].dry_stride;
+    else if(!strcmp(what,"grain_stride")) *got=(int)radio_voices[mosaic.slot].grain_stride;
+    else if(!strcmp(what,"voice_velocity")) *got=(int)(radio_voices[mosaic.slot].velocity*100+.5f);
+    else if(!strcmp(what,"sync_bpm")) *got=radio_memory->sync.bpm;
+    else if(!strcmp(what,"seq_steps")) *got=(int)pattern_step;
+    else if(!strcmp(what,"dial")) *got=radio_memory->dial.on;
+    else if(!strcmp(what,"dial_tune")) *got=radio_memory->dial.tune;
+    else if(!strcmp(what,"dial_needle")) *got=(int)(radio_memory->dial.detune*100+(radio_memory->dial.detune<0?-.5f:.5f));
+    else if(!strcmp(what,"dial_signal")) *got=(int)(radio_memory->dial.signal*100);
+    else if(!strcmp(what,"dial_lock")) *got=radio_memory->dial.lock;
+    else if(!strcmp(what,"dial_mix")) *got=(int)(radio_memory->dial.mix*100);
+    else if(!strcmp(what,"dial_page")) *got=ui_page==PG_DIAL;
+    else if(!strcmp(what,"tuned_item")) *got=(int)mosaic_tuned_item;
+    else if(!strcmp(what,"bpm")) *got=mosaic.bpm;
+    else if(!strcmp(what,"echo_bus")) *got=memcmp(&mosaic.echo,&echo_defaults,sizeof echo_defaults)!=0;
+    else if(!strcmp(what,"midi_split")) *got=radio_memory->midi_split;
+    else if(!strncmp(what,"base_",5)) *got=(int)mosaic_channel_base(mosaic.slot,(unsigned)atoi(what+5));
+    else if(!strncmp(what,"now_",4)) *got=(int)mosaic_morph(mosaic.slot,(unsigned)atoi(what+4));
+    else if(!strcmp(what,"track_res")) *got=mosaic.layer[mosaic.slot].res;
+    else if(!strcmp(what,"track_filter")) *got=mosaic.layer[mosaic.slot].filter;
+    else if(!strcmp(what,"voice_start")) *got=(int)radio_voices[mosaic.slot].first;
     else if(!strcmp(what,"arp_stride")) *got=(int)radio_voices[mosaic.slot].stride;
     else if(!strcmp(what,"solo_mask")) *got=radio_memory->solo_mask;
     else if(!strcmp(what,"seq_channel")) *got=(int)mosaic_surface_channel();
@@ -1122,16 +1161,20 @@ void app_loop(void)
     }
     if(radio_memory) mosaic_capture_event();
     mosaic_home_service();
+    mosaic_dial_service();
     if(!radio_memory || !live_scan_service()) radio_ui_service();
     if (wifi_st != WS_CONNECTED && radio_mode != 2 && radio_st != RS_OFF && radio_st != RS_ERROR)
         radio_stop();                             /* the network went: so does the stream */
     radio_poll();
+    if(radio_memory) mosaic_midi_service();
     if(mosaic_stretch_service()) radio_stretch_catch_up();
     /* A TLS handshake is never idle: at one Stretch slice a pass its tracks ran dry. Until the
-     * new station sounds, they take the turns they need before the network's next one. */
-    if (radio_want && radio_st != RS_PLAYING) {
+     * new station sounds, they take the turns they need before the network's next one. A loop opens its
+     * file again while it still plays: then too, with decoded audio in reserve or nothing left to decode. */
+    if (radio_want && (radio_st != RS_PLAYING || radio_net_state == RN_CONNECTING)) {
         const uint32_t started = plat_ticks24();
-        while (mosaic_stretch_reserve_below(ST_RATE * 160u / 1000u) &&
+        while ((radio_st != RS_PLAYING || pcm_w - pcm_r >= 3u * 1152u || radio_wr == radio_rd) &&
+               mosaic_stretch_reserve_below(ST_RATE * 160u / 1000u) &&
                plat_ticks24() - started < 6000u * PLAT_TICKS_PER_US && mosaic_stretch_service())
             ;
     }
@@ -1184,6 +1227,7 @@ static void host_net_poll(void)
                 if(radio_loop_at) return;
                 radio_loop_at=radio_wr;
                 rewind(host_stream);
+                fseek(host_stream,(long)radio_loop_skip(),SEEK_SET);
             } else {fclose(host_stream);host_stream=0;radio_net_state=RN_ENDED;}
         }
     }

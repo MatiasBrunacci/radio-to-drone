@@ -37,13 +37,14 @@ typedef struct {
 static const uint8_t mosaic_white[]=PLAT_WHITE_KEYS;
 static const uint8_t mosaic_sampler_pages[]={PG_SYNTH,PG_GRAIN,PG_STRETCH};
 
+enum { PG_DIAL=PG_STRETCH+1 };
 static RTD_UI int mosaic_sampler_page(int page)
 {
     return page==PG_SYNTH || page==PG_GRAIN || page==PG_STRETCH;
 }
 static RTD_UI int mosaic_page(int page)
 {
-    return page==PG_HOME || page==PG_REGION || mosaic_sampler_page(page) || page==PG_FILTER || page==PG_PATTERN;
+    return page==PG_HOME || page==PG_REGION || page==PG_DIAL || mosaic_sampler_page(page) || page==PG_FILTER || page==PG_PATTERN;
 }
 static RTD_UI int mosaic_shift_options(uint32_t buttons)
 {
@@ -110,15 +111,21 @@ static RTD_UI void mosaic_edit_arp(uint32_t keys,uint32_t on,uint32_t previous,u
         uint32_t notes=arp->hold?(on?(previous?arp->notes|keys:keys):arp->notes):keys;
         if(notes!=arp->notes) {
             arp->notes=notes;arp->index=0;arp->wait=0;
+            m->sync.stopped=0;
         }
     }
     plat_unlock(lock);
 }
 
+static RTD_UI void mosaic_home_changed(void);
 static RTD_UI void mosaic_open(int page)
 {
     radio_memory->home_knob_until=0;
     mosaic_bank=mosaic_usb_view=0;
+    if(page==PG_DIAL) radio_memory->dial.on=1;
+    if(page==PG_HOME && radio_memory->dial.on) {
+        radio_memory->dial.on=0;mosaic_home_changed();
+    }
     ui_page_set(page);
 }
 static RTD_UI void mosaic_refresh_edit_slot(void)
@@ -150,9 +157,9 @@ static RTD_UI unsigned mosaic_restore_live(unsigned item)
     const LiveCatalog *catalog=live_catalog();
     if(catalog && catalog->crc==LIVE_SCAN_CRC) {
         /* These 1.0.9 positions were reused by different stations. */
-        static const uint16_t replaced[]={5,6,7,8,14,19,23,26,27,30,37,40,41,49,53,
+        static const uint16_t replaced[]={5,6,7,8,14,19,23,26,27,30,37,40,41,49,53,68,
             105,109,132,138,140,142,144,152,159,203,213,231,237,268,271,
-            307,372,377,381,384,417,437,439,454,458,460,476,477};
+            307,340,372,377,381,384,417,437,439,446,454,458,460,476,477,487};
         for(unsigned i=0;i<sizeof replaced/sizeof *replaced;i++) if(item==replaced[i]) return count;
     }
     return item;
@@ -657,7 +664,7 @@ static RTD_UI void mosaic_capture_button(uint32_t now)
     if(confirmed) slot=mosaic_bank_item;
     else if(!editing && i<RADIO_TRACKS) slot=(slot+i)%RADIO_TRACKS;
     else if(takes[slot].frames) {
-        int home_radio=(ui_page==PG_HOME || ui_page==PG_REGION) && (radio_want || mosaic_receiving());
+        int home_radio=(ui_page==PG_HOME || ui_page==PG_REGION || ui_page==PG_DIAL) && (radio_want || mosaic_receiving());
         if(!mosaic_page(ui_page)) mosaic_open(PG_HOME);
         mosaic_bank_item=(uint8_t)slot;
         mosaic_bank=editing || radio_usb?REPLACE_MENU:home_radio?RADIO_REPLACE_MENU:RESAMPLE_MENU;
@@ -714,6 +721,9 @@ static RTD_UI void mosaic_pattern_set(int run)
     radio_pattern=(uint8_t)run;
     radio_memory->pattern_paused=0;
     pattern_pos=pattern_step=radio_tick=radio_memory->radio_gate_closed=0;
+    MidiSync *sync=&radio_memory->sync;
+    sync->paused=sync->stopped=0;
+    if(run && sync->on) pattern_pos=(SYNC_STEP-sync->at%SYNC_STEP)%SYNC_STEP;   /* on the next sixteenth */
     for(unsigned i=0;i<RADIO_TRACKS;i++) {
         unsigned kind=radio_voices[i].kind;
         if(kind==RADIO_ORBIT || (!run && (kind==RADIO_PULSE || mosaic_sequenced_cloud(kind))))
@@ -730,7 +740,7 @@ static RTD_UI void mosaic_edit_orbit(const int32_t *k,int32_t turn,int shifted,u
     uint32_t lock=plat_lock();
     if(shifted) {
         phrase->length=(uint8_t)mosaic_limit(phrase->length+k[0],1,RADIO_STEPS);
-        mosaic.bpm=(uint16_t)mosaic_limit(mosaic.bpm+k[1],40,240);
+        if(!radio_memory->sync.on) mosaic.bpm=(uint16_t)mosaic_limit(mosaic.bpm+k[1],40,240);
         phrase->swing=(uint8_t)mosaic_limit(phrase->swing+k[2],0,ORBIT_MAX_SWING);
         if(k[3]) head->start=(uint8_t)mosaic_limit(head->start%phrase->length+k[3],0,phrase->length-1);
     } else {
@@ -1006,7 +1016,7 @@ static RTD_UI int mosaic_grid_surface(void)
 
 static RTD_UI unsigned mosaic_surface_channel(void)
 {
-    int radio=mosaic_grid_surface()?radio_memory->sequence_radio_focus:
+    int radio=ui_page==PG_DIAL?1:mosaic_grid_surface()?radio_memory->sequence_radio_focus:
         mosaic_channel_surface() && radio_memory->radio_focus;
     return radio?RADIO_INPUT:mosaic.slot;
 }
@@ -1216,7 +1226,7 @@ static RTD_UI void mosaic_edit_pattern(RadioLayer *l,const int32_t *k,int32_t tu
     unsigned i;
     switch(mosaic_patpage) {
     case PAT_STEPS:
-        mosaic.bpm=(uint16_t)mosaic_limit(mosaic.bpm+k[0],40,240);
+        if(!radio_memory->sync.on) mosaic.bpm=(uint16_t)mosaic_limit(mosaic.bpm+k[0],40,240);
         if(mosaic_surface_channel()!=RADIO_INPUT)
             mosaic_hit=(uint8_t)mosaic_limit(mosaic_hit+k[1],0,l->slices);
         break;
@@ -1353,9 +1363,10 @@ static RTD_UI unsigned mosaic_scale_page(void)
 }
 
 /* Subpages keep the SAVE_MENU USB state and never enter a REC menu. */
+enum { SAVE_SAVE, SAVE_LOAD, SAVE_EDIT, SAVE_USB, SAVE_SCAN };   /* MIDI IN is last, with or without SCAN */
 enum { EDIT_ROOT, EDIT_ACTION, EDIT_TARGET, EDIT_CONFIRM };
-enum { CLEAR_SAMPLE, CLEAR_SEQUENCE, CLEAR_TRACK, NEW_SCENE, EDIT_ACTIONS };
-static const char *const edit_actions[]={"CLEAR SAMPLE","CLEAR SEQUENCE","CLEAR TRACK","NEW SCENE"};
+enum { CLEAR_SAMPLE, CLEAR_SEQUENCE, CLEAR_TRACK, RESET_SOUND, NEW_SCENE, EDIT_ACTIONS };
+static const char *const edit_actions[]={"CLEAR SAMPLE","CLEAR SEQUENCE","CLEAR TRACK","RESET SOUND","NEW SCENE"};
 static const char *const edit_rows[]={"STEPS 1","STEPS 2","STEPS 3","STEPS RADIO","ORBIT / ALL TRACKS"};
 static const char *const edit_tracks[]={"TRACK 1","TRACK 2","TRACK 3"};
 
@@ -1382,6 +1393,41 @@ static RTD_UI void mosaic_reset_track(unsigned slot)
     plat_unlock(key);
     if(slot==mosaic.slot) mosaic_refresh_edit_slot();
 }
+/* The take limits, CHOP and the sequence stay. */
+static RTD_UI void mosaic_keep_sequence(RadioLayer *l,const RadioLayer *old)
+{
+    l->in=old->in;l->out=old->out;l->slices=old->slices;
+    l->mode=old->mode;l->steps=old->steps;l->pulses=old->pulses;
+    l->rotation=old->rotation;l->chance=old->chance;
+    memcpy(l->hits,old->hits,sizeof l->hits);
+}
+/* Tracks, mixer and effects as in a new scene, with every take and sequence in place. */
+static RTD_UI void mosaic_reset_sound(void)
+{
+    RadioScene old=mosaic;
+    RadioMemory *m=radio_memory;
+    for(unsigned i=0;i<RADIO_SLOTS;i++) mosaic_stretch_cancel(i);
+    uint32_t key=plat_lock();
+    mosaic_defaults();
+    memcpy(mosaic.seq,old.seq,sizeof mosaic.seq);
+    mosaic.live_favs=old.live_favs;mosaic.autoplay=old.autoplay;
+    mosaic.bpm=old.bpm;mosaic.slot=old.slot;
+    mosaic.orbit=old.orbit;
+    memcpy(mosaic.scale,old.scale,sizeof mosaic.scale);
+    for(unsigned i=0;i<RADIO_SLOTS;i++) mosaic_keep_sequence(&mosaic.layer[i],&old.layer[i]);
+    mosaic_keep_sequence(&mosaic.radio_fx.layer,&old.radio_fx.layer);
+    memset(morph_time,0,sizeof morph_time);
+    memset(morph_offsets,0,sizeof morph_offsets);
+    memset(radio_voices,0,sizeof radio_voices);
+    memset(m->radio_insert,0,sizeof m->radio_insert);
+    m->morph_ready=m->solo_mask=m->plate_frozen=0;
+    memset(stretch_ratios,1,sizeof stretch_ratios);
+    plat_unlock(key);
+    mosaic_dial_defaults(&m->dial);
+    mosaic_grain_quality_set(GRAIN_FULL);
+    mosaic_stretch_set_quality(ST_AUTO);
+    mosaic_refresh_edit_slot();
+}
 static RTD_UI void mosaic_scene_edit(uint32_t down,int turn)
 {
     RadioMemory *m=radio_memory;
@@ -1394,7 +1440,7 @@ static RTD_UI void mosaic_scene_edit(uint32_t down,int turn)
     if(!(down&(RB(HOME)|RB(SAVE)))) {
         if(page==EDIT_ACTION) {
             m->edit_action=mosaic_bank_item;
-            if(m->edit_action==NEW_SCENE) {
+            if(m->edit_action>=RESET_SOUND) {
                 m->edit_page=EDIT_CONFIRM;
                 mosaic_bank_item=0;
             } else {
@@ -1415,6 +1461,9 @@ static RTD_UI void mosaic_scene_edit(uint32_t down,int turn)
                 mosaic_reset_scene(NULL,0);
                 mosaic_open(PG_HOME);
                 mosaic_notice("NEW SCENE");
+            } else if(m->edit_action==RESET_SOUND) {
+                mosaic_reset_sound();
+                mosaic_notice("SOUND RESET");
             } else if(m->edit_action==CLEAR_SEQUENCE) {
                 uint32_t key=plat_lock();
                 if(target>RADIO_INPUT) memset(mosaic.orbit.notes,0,sizeof mosaic.orbit.notes);
@@ -1437,11 +1486,41 @@ static RTD_UI void mosaic_scene_edit(uint32_t down,int turn)
             return;
         }
     }
-    if(page==EDIT_CONFIRM && m->edit_action==NEW_SCENE) page=EDIT_TARGET;
+    if(page==EDIT_CONFIRM && m->edit_action>=RESET_SOUND) page=EDIT_TARGET;
     m->edit_page=page-1;
-    mosaic_bank_item=page==EDIT_CONFIRM?m->edit_target:page==EDIT_TARGET?m->edit_action:3;
+    mosaic_bank_item=page==EDIT_CONFIRM?m->edit_target:page==EDIT_TARGET?m->edit_action:SAVE_EDIT;
 }
 
+static void mosaic_midi_off(unsigned key,unsigned only,int all);
+static RTD_UI int mosaic_midi_split_toggle(void)
+{
+    uint32_t key=plat_lock();
+    mosaic_midi_off(0,RADIO_TRACKS,1);               /* A held note would lose its release. */
+    radio_memory->midi_split^=1u;
+    plat_unlock(key);
+    if(!rset_save()) return 0;
+    radio_memory->midi_split^=1u;
+    return -1;
+}
+static RTD_UI void mosaic_home_source(int algo)
+{
+    radio_memory->home_knob_until=0;
+    unsigned current=0;
+    while(current+1u<sizeof mosaic_home_sources && mosaic_home_sources[current]!=mosaic_source) current++;
+    if(mosaic_source==SOURCE_DEMO) current=0;
+    mosaic_source=mosaic_home_sources[mosaic_wrap((int)current+algo,sizeof mosaic_home_sources)];
+    if(mosaic_source==SOURCE_FAVORITES) mosaic_fav_focus(0);
+}
+static RTD_UI void mosaic_home_play(void)
+{
+    radio_memory->home_resume=0;
+    if((radio_want || radio_demo_on) && !radio_monitor) radio_monitor=1;
+    else if(radio_want || radio_demo_on) {
+        radio_demo_on=radio_want=ap_full_pending=0;radio_stop();mosaic_punch_reset();
+    }
+    else mosaic_tune(TUNE_RESUME);
+}
+#include "rtd_dial.c"
 static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_t algo,int32_t presets)
 {
     RadioLayer *l;
@@ -1484,13 +1563,13 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
     }
     for(i=0;i<4;i++) k[i]=mosaic_limit(plat_enc(EN_K1+i),-128,128);
     turn=mosaic_limit(turn,-128,128);algo=mosaic_limit(algo,-128,128);presets=mosaic_limit(presets,-128,128);
-    if((ui_page==PG_HOME || ui_page==PG_REGION || ui_page==PG_FILTER ||
+    if((ui_page==PG_HOME || ui_page==PG_REGION || ui_page==PG_DIAL || ui_page==PG_FILTER ||
         (ui_page==PG_PATTERN && mosaic_patpage==PAT_MIX) ||
         (mosaic_sampler_page(ui_page) && !radio_recording && radio_want)) &&
        (down || shift_edge || turn || algo || presets || k[0] || k[1] || k[2] || k[3]))
         ui_dirty=1;
     if(!radio_recording) {
-        int track_select=ui_page!=PG_HOME && ui_page!=PG_REGION;
+        int track_select=ui_page!=PG_HOME && ui_page!=PG_REGION && ui_page!=PG_DIAL;
 #ifdef PLAT_HOST
         track_select|=mosaic_source==SOURCE_DEMO;
 #endif
@@ -1542,13 +1621,13 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
     }
     if((down&RB(GLO)) && shifted) {ui_page_set(PG_WIFI);return 1;}
     if(mosaic_bank) {
-        unsigned action_count=4u+live_scan_needed();
+        unsigned midi_item=SAVE_SCAN+live_scan_needed(),action_count=midi_item+1u;
         if(down || turn) ui_dirty=1;
         if(turn) mosaic_bank_item=(uint8_t)mosaic_wrap(mosaic_bank_item+turn,action_count);
         if((down&RB(SEL)) && mosaic_bank_item<action_count) {
             int rc=0;
-            if(mosaic_bank_item==0) rc=mosaic_scene_save();
-            else if(mosaic_bank_item==1) {
+            if(mosaic_bank_item==SAVE_SAVE) rc=mosaic_scene_save();
+            else if(mosaic_bank_item==SAVE_LOAD) {
 #ifdef PLAT_WEB
                 if(plat_store_size(OBJ_SCENE)<0) {
                     mosaic_bank=0;
@@ -1561,12 +1640,15 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
                 mosaic.live_favs=favorites;
                 if(!rc) mosaic_refresh_edit_slot();
             }
-            else if(mosaic_bank_item==2) {
+            else if(mosaic_bank_item==SAVE_USB) {
                 mosaic_open(PG_SYNTH);mosaic_usb_view=1;mosaic_notice("USB AUDIO / PRESS REC");
                 return 1;
-            } else if(mosaic_bank_item==3) {
+            } else if(mosaic_bank_item==SAVE_EDIT) {
                 radio_memory->edit_page=EDIT_ACTION;
                 mosaic_bank_item=0;
+                return 1;
+            } else if(mosaic_bank_item==midi_item) {
+                if(mosaic_midi_split_toggle()) mosaic_notice("SAVE FAILED");
                 return 1;
             } else {
                 mosaic_open(PG_HOME);
@@ -1587,7 +1669,12 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
         } else mosaic_capture_button(now);
         return 1;
     }
-    if(down&RB(HOME)) {mosaic_open(PG_HOME);return 1;}
+    if(down&RB(HOME)) {
+        /* HOME pages: the globe and DIAL. From elsewhere, back to the one in use. */
+        int home=ui_page==PG_HOME || ui_page==PG_REGION;
+        mosaic_open(home || (ui_page!=PG_DIAL && radio_memory->dial.on)?PG_DIAL:PG_HOME);
+        return 1;
+    }
     if(down&RB(EDIT)) {
         mosaic_edit_open(1);return 1;
     }
@@ -1630,15 +1717,14 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
             ui_dirty=1;
         }
     }
+    if(ui_page==PG_DIAL) {
+        mosaic_dial_controls(k,turn,algo,down,keys,on);
+        return 1;
+    }
     if(turn && mosaic_select_page(turn)) turn=0;
     if(ui_page==PG_HOME || ui_page==PG_REGION) {
         if(algo) {
-            radio_memory->home_knob_until=0;
-            unsigned current=0;
-            while(current+1u<sizeof mosaic_home_sources && mosaic_home_sources[current]!=mosaic_source) current++;
-            if(mosaic_source==SOURCE_DEMO) current=0;
-            mosaic_source=mosaic_home_sources[mosaic_wrap((int)current+algo,sizeof mosaic_home_sources)];
-            if(mosaic_source==SOURCE_FAVORITES) mosaic_fav_focus(0);
+            mosaic_home_source(algo);
         }
         if(!shifted && mosaic_source!=SOURCE_DEMO && (k[0] || k[1] || k[2] || k[3]))
             mosaic_home_knob_turn(k);
@@ -1671,12 +1757,7 @@ static RTD_UI int mosaic_controls(uint32_t now,uint32_t down,int32_t turn,int32_
         }
         if(down&RB(SEL)) mosaic_tune(mosaic_source==SOURCE_APOREE && shifted?TUNE_RANDOM:TUNE_SELECT);
         if(down&RB(PLAY)) {
-            radio_memory->home_resume=0;
-            if((radio_want || radio_demo_on) && !radio_monitor) radio_monitor=1;
-            else if(radio_want || radio_demo_on) {
-                radio_demo_on=radio_want=ap_full_pending=0;radio_stop();mosaic_punch_reset();
-            }
-            else mosaic_tune(TUNE_RESUME);
+            mosaic_home_play();
         }
         if(algo || turn || (presets && mosaic_browse_source(mosaic_source)) || (down&(RB(PLAY)|RB(SEL)))) {
             radio_memory->home_resume=0;

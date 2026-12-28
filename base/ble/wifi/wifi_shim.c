@@ -288,6 +288,61 @@ void msleep(uint32_t ms) { os_time_dly(ms / 10u ? (int)(ms / 10u) : 1); }
 int t_compensate(int v) { return v; }
 int t_compensate_ms(int v) { return v; }
 
+/* ---- the WPA key: PBKDF2 with HMAC-SHA1 (RFC 8018), 4096 rounds a block. In place of the library's, which kept
+ * the processor for a second on each join: the main loop, and Stretch in it, get their turns between rounds. The last
+ * key is kept: away from its network the FM-1 tries again every 30 s. What a reset leaves there still has to match. */
+static struct { char pass[64]; uint8_t ssid[32], key[32], ssid_len, valid; } wpa_last __attribute__((section(".noinit")));
+extern int hmac_sha1(const uint8_t *key, size_t key_len, const uint8_t *data, size_t data_len, uint8_t *mac);
+int pbkdf2_sha1(const char *pass, const uint8_t *ssid, size_t ssid_len, int rounds, uint8_t *out, size_t out_len)
+{
+    uint8_t salt[36], u[20], v[20], t[20];
+    const size_t pass_len = strlen(pass);
+    unsigned block, k;
+    int i;
+    const int keep = pass_len < sizeof wpa_last.pass && ssid_len <= sizeof wpa_last.ssid &&
+                     rounds == 4096 && out_len == sizeof wpa_last.key;
+    uint8_t *const key = out;
+    if (ssid_len > sizeof salt - 4u)
+        return -1;
+    if (keep && wpa_last.valid == 0xA5u && wpa_last.ssid_len == ssid_len &&
+        !memcmp(wpa_last.ssid, ssid, ssid_len) && !memcmp(wpa_last.pass, pass, pass_len + 1u)) {
+        memcpy(out, wpa_last.key, out_len);
+        return 0;
+    }
+    memcpy(salt, ssid, ssid_len);
+    for (block = 1; out_len; block++) {
+        const size_t n = out_len < sizeof t ? out_len : sizeof t;
+        salt[ssid_len] = (uint8_t)(block >> 24);
+        salt[ssid_len + 1u] = (uint8_t)(block >> 16);
+        salt[ssid_len + 2u] = (uint8_t)(block >> 8);
+        salt[ssid_len + 3u] = (uint8_t)block;
+        if (hmac_sha1((const uint8_t *)pass, pass_len, salt, ssid_len + 4u, u))
+            return -1;
+        memcpy(t, u, sizeof t);
+        for (i = 1; i < rounds; i++) {
+            if (hmac_sha1((const uint8_t *)pass, pass_len, u, sizeof u, v))
+                return -1;
+            memcpy(u, v, sizeof u);
+            for (k = 0; k < sizeof t; k++)
+                t[k] ^= u[k];
+            if ((i & 7) == 0)
+                os_time_dly(0);
+        }
+        memcpy(out, t, n);
+        out += n;
+        out_len -= n;
+    }
+    if (keep) {
+        wpa_last.valid = 0;
+        memcpy(wpa_last.pass, pass, pass_len + 1u);
+        memcpy(wpa_last.ssid, ssid, ssid_len);
+        memcpy(wpa_last.key, key, sizeof wpa_last.key);
+        wpa_last.ssid_len = (uint8_t)ssid_len;
+        wpa_last.valid = 0xA5u;
+    }
+    return 0;
+}
+
 /* ---- OS message queues (os_q_*): thin wrappers around the shim's semaphores ---- */
 /* the library's OS_QUEUE is a FreeRTOS StaticQueue_t (~80 B): keep only {magic, state} in it,
  * the ring and its semaphore on the heap */

@@ -1,6 +1,6 @@
 splash
 shot startup.png
-splash 109
+splash -1
 shot startup-notice.png
 splash 0
 # Offline path through the native renderer and mixer.

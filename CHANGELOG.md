@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+- Added MIDI input over USB and the MIDI IN jack. Notes play the tracks with their CLIP, GRAIN, or STRETCH engine, and CC messages move level, pan, filter, sends, and the GRAIN controls. **SAVE → MIDI IN** chooses between every channel on the selected track and one channel per track.
+- STEPS, EUCLID, ORBIT, ARP, and a CLOCK delay follow external MIDI Clock. Start, Continue, and Stop control the sequence.
+- Added DIAL, a second page in HOME that treats the radio as an instrument, with a needle that drifts between stations through static. **REC** records it as you hear it.
+- Added **SAVE → EDIT SCENE → RESET SOUND**, which returns the sound, mix, and effects to their defaults and keeps recordings and patterns. The SAVE menu is now grouped.
+- New startup screen. The logo opens on the globe, centered on the source in your saved scene, and moves straight into HOME. The copyright notice now comes first, and HOME appears about a second sooner.
+- Radio stations on servers that require P-384 encryption now connect.
+- Reduced the short gaps in STRETCH tracks while the FM-1 joins Wi-Fi, reopens a recording, or changes stations.
+- Soundscapes repeat without silence: the end blends into the start, and FADE sets for how long.
+- Updated 12 stations that had moved or stopped working. Installing this version also updates the official station catalogs from 1.0.9 onwards.
+
 ## 1.2.2
 
 - Fixed the radio staying silent on every station after tuning one that broadcasts in AAC, until the FM-1 was restarted. The FM-1 plays MP3 streams. A station in another format still shows OFFLINE, and the next one now plays normally.

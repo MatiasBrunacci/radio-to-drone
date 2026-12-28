@@ -221,6 +221,10 @@ static void fmt(char *o, uint32_t max, const char *f, va_list ap)
     o[n] = 0;
 }
 
+/* The libraries' own messages. Without them their texts leave the image too (22 KB of flash), and the 32-line
+ * log keeps the firmware's lines. build-field.sh sets it to 1 with RADIO_LIB_LOG=1, for a diagnosis build. */
+#define RTD_LIB_LOG 0
+#if RTD_LIB_LOG
 int printf(const char *f, ...)
 {
     char b[96];
@@ -234,11 +238,16 @@ int printf(const char *f, ...)
     return 0;
 }
 int puts(const char *s) { shim_log(s); return 0; }
+#else
+int printf(const char *f, ...) { (void)f; shim_wdt(); return 0; }   /* (long loops print: it feeds the watchdog) */
+int puts(const char *s) { (void)s; return 0; }
+#endif
 int putchar(int c) { (void)c; return c; }
 void put_buf(const u8 *buf, int len) { (void)buf; (void)len; }
 void printf_buf(const u8 *buf, int len) { (void)buf; (void)len; }
 void log_print(int level, const char *tag, const char *f, ...)
 {
+#if RTD_LIB_LOG
     char b[96];
     va_list ap;
     (void)tag;
@@ -249,6 +258,9 @@ void log_print(int level, const char *tag, const char *f, ...)
     va_end(ap);
     if (b[0])
         shim_log(b);
+#else
+    (void)level; (void)tag; (void)f;
+#endif
 }
 const int config_asser = 1;                       /* the SDK's lib_system_config.c: assertions report */
 void cpu_assert_debug(void) { shim_log("BT assert"); }
