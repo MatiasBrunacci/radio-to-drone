@@ -123,7 +123,7 @@ Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination w
 
 - **Include live radio.** Direct radio is off in the resample by default. Toggle INCLUDE LIVE RADIO in the destination menu, or hold **OCT+** and press **REC** in MIX. The setting lasts until you turn it off or restart the FM-1.
 - **Sample audio from a computer.** Send USB audio to the FM-1 and press **OCT−** + **REC**. The SAVE menu also offers IMPORT USB AUDIO.
-- **Restore the radio catalog.** SCAN RADIOS appears below EDIT SCENE when the expanded catalog needs recovery. If it appears, connect the FM-1 to Wi-Fi, turn **SELECT** to SCAN RADIOS, and press **SEL**. Live radio pauses during the download. Press **HOME** to cancel, or wait for RADIOS READY.
+- **Restore the radio catalog.** SCAN RADIOS appears below IMPORT USB AUDIO when the expanded catalog needs recovery. If it appears, connect the FM-1 to Wi-Fi, turn **SELECT** to SCAN RADIOS, and press **SEL**. Live radio pauses during the download. Press **HOME** to cancel, or wait for RADIOS READY.
 
 ## Record the FM-1 on a computer
 
