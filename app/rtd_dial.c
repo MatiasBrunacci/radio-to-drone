@@ -2,6 +2,7 @@
 static RTD_UI void mosaic_dial_next(void)
 {
     RadioMemory *m=radio_memory;
+    if(mosaic_source==SOURCE_USB) {m->dial.tuned_at=plat_ms();return;}
     uint32_t save=m->home_save_at;
     int step=1+(int)(plat_ticks24()%509u),action=TUNE_SELECT;
     unsigned before=mosaic_focus[mosaic_source];

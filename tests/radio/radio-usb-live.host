@@ -1,0 +1,90 @@
+# USB IN is the last HOME source. It plays the computer through the RADIO channel.
+wait 500
+turn ALGO 4
+expect radio_source 6
+expect home_dots 0
+shot usb-live-off.png
+usb_audio 0
+tap SEL
+wait 500
+expect ap_playing 0
+shot usb-live-no-signal.png
+peakreset
+wait 500
+expect peak_db_max -80
+usb_audio 1
+wait 500
+peakreset
+wait 500
+expect peak_db_min -40
+shot usb-live-on.png
+# LEVEL and MON act on it.
+spin K1 -120
+expect radio_level 0
+wait 200
+shot usb-live-knobs.png
+wait 500
+peakreset
+wait 500
+expect peak_db_max -80
+spin K1 120
+expect radio_level 100
+spin K4 -4
+expect monitor 0
+wait 500
+peakreset
+wait 300
+expect peak_db_max -80
+spin K4 4
+expect monitor 1
+# REC takes it as a radio capture, with OCT- too.
+tap REC
+expect capture 1
+expect sampler_usb 0
+wait 2200
+expect capture 0
+expect take_frames 32000
+expect take_has_signal 1
+tap HOME
+tap PLAY
+expect monitor 1
+turn PRESET 1
+press OCT-
+tap REC
+release OCT-
+expect capture 1
+expect sampler_usb 0
+wait 2200
+expect take_frames 32000
+expect take_has_signal 1
+# PLAY stops it. A station takes its place.
+tap HOME
+tap PLAY
+tap GLO
+tap GLO
+tap HOME
+expect monitor 1
+tap PLAY
+wait 500
+expect radio_source 6
+shot usb-live-stopped.png
+turn ALGO 1
+expect radio_source 0
+tap SEL
+wait 6000
+expect ap_playing 1
+expect monitor 1
+turn ALGO -1
+expect radio_source 6
+shot usb-live-browse.png
+tap SEL
+wait 1000
+expect ap_playing 0
+# The choice survives a restart, and does not start by itself.
+tap PLAY
+wait 6000
+reboot
+wait 1000
+expect radio_source 6
+expect ap_playing 0
+shot usb-live-restart.png

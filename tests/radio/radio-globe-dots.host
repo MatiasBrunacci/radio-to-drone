@@ -1,0 +1,68 @@
+# HOME marks on the globe the sources that SELECT can reach.
+wait 300
+catalog_fixture live-catalog.bin 0
+expect radio_source 1
+wait 300
+expect home_dots >0
+shot dots-soundscapes.png
+# A filter leaves only the sources it lets through.
+turn PRESET 2
+wait 300
+expect home_dots >0
+expect home_dots <30
+shot dots-birds.png
+turn PRESET -2
+turn ALGO 1
+wait 300
+expect radio_source 4
+expect home_dots >0
+shot dots-world.png
+turn PRESET 40
+wait 300
+shot dots-world-far.png
+turn ALGO 1
+wait 300
+expect radio_source 3
+expect home_dots 0
+shot dots-no-favorites.png
+turn ALGO 1
+wait 300
+expect radio_source 5
+expect home_dots >0
+shot dots-mics.png
+turn ALGO 1
+wait 300
+expect radio_source 6
+expect home_dots 0
+turn ALGO 1
+wait 300
+expect radio_source 0
+expect home_dots >20
+shot dots-live.png
+turn SELECT 9
+wait 300
+shot dots-live-2.png
+# Playing: the tuned mark stays above the dots.
+demo_source
+tap SEL
+wait 300
+expect home_dots >0
+shot dots-tuned.png
+tap PLAY
+# FAVORITES marks each saved source, and drops it when it is removed.
+turn ALGO 1
+wait 300
+expect radio_source 1
+press OCT+
+tap SAVE
+release OCT+
+turn ALGO 2
+wait 300
+expect radio_source 3
+expect home_dots 1
+shot dots-favorite.png
+press OCT+
+tap SAVE
+release OCT+
+wait 300
+expect home_dots 0

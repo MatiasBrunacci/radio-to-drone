@@ -226,9 +226,11 @@ enum { GLOBE_X=120,GLOBE_Y=123,GLOBE_R=80,HOME_ROWS=CV_HOME_ROWS };
 enum { COAST_SEGMENT_BYTES=4, LAND_GRID=GLOBE_R, LAND_ROW_BYTES=LAND_GRID/8 };
 _Static_assert(LAND_GRID%8==0,"HOME land mask byte alignment");
 _Static_assert(CV_MAX*sizeof *cv_px>=CV_HOME_PIXELS*sizeof *cv_px+GLOBE_VERTICES*COAST_SEGMENT_BYTES+
-               LAND_GRID*LAND_ROW_BYTES,"HOME coastlines and land mask exceed the LCD canvas");
+               2*LAND_GRID*LAND_ROW_BYTES+sizeof(uint32_t),"HOME coastlines, land and source masks exceed the LCD canvas");
 static uint8_t *const globe_coast=(uint8_t *)&cv_px[CV_HOME_PIXELS];
 static uint8_t *const globe_land=(uint8_t *)&cv_px[CV_HOME_PIXELS]+GLOBE_VERTICES*COAST_SEGMENT_BYTES;
+/* Same grid as the land: one bit per source, then the key they were built for. */
+static uint8_t *const globe_dots=(uint8_t *)&cv_px[CV_HOME_PIXELS]+GLOBE_VERTICES*COAST_SEGMENT_BYTES+LAND_GRID*LAND_ROW_BYTES;
 static uint8_t globe_cache_enabled=1;
 static int32_t globe_cache_lat,globe_cache_lon;
 static unsigned globe_cache_segments;
@@ -241,6 +243,7 @@ static uint32_t home_drawn_state;
 static RTD_UI int hud_wifi_prompt(void)
 {
     unsigned state=wifi_st;
+    if(mosaic_source==SOURCE_USB) return 0;
     return state==WS_FAILED || (state<=WS_IDLE && !plat_wifi_saved(0,0));
 }
 
@@ -276,7 +279,8 @@ static RTD_UI uint32_t hud_home_state(void)
     if(wifi_st==WS_CONNECTED) state|=1u<<9;
     if(mosaic_radio_muted()) state|=1u<<14;
     if(mosaic_home_knobs_visible()) state|=1u<<15;
-    if(mosaic_source==SOURCE_MICS && mic_clock_epoch)
+    if(mosaic_source==SOURCE_USB) state|=((uint32_t)sam_usb_ready|(uint32_t)mosaic_usb_host()<<1)<<16;
+    else if(mosaic_source==SOURCE_MICS && mic_clock_epoch)
         state|=(((plat_ms()-mic_clock_ms)/1000u)&65535u)<<16;
     else if(ap_fetching && ap_indexing)
         state|=(1u<<11) | ((uint32_t)ap_indexing<<12) | ((ap_bytes/1024u)<<16);
@@ -348,6 +352,12 @@ static GlobePoint hud_project(const GlobeFrame *g,int x,int y,int z)
 
 static RTD_UI float hud_rad(int32_t coord) {return (float)coord*(FM_PI/1800000.0f);}
 
+static RTD_UI GlobePoint hud_place(const GlobeFrame *g,int32_t lat,int32_t lon)
+{
+    float a=hud_rad(lat),b=hud_rad(lon),c=fm_cosf(a);
+    return hud_project(g,(int)(124*c*fm_sinf(b)),(int)(124*fm_sinf(a)),(int)(124*c*fm_cosf(b)));
+}
+
 static RTD_UI void hud_globe_prepare(GlobeFrame *g)
 {
     mosaic_station(mosaic_source,mosaic_focus[mosaic_source],&g->focus);
@@ -364,10 +374,7 @@ static RTD_UI void hud_globe_prepare(GlobeFrame *g)
     g->selected=mosaic_is_selected();
     g->target_x=GLOBE_X;g->target_y=GLOBE_Y;
     if(g->active && !g->selected) {
-        float tune_lat=hud_rad(mosaic_tune_lat),tune_lon=hud_rad(mosaic_tune_lon);
-        float c=fm_cosf(tune_lat);
-        GlobePoint target=hud_project(g,(int)(124*c*fm_sinf(tune_lon)),
-            (int)(124*fm_sinf(tune_lat)),(int)(124*c*fm_cosf(tune_lon)));
+        GlobePoint target=hud_place(g,mosaic_tune_lat,mosaic_tune_lon);
         int x=target.x-GLOBE_X,y=target.y-GLOBE_Y;
         if(target.depth<0) {
             /* Keep the bearing when the tuned source is behind the globe. */
@@ -438,14 +445,14 @@ static RTD_UI void hud_globe_land(const GlobeFrame *g)
     }
 }
 
-static RTD_UI void hud_land_fill(Hud h)
+static RTD_UI void hud_mask_fill(Hud h,const uint8_t *cells,uint16_t color)
 {
     int top=GLOBE_Y-GLOBE_R;
     unsigned first=(unsigned)(h.origin>top?(h.origin-top)/2:0);
     for(unsigned row=first;row<LAND_GRID;row++) {
         int y=top+(int)row*2;
         if(y>=h.origin+(int)cv_h) break;
-        const uint8_t *mask=globe_land+row*LAND_ROW_BYTES;
+        const uint8_t *mask=cells+row*LAND_ROW_BYTES;
         unsigned col=0;
         while(col<LAND_GRID) {
             /* Ocean spans usually cover several complete mask bytes. */
@@ -453,13 +460,67 @@ static RTD_UI void hud_land_fill(Hud h)
             if(!(mask[col/8u]&(1u<<(col%8u)))) {col++;continue;}
             unsigned start=col++;
             while(col<LAND_GRID && (mask[col/8u]&(1u<<(col%8u)))) col++;
-            hud_rect(h,GLOBE_X-GLOBE_R+(int)start*2,y,(int)(col-start)*2,2,RGB(16,16,16));
+            hud_rect(h,GLOBE_X-GLOBE_R+(int)start*2,y,(int)(col-start)*2,2,color);
         }
+    }
+}
+
+/* What the dots depend on, besides the globe center. */
+static RTD_UI uint32_t hud_dots_key(void)
+{
+    const LiveCatalog *catalog=live_catalog();
+    return mosaic_source|(uint32_t)radio_memory->live_genre<<3|(uint32_t)ap_theme_filter<<8|
+        (uint32_t)ap_length_filter<<12|(uint32_t)radio_memory->ap_region<<14|(uint32_t)mosaic_fav_count<<17|
+        (uint32_t)radio_memory->quality.next<<22|(catalog?catalog->generation:0u)<<26;
+}
+
+static RTD_UI void hud_dot(const GlobeFrame *g,int32_t lat,int32_t lon)
+{
+    GlobePoint p=hud_place(g,lat,lon);
+    unsigned col=(unsigned)(p.x-(GLOBE_X-GLOBE_R))/2u,row=(unsigned)(p.y-(GLOBE_Y-GLOBE_R))/2u;
+    if(p.depth>0 && col<LAND_GRID && row<LAND_GRID)
+        globe_dots[row*LAND_ROW_BYTES+col/8u]|=(uint8_t)(1u<<(col%8u));
+}
+
+/* Mark the sources SELECT can reach. WORLD marks every country, not only the chosen one.
+ * Stations without a position of their own share their country's, as the cursor does. */
+static RTD_UI void hud_globe_dots(const GlobeFrame *g)
+{
+    uint32_t key=hud_dots_key(),built;
+    memcpy(&built,globe_dots+LAND_GRID*LAND_ROW_BYTES,sizeof built);
+    if(globe_cache_enabled && cv_home_geometry_valid && built==key &&
+       globe_cache_lat==g->center_lat && globe_cache_lon==g->center_lon) return;
+    memset(globe_dots,0,LAND_GRID*LAND_ROW_BYTES);
+    memcpy(globe_dots+LAND_GRID*LAND_ROW_BYTES,&key,sizeof key);
+    unsigned source=mosaic_source;
+    if(source==SOURCE_FAVORITES) {
+        for(unsigned i=0;i<LIVE_COUNT;i++)
+            if(mosaic.live_favs&(1u<<i)) hud_dot(g,live_stations[i].lat,live_stations[i].lon);
+        if(mosaic_fav_count && ap_fav_open()) for(unsigned i=0;i<ap_favs->count;i++) {
+            int32_t at[2];
+            memcpy(at,ap_favs->data+field_favs_at(ap_favs,i),sizeof at);
+            if(at[0] || at[1]) hud_dot(g,at[0],at[1]);
+        }
+        ap_fav_close();
+        return;
+    }
+    unsigned item=mosaic_browse_first(source),limit=mosaic_browse_limit(source);
+    if(source==SOURCE_APOREE) limit=APOREE_CATALOG_COUNT;
+    if(source==SOURCE_USB) limit=0;
+    if(source==SOURCE_DEMO) limit=sizeof mosaic_coords/sizeof *mosaic_coords;
+    for(;item<limit;item++) {
+        if(source==SOURCE_APOREE?!mosaic_catalog_matches(item):
+           (source==SOURCE_LIVE || source==SOURCE_MICS) && !mosaic_browse_match(item,source,0)) continue;
+        RadioStation s;
+        mosaic_station(source,item,&s);
+        hud_dot(g,s.lat,s.lon);
+        if((item&15u)==15u && stretch_between_strips) mosaic_stretch_service();
     }
 }
 
 static RTD_UI void hud_globe_project(GlobeFrame *g)
 {
+    hud_globe_dots(g);
     if(globe_cache_enabled && cv_home_geometry_valid &&
        globe_cache_lat==g->center_lat && globe_cache_lon==g->center_lon) {
         g->segments=globe_cache_segments;
@@ -533,7 +594,7 @@ static RTD_UI void hud_globe_target(Hud h,int x,int y,int active)
 
 static RTD_UI void hud_globe(Hud h,const GlobeFrame *g)
 {
-    hud_land_fill(h);
+    hud_mask_fill(h,globe_land,RGB(8,8,8));
     for(unsigned i=0;i<g->segments;i++) {
         const uint8_t *line=globe_coast+COAST_SEGMENT_BYTES*i;
         hud_globe_line(h,line[0],line[1],line[2],line[3],HUD_DIM);
@@ -546,8 +607,9 @@ static RTD_UI void hud_globe(Hud h,const GlobeFrame *g)
             hud_globe_line(h,tick[0],tick[1],tick[2],tick[3],HUD_DIM);
         }
     }
+    hud_mask_fill(h,globe_dots,HUD_WHITE);
     if(g->focus.center && (!g->active || !g->selected)) hud_globe_target(h,GLOBE_X,GLOBE_Y,0);
-    if(g->active) hud_globe_target(h,g->target_x,g->target_y,1);
+    if(g->active && mosaic_source!=SOURCE_USB) hud_globe_target(h,g->target_x,g->target_y,1);
 }
 static RTD_UI void hud_home_title_tick(int redraw)
 {
@@ -584,6 +646,38 @@ static __attribute__((noinline)) void hud_station_name(Hud h,const char *title,i
     }
 }
 
+/* Station details run over the globe: clear it behind them. */
+static RTD_UI void hud_detail(Hud h,int y,const char *value,int width)
+{
+    int used=text_w(&FONT_T,value);
+    if(used>width) used=width;
+    if(used>0) hud_rect(h,0,y,8+used+3,FONT_T.h,HUD_BLACK);
+    hud_text(h,8,y,&FONT_T,value,width,HUD_DIM);
+}
+
+/* The USB trident, over the globe while USB IN is the source. */
+static RTD_UI void hud_usb_logo(Hud h)
+{
+    for(int y=-5;y<=5;y++) {
+        int w=5;
+        while(w*w+y*y>29) w--;
+        hud_rect(h,GLOBE_X-10-w,GLOBE_Y-3+y,2*w+1,1,HUD_WHITE);
+        hud_rect(h,GLOBE_X-w,GLOBE_Y+20+y,2*w+1,1,HUD_WHITE);
+    }
+    for(int y=0;y<11;y++) {
+        int w=(y+1)*6/11;
+        hud_rect(h,GLOBE_X-w,GLOBE_Y-25+y,2*w+1,1,HUD_WHITE);
+    }
+    hud_rect(h,GLOBE_X-2,GLOBE_Y-14,5,31,HUD_WHITE);
+    hud_rect(h,GLOBE_X+6,GLOBE_Y-13,9,9,HUD_WHITE);
+    hud_rect(h,GLOBE_X-12,GLOBE_Y+1,5,4,HUD_WHITE);
+    hud_rect(h,GLOBE_X+8,GLOBE_Y-4,5,3,HUD_WHITE);
+    for(int i=0;i<5;i++) {
+        hud_line(h,GLOBE_X-12+(i>2?i-2:0),GLOBE_Y+4+i,GLOBE_X,GLOBE_Y+10+i,HUD_WHITE);
+        hud_line(h,GLOBE_X+12-(i>2?i-2:0),GLOBE_Y-2+i,GLOBE_X,GLOBE_Y+4+i,HUD_WHITE);
+    }
+}
+
 static RTD_UI void hud_radio(Hud h,const GlobeFrame *g)
 {
     enum { STATION_TOP=18, COORDS_Y=48, LICENCE_Y=63, STATION_END=78 };
@@ -591,7 +685,10 @@ static RTD_UI void hud_radio(Hud h,const GlobeFrame *g)
     int knobs=shifted || mosaic_home_knobs_visible();
     int algo_top=knobs?153:194;
     int bottom=h.origin+(int)cv_h;
-    if(h.origin<226 && bottom>STATION_TOP) hud_globe(h,g);
+    if(h.origin<226 && bottom>STATION_TOP) {
+        hud_globe(h,g);
+        if(mosaic_source==SOURCE_USB) hud_usb_logo(h);
+    }
     hud_head(h,"RADIO",0,2);
     int unavailable=mosaic_source==SOURCE_APOREE && radio_memory->quality.unavailable;
     if(h.origin<STATION_END && bottom>STATION_TOP) {
@@ -601,7 +698,7 @@ static RTD_UI void hud_radio(Hud h,const GlobeFrame *g)
         unsigned kbps=station->kbps;
         if(mosaic_is_selected() && receiving && radio_kbps) kbps=radio_kbps;
         if(kbps) snprintf(quality,sizeof quality,"%u KBPS",kbps);
-        else w_cpy(quality,"-- KBPS",sizeof quality);
+        else w_cpy(quality,mosaic_source==SOURCE_USB?"44.1 KHZ":"-- KBPS",sizeof quality);
         int quality_width=text_w(&FONT_T,quality);
         unsigned left=hud_aporee_left();
         int mic=mosaic_source==SOURCE_MICS;
@@ -623,7 +720,7 @@ static RTD_UI void hud_radio(Hud h,const GlobeFrame *g)
         const char *state="OFF";
         if(unavailable || (mosaic_is_selected() && radio_st==RS_ERROR)) state="OFFLINE";
         else if(mosaic_is_selected() && (radio_want || radio_demo_on)) {
-            if(receiving) state=audible?"ON":"MON OFF";
+            if(receiving) state=!audible?"MON OFF":radio_usb_live && !sam_usb_ready?"NO SIGNAL":"ON";
             else if(radio_st==RS_BUFFERING) state="BUFFERING";
             else state="CONNECTING";
         } else if(receiving && mosaic_source==SOURCE_FAVORITES && !mosaic_fav_count) {
@@ -641,11 +738,11 @@ static RTD_UI void hud_radio(Hud h,const GlobeFrame *g)
             unsigned lon=(unsigned)(station->lon<0?-station->lon:station->lon)/100u;
             snprintf(coords,sizeof coords,"%u.%02u%c %u.%02u%c",lat/100u,lat%100u,station->lat<0?'S':'N',
                 lon/100u,lon%100u,station->lon<0?'W':'E');
-            hud_text(h,8,COORDS_Y,&FONT_T,coords,timed?218-width:200,HUD_DIM);
+            hud_detail(h,COORDS_Y,coords,timed?218-width:200);
         }
-        hud_text(h,8,35,&FONT_T,place,available,HUD_DIM);
+        hud_detail(h,35,place,available);
         if(station->licence)
-            hud_text(h,8,show_coords?LICENCE_Y:COORDS_Y,&FONT_T,station->licence,114,HUD_DIM);
+            hud_detail(h,show_coords?LICENCE_Y:COORDS_Y,station->licence,114);
         hud_text(h,232-width,timed?48:35,&FONT_T,fitted,width,audible?HUD_RED:HUD_DIM);
         if(mosaic_source==SOURCE_WORLD) {
             unsigned item=mosaic_focus[SOURCE_WORLD];
@@ -695,7 +792,7 @@ static RTD_UI void hud_radio(Hud h,const GlobeFrame *g)
         if(bottom>226) {
             const char *favorite=mosaic_shift_hint();
             const char *action=unavailable?"SEL:RETRY":mosaic_source==SOURCE_APOREE?
-                "SELECT:FILE|SEL:TUNE":"SELECT:STATION|SEL:TUNE";
+                "SELECT:FILE|SEL:TUNE":mosaic_source==SOURCE_USB?"SEL:LISTEN":"SELECT:STATION|SEL:TUNE";
             const char *hint=mosaic_receiving() && !(plat_buttons()&RB(OCTUP))?"REC:CAPTURE":
                 *favorite?favorite:"OCT- GLO:WI-FI";
             if(shifted) hud_footer(h,mosaic_source==SOURCE_APOREE?"SEL:RANDOM":"OCT- GLO:WI-FI","REC:USB CAPTURE");

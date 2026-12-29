@@ -42,6 +42,7 @@ static void screen_redraw(void)
     unsigned i;
     for(i=0;i<UI_ROWS;i++) ui_key[i][0]=0;
     ap_globe_valid=0;
+    if(ui_page==PG_HOME || ui_page==PG_REGION) ui_dirty=1;   /* HOME draws on its own state, not on the rows */
 }
 static void screen_stop(void)
 {

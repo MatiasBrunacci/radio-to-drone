@@ -1,8 +1,8 @@
-# Radio To Drone 1.3.0 user manual
+# Radio To Drone 1.4.0 user manual
 
-Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine.
+Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine. You can also play a computer through the radio channel over USB.
 
-**MASTER** sets the output volume. In EDIT, MIX, FX and the other track pages, **PRESETS** chooses the track.
+**MASTER** sets the output volume. In EDIT, MIX, FX and the other track pages, **PRESETS** chooses the track. Only the buttons that act on the current page are lit. **PLAY** and **REC** glow dimly and brighten while the FM-1 plays or records.
 
 ## First session
 
@@ -37,17 +37,36 @@ Turn **ALGORITHM** in HOME to switch sources. Turn **SELECT** to browse the curr
 | SOUNDSCAPES | Turn **PRESETS** to browse the 100 radio aporee recordings by theme. Choose ALL, WEATHER, BIRDS, WATER, URBAN, MACHINES, HOLLOW, SUBMERGED, or IMPACT. The white time remaining appears above the bitrate. |
 | WORLD | Turn **PRESETS** to choose a country. **SELECT** alternates between its broadcast radios, live microphones and Soundscapes as available. HOME shows the type of the selected source. |
 | FAVORITES | Hold **OCT+** and press the lit **SAVE** button to add or remove the focused source. Turn **ALGORITHM** to FAVORITES to browse the list. |
+| USB IN | Plays the sound of a connected computer. It appears only while a computer is connected over USB. See [Play your computer](#play-your-computer-with-usb-in). |
+
+White dots on the globe mark the sources you can browse with the current **ALGORITHM** and **PRESETS** choice.
 
 Hold **OCT−** to reveal the four HOME controls and adjust them immediately. A turn of any K knob also reveals them. Its first step opens the controls, and its next step adjusts the setting. The controls close after three seconds of inactivity.
 
 | Source | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | SOUNDSCAPES | LENGTH | REGION | END | FADE |
-| LIVE RADIOS, LIVE MICS, WORLD, FAVORITES | LEVEL | PAN | SEND | MON |
+| LIVE RADIOS, LIVE MICS, WORLD, FAVORITES, USB IN | LEVEL | PAN | SEND | MON |
 
 LENGTH and REGION apply to the next Soundscape selection. END can loop the current take, choose the next matching take, or stop when the file ends. FADE sets the loop transition to 35, 70, or 140 ms. For the other sources, LEVEL, PAN, and SEND share their settings with MIX. MON switches listening on or off while the stream continues.
 
 HOME remembers your last source and selection. If the radio was playing, it starts again after Wi-Fi connects.
+
+## Play your computer with USB IN
+
+USB IN brings the sound of a computer into the FM-1, on the same channel as the radio.
+
+1. Connect the FM-1 to the computer with a USB data cable. HOME moves to USB IN by itself. You can also turn **ALGORITHM** to it.
+2. On the computer, choose **FM-1 Radio** as the sound output and play something. Windows can still show it as **FIELD** if you used FM1 Field before.
+3. Press **SEL**. The radio stops and you hear the computer. **PLAY** stops it.
+
+LEVEL, PAN, the filter, Delay, Reverb, and DIAL work as they do with the radio, and **REC** captures up to two seconds to a track. To go back to the radio, turn **ALGORITHM** to another source and press **SEL**.
+
+- **NO SIGNAL** means the computer is not sending sound to the FM-1. Check its sound output.
+- **CONNECT USB** means no computer is connected. If USB IN was playing, it continues when you reconnect the cable.
+- Connecting the cable does not stop a station that is already playing. A charger or power bank does not show USB IN.
+- If you also record the FM-1 on the same computer, turn off monitoring in the recording app to avoid feedback.
+- The browser emulator does not include USB IN.
 
 ## Play the radio with DIAL
 
@@ -70,9 +89,9 @@ In HOME, press **HOME** again to switch between the globe and DIAL, which treats
 
 Choose a track with **PRESETS** in EDIT. In HOME, press **REC** to capture up to two seconds from the radio. Press **REC** again to stop early. The capture uses the clean radio signal. Choose a free track before recording to keep an existing take.
 
-- **CLIP.** Use K1 IN and K2 OUT to trim. Hold **OCT+** for fine trim. Use K3 to choose ONE SHOT, FORWARD, REVERSE, or PING-PONG, and K4 for radio monitoring. **PLAY** starts the clip and the keys play pitched notes. **SEL** switches the clip's effects on or off. Hold **OCT−** for SLICES (K1, 2 to 8, played from the keys), AUTO PLAY (K2), FADE (K3), and clip GAIN (K4). Hold **OCT−** and press **SEL** to toggle AUTO GAIN for the current track. Turning the gain control switches to manual gain. Scenes remember each track’s setting.
+- **CLIP.** Use K1 IN and K2 OUT to trim. Hold **OCT+** for fine trim. Use K3 to choose ONE SHOT, FORWARD, REVERSE, or PING-PONG, and K4 for radio monitoring. **PLAY** starts the clip and the keys play pitched notes. **SEL** switches the clip's effects on or off. Hold **OCT−** for SLICES (K1, 2 to 8, played from the keys), AUTO PLAY (K2), FADE (K3), and clip GAIN (K4). Hold **OCT−** and press **SEL** to toggle AUTO GAIN for the current track. AUTO GAIN keeps a loud source at the volume of the radio when both have the same LEVEL, and raises quiet takes by up to 12 dB. Turning the gain control switches to manual gain. Scenes remember each track’s setting.
 - **GRAIN.** Adjust position, size, density, and spread with K1–K4. **SEL** freezes or releases the scan. **PLAY** starts the cloud and the keys set its pitch. Hold **OCT−** for SCAN speed, WET balance, grain INTERVAL, and QUALITY (22 kHz, AUTO, or 44 kHz, shared by all GRAIN tracks).
-- **STRETCH.** Choose 8×, 16×, or 32× with K1. K2 sets the quality profile. AUTO adapts to system load. K3 transposes in semitones and K4 fine-tunes in cents. Holding **OCT−** shows performance readings.
+- **STRETCH.** Choose 8×, 16×, or 32× with K1. K2 sets the quality profile. AUTO adapts to system load. With STRETCH on all three tracks while the radio or USB IN plays, AUTO keeps one track at higher quality and the other two sound darker, which avoids gaps. K3 transposes in semitones and K4 fine-tunes in cents. Holding **OCT−** shows performance readings.
 
 Press **EDIT** or turn **SELECT** within EDIT to switch pages. Press **PLAY** on the engine page you want to hear.
 
@@ -122,7 +141,7 @@ Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination w
 - **Check the source licence.** HOME shows PUBLIC DOMAIN, CC BY or CC BY-SA below the coordinates for catalogued Soundscapes. The licence moves up to the coordinates row when a source has no coordinates. HOME reserves this licence row for field recordings and field microphones. CHECK LICENSE appears when their licence information is unavailable. LIVE MICS shows CREDIT LOCUS SONUS for Locustream, with local time where available. Credit Locus Sonus Vitae and the contributing recordist when using captured audio. The [Locustream terms](https://locusonus.org/soundmap/policy/) cover the stream material. Follow the terms for the specific recording before sharing audio. For CC BY and CC BY-SA, give credit and indicate changes. When sharing a BY-SA adaptation, use the applicable BY-SA licence or an allowed compatible licence. [Creative Commons ShareAlike terms](https://creativecommons.org/licenses/by-sa/4.0/).
 
 - **Include live radio.** Direct radio is off in the resample by default. Toggle INCLUDE LIVE RADIO in the destination menu, or hold **OCT+** and press **REC** in MIX. The setting lasts until you turn it off or restart the FM-1.
-- **Sample audio from a computer.** Send USB audio to the FM-1 and press **OCT−** + **REC**. The SAVE menu also offers IMPORT USB AUDIO.
+- **Sample audio from a computer.** Play it with [USB IN](#play-your-computer-with-usb-in) and press **REC**. To record without listening first, send USB audio to the FM-1 and press **OCT−** + **REC**. The SAVE menu also offers IMPORT USB AUDIO.
 - **Restore the radio catalog.** SCAN RADIOS appears below IMPORT USB AUDIO when the expanded catalog needs recovery. If it appears, connect the FM-1 to Wi-Fi, turn **SELECT** to SCAN RADIOS, and press **SEL**. Live radio pauses during the download. Press **HOME** to cancel, or wait for RADIOS READY.
 
 ## Record the FM-1 on a computer

@@ -4,7 +4,7 @@
 /* Slots descend from 16 to 8 kHz in reverse priority, then from 8 to 4.
  * An empty slot is skipped without changing the order of the live slots. */
 enum {
-    ST_AUTO_STEPS=2*RADIO_TRACKS, ST_AUTO_POLL_MS=20u, ST_AUTO_SETTLE_MS=400u,
+    ST_AUTO_STEPS=2*RADIO_TRACKS, ST_AUTO_RADIO_TOP=2, ST_AUTO_POLL_MS=20u, ST_AUTO_SETTLE_MS=400u,
     ST_AUTO_RECOVER_MS=12000u, ST_AUTO_REDUCED_LOAD_MS=4000u,
     ST_AUTO_TRIAL_MS=6000u, ST_AUTO_ROLLBACK_MS=900u,
     ST_AUTO_RETRY_MS=30000u, ST_AUTO_RETRY_MAX_SHIFT=3u,
@@ -13,6 +13,7 @@ enum {
 };
 enum { ST_TUNE_IDLE, ST_TUNE_ARMED, ST_TUNE_DROP, ST_TUNE_RECOVER };
 static uint8_t stretch_tune_recovery_enabled=1;
+static int stretch_radio_running(void);
 static struct {
     uint32_t poll_at, change_at, raise_at, trial_at, tune_until, retry_at;
     unsigned drops[RADIO_TRACKS];
@@ -109,6 +110,15 @@ static void stretch_auto_poll(void)
         stretch_auto.tune=ST_TUNE_IDLE;
     }
     stretch_auto.active=(uint8_t)active;
+    /* Three tracks over the radio or USB IN run dry above this step: one at 16 kHz, two at 8. */
+    unsigned top=active==(1u<<RADIO_TRACKS)-1u && stretch_radio_running()?ST_AUTO_RADIO_TOP:0u;
+    if(stretch_auto.step<top) {
+        stretch_auto.step=(uint8_t)top;
+        stretch_auto.trying=stretch_auto.low_polls=0;
+        stretch_auto.tune=ST_TUNE_IDLE;
+        stretch_auto.change_at=now+ST_AUTO_SETTLE_MS;
+        stretch_auto.raise_at=now+ST_AUTO_RECOVER_MS;
+    }
     /* Let the previously stable blocks refill after a failed promotion.
      * Underruns from the trial can still arrive while its blocks play out. */
     if(stretch_auto.rolling_back) {
@@ -166,7 +176,7 @@ static void stretch_auto_poll(void)
     } else if(healthy && stretch_auto_due(now,stretch_auto.raise_at) &&
               (stretch_auto.tune!=ST_TUNE_RECOVER || tune_ended)) {
         unsigned higher=stretch_auto_next(stretch_auto.step,active,-1);
-        if(higher!=stretch_auto.step) {
+        if(higher!=stretch_auto.step && higher>=top) {
             if(higher<stretch_auto.limit && !stretch_auto_due(now,stretch_auto.retry_at)) return;
             stretch_auto.step=(uint8_t)higher;
             stretch_auto.upgrades++;

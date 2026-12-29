@@ -694,7 +694,7 @@ static void radio_render(int32_t *o, uint32_t n, uint32_t master_q12)
     uint32_t i, r = pcm_r;
     int playing = radio_st == RS_PLAYING;
     uint32_t seam = radio_loop_at;
-    int draining = seam ? radio_rd == seam && !(radio_memory && radio_memory->loop_wait == LOOP_READY) : radio_net_state == RN_ENDED && radio_rd == radio_wr;
+    int draining = radio_memory && radio_usb_live ? 0 : seam ? radio_rd == seam && !(radio_memory && radio_memory->loop_wait == LOOP_READY) : radio_net_state == RN_ENDED && radio_rd == radio_wr;
     unsigned fade_shift=radio_memory && radio_memory->quality.catalog_item?radio_memory->ap_fade:0;
     unsigned edge_frames=radio_hz?(radio_hz*35u/1000u)<<fade_shift:RADIO_LOOP_EDGE;
     float edge_scale=draining?1.0f/(float)edge_frames:0.0f;
@@ -703,6 +703,7 @@ static void radio_render(int32_t *o, uint32_t n, uint32_t master_q12)
     float gain = (float)master_q12 * 1024.0f;
     uint32_t step = radio_step, w = pcm_w;
     int usb_source=radio_memory && radio_recording && radio_usb,usb_ready=0;
+    int usb_live=radio_memory && radio_usb_live;
     if(radio_memory) {
         if(playing && r!=w && radio_memory->loop_wait==LOOP_WAIT) {
             /* Start the loop envelope on the first new PCM sample. */
@@ -739,13 +740,13 @@ static void radio_render(int32_t *o, uint32_t n, uint32_t master_q12)
         } else if (playing) {
             radio_underruns++;
         }
-        if(radio_memory && radio_demo_on) {mosaic_demo_audio(&l,&rr);fresh=1;}
+        if(radio_memory && radio_demo_on && !usb_live) {mosaic_demo_audio(&l,&rr);fresh=1;}
         {float ul,ur;int uf=plat_usb_audio_read(&ul,&ur);usb_ready|=uf;
-         if(usb_source) {l=ul;rr=ur;fresh=uf;}}
+         if(usb_source || usb_live) {l=ul;rr=ur;fresh=uf;}}
         /* The capture omits network waits. Taper the next PCM at the
          * same join in both the monitor and the recorded take. */
         int dial=radio_memory && !usb_source && mosaic_dial(&radio_memory->dial,&l,&rr,&fresh);
-        int capture_stream=!usb_source && !dial && !(radio_memory && radio_demo_on);
+        int capture_stream=!usb_source && !dial && (usb_live || !(radio_memory && radio_demo_on));
         if (!capture_stream || !fresh) loop_attack=0;
         if (loop_attack) {
             float edge=radio_edge((float)(loop_attack_total-loop_attack--)*attack_scale);
@@ -763,7 +764,7 @@ static void radio_render(int32_t *o, uint32_t n, uint32_t master_q12)
          * Hold and taper the last output for 256 frames when PCM disappears. */
         if (capture_stream) {
             if (fresh) {
-                fade = fm_minf(1.0f, fade + 1.0f / (2.0f * 44100.0f));
+                fade = fm_minf(1.0f, fade + (usb_live ? 1.0f/256.0f : 1.0f/(2.0f*44100.0f)));
                 tail_l = l *= fade;
                 tail_r = rr *= fade;
                 tail_frames = draining && r==w ? 0u : 256u;

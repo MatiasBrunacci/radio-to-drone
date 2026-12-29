@@ -1,0 +1,111 @@
+# Only the buttons that act on the page in view are lit. PLAY and REC glow at rest.
+wait 300
+expect radio_source 1
+expect lit:SEL,HOME,OCT-,OCT+ 1
+expect dim:PLAY,REC 1
+press OCT+
+wait 80
+expect lit:SEL,HOME,SAVE,OCT-,OCT+ 1
+release OCT+
+demo_source
+tap SEL
+wait 200
+expect play_led 1
+expect dim:REC 1
+tap PLAY
+wait 100
+expect dim:PLAY,REC 1
+tap EDIT
+wait 100
+expect dim:PLAY,REC 1
+expect rec_led 0
+tap HOME
+tap SEL
+wait 200
+tap REC
+wait 200
+expect capture 1
+expect lit:REC 1
+expect dim: 1
+wait 900
+tap REC
+wait 100
+tap HOME
+tap PLAY
+tap EDIT
+wait 3000
+expect lit:SEL,EDIT,OCT-,OCT+ 1
+expect dim:PLAY,REC 1
+tap PLAY
+wait 80
+expect play_led 1
+tap PLAY
+tap EDIT
+wait 100
+expect lit:SEL,EDIT,OCT- 1
+tap EDIT
+wait 100
+expect lit:EDIT,OCT- 1
+expect dim:PLAY,REC 1
+# FX: SEL only where it bypasses or freezes.
+tap FX
+wait 100
+expect lit:FX 1
+expect dim:PLAY 1
+tap FX
+wait 100
+expect lit:FX,OCT- 1
+tap GLO
+wait 100
+expect lit:SEL,GLO,OCT-,OCT+ 1
+expect dim:PLAY,REC 1
+tap LFO
+wait 100
+expect lit:SEL,LFO,OCT- 1
+expect dim: 1
+tap ENV
+wait 100
+expect lit:ENV 1
+expect dim:PLAY 1
+tap ARP
+wait 100
+expect lit:SEL,ARP 1
+expect dim:PLAY 1
+tap SEQ
+wait 100
+expect lit:SEL,SEQ 1
+tap PLAY
+wait 80
+expect play_led 1
+tap PLAY
+tap SEQ
+tap SEQ
+wait 100
+expect lit:SEL,SEQ,OCT- 1
+expect dim:PLAY 1
+# A menu takes SEL, and HOME closes it.
+tap SAVE
+wait 100
+expect lit:SEL,HOME 1
+expect dim: 1
+tap HOME
+tap HOME
+wait 100
+expect play_led 1
+tap PLAY
+wait 100
+# DEMO has no favorites, so OCT+ does nothing here.
+expect lit:SEL,HOME,OCT- 1
+expect dim:PLAY,REC 1
+tap HOME
+wait 100
+expect lit:SEL,HOME 1
+expect dim:PLAY,REC 1
+tap HOME
+press OCT-
+tap GLO
+release OCT-
+wait 100
+expect wifi_page 1
+expect lit:SEL,HOME 1
+expect dim:PLAY 1

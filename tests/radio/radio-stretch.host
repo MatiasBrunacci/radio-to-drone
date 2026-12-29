@@ -323,9 +323,11 @@ expect stretch_underruns 0
 # the selected lane and verify the order depends only on slot priority.
 stretch_usb_mode 0
 wait 1500
-expect stretch_khz 16
+expect stretch_khz 8
 expect stretch_frames >40000
-expect stretch_auto_step 0
+# Three tracks over the radio: AUTO starts at 16/8/8, never above.
+expect stretch_auto_step 2
+expect stretch_auto_rates 160808
 stretch_auto_step 1
 wait 700
 expect stretch_auto_step 1
@@ -335,33 +337,23 @@ wait 700
 stretch_auto_step 127
 stretch_auto_drop
 wait 550
-expect stretch_auto_step 1
-expect stretch_auto_down 1
-expect stretch_auto_rates 161608
-stretch_auto_drop
-wait 550
-expect stretch_auto_step 2
-expect stretch_auto_down 2
-expect stretch_auto_rates 160808
-stretch_auto_drop
-wait 550
 expect stretch_auto_step 3
-expect stretch_auto_down 3
+expect stretch_auto_down 1
 expect stretch_auto_rates 80808
 stretch_auto_drop
 wait 550
 expect stretch_auto_step 4
-expect stretch_auto_down 4
+expect stretch_auto_down 2
 expect stretch_auto_rates 80804
 stretch_auto_drop
 wait 550
 expect stretch_auto_step 5
-expect stretch_auto_down 5
+expect stretch_auto_down 3
 expect stretch_auto_rates 80404
 stretch_auto_drop
 wait 550
 expect stretch_auto_step 6
-expect stretch_auto_down 6
+expect stretch_auto_down 4
 expect stretch_auto_rates 40404
 expect stretch_frames >40000
 expect stretch_khz 4
@@ -380,7 +372,7 @@ wait 3000
 stretch_auto_drop
 wait 13000
 expect stretch_auto_step 3
-expect stretch_auto_down 7
+expect stretch_auto_down 5
 expect stretch_auto_up 2
 expect stretch_auto_limit 3
 expect stretch_auto_retry 0
@@ -391,7 +383,7 @@ expect stretch_auto_up 3
 stretch_auto_drop
 wait 600
 expect stretch_auto_step 3
-expect stretch_auto_down 8
+expect stretch_auto_down 6
 expect stretch_auto_retry 1
 wait 30000
 expect stretch_auto_step 3

@@ -1,0 +1,114 @@
+# ALGO offers USB IN only while a computer or phone is connected.
+wait 500
+expect radio_source 1
+usb_host 0
+turn ALGO 3
+expect radio_source 5
+turn ALGO 1
+expect radio_source 0
+turn ALGO -1
+expect radio_source 5
+usb_host 1
+turn ALGO 1
+expect radio_source 6
+usb_audio 1
+tap SEL
+wait 500
+shot usb-host-on.png
+# Unplugged while listening: the page stays, and the audio returns by itself.
+usb_audio 0
+usb_host 0
+wait 500
+expect radio_source 6
+peakreset
+wait 300
+expect peak_db_max -80
+shot usb-host-unplugged.png
+usb_host 1
+usb_audio 1
+wait 500
+peakreset
+wait 300
+expect peak_db_min -40
+# Stopped and unplugged: SEL asks for the cable, and ALGO leaves in both directions.
+tap PLAY
+usb_audio 0
+usb_host 0
+wait 300
+shot usb-host-off.png
+tap SEL
+wait 100
+shot usb-host-connect.png
+usb_audio 1
+wait 500
+peakreset
+wait 300
+expect peak_db_max -80
+turn ALGO 1
+expect radio_source 0
+usb_host 1
+turn ALGO -1
+expect radio_source 6
+usb_host 0
+turn ALGO -1
+expect radio_source 5
+# Plugging in the cable selects USB IN. Before 10 s it does not: that is the start.
+usb_host 1
+wait 100
+expect radio_source 5
+wait 9000
+usb_host 0
+wait 200
+expect radio_source 5
+usb_host 1
+wait 200
+expect radio_source 6
+shot usb-host-plugged.png
+# It does not come back to USB IN without a new connection.
+turn ALGO 1
+wait 1000
+expect radio_source 0
+# The radio keeps playing, and the page does not change.
+usb_audio 0
+tap SEL
+wait 6000
+expect ap_playing 1
+tap GLO
+expect pattern_page 2
+usb_host 0
+wait 200
+usb_host 1
+wait 200
+expect pattern_page 2
+expect ap_playing 1
+expect monitor 1
+expect radio_source 6
+# DIAL finishes first.
+tap HOME
+turn ALGO 1
+expect radio_source 0
+tap HOME
+expect dial_page 1
+usb_host 0
+wait 200
+usb_host 1
+wait 500
+expect radio_source 0
+tap HOME
+wait 200
+expect dial_page 0
+expect radio_source 6
+expect ap_playing 1
+# A capture too.
+turn ALGO 1
+usb_host 0
+wait 200
+tap REC
+expect capture 1
+usb_host 1
+wait 500
+expect capture 1
+expect radio_source 0
+wait 2200
+expect capture 0
+expect radio_source 6

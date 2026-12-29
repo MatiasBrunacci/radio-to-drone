@@ -12,19 +12,19 @@
 #define RB(button) (1u<<B_##button)
 #define MOSAIC_SHIFT RB(OCTDN)
 
-enum { SOURCE_LIVE,SOURCE_APOREE,SOURCE_DEMO,SOURCE_FAVORITES,SOURCE_WORLD,SOURCE_MICS,SOURCE_COUNT };
+enum { SOURCE_LIVE,SOURCE_APOREE,SOURCE_DEMO,SOURCE_FAVORITES,SOURCE_WORLD,SOURCE_MICS,SOURCE_USB,SOURCE_COUNT };
 enum { FX_FILTER,FX_ECHO,FX_PLATE,FX_COUNT };
 enum { PAT_STEPS,PAT_EUCLID,PAT_MIX,PAT_MORPH,PAT_ENV,PAT_ORBIT,PAT_ARP,PAT_COUNT };
-static const uint8_t mosaic_home_sources[]={SOURCE_LIVE,SOURCE_APOREE,SOURCE_WORLD,SOURCE_FAVORITES,SOURCE_MICS};
+static const uint8_t mosaic_home_sources[]={SOURCE_LIVE,SOURCE_APOREE,SOURCE_WORLD,SOURCE_FAVORITES,SOURCE_MICS,SOURCE_USB};
 enum { MIX_LEVEL,MIX_PAN,MIX_FX,MIX_COUNT };
-static const char *const mosaic_sources[]={"LIVE RADIOS","SOUNDSCAPES","DEMO","FAVORITES","WORLD","LIVE MICS"};
+static const char *const mosaic_sources[]={"LIVE RADIOS","SOUNDSCAPES","DEMO","FAVORITES","WORLD","LIVE MICS","USB IN"};
 static const char *const mosaic_fx[]={"FILTER","DELAY","REVERB"};
 static const char *const mosaic_patterns[]={"STEPS","EUCLID","MIX","MORPH","ENV","ORBIT","ARP"};
 static const char *const mosaic_loops[]={"ONE SHOT","FORWARD","REVERSE","PING-PONG"};
 static const char *const mosaic_modes[]={"MANUAL","CONT","EUCLID"};
 static const char *const mosaic_filters[]={"OFF","LP","HP","BP"};
 static const char *const mosaic_morphs[]={"OFF","HOLD","LOOP"};
-static const char *const mosaic_demos[]={"Canal Berlin","Canal Buenos Aires","Canal Tokyo"};
+static const char *const mosaic_demos[]={"Canal Berlin","Canal Buenos Aires","Canal Tokyo","USB INPUT"};
 static const char *const mosaic_places[]={"Berlin, Germany","Buenos Aires, Argentina","Tokyo, Japan"};
 static const int32_t mosaic_coords[3][2]={{525200,134100},{-346000,-583800},{356800,1396900}};
 
@@ -33,6 +33,23 @@ typedef struct {
     int32_t lat,lon;
     uint8_t located,center,kbps;
 } RadioStation;
+
+/* A computer or phone has configured the FM-1. A charger or power bank never does. */
+#ifdef PLAT_HOST
+static int host_usb_off, host_usb_link=1;
+#endif
+/* A number that changes at each new connection, or -1 without one. */
+static RTD_UI int mosaic_usb_link(void)
+{
+#ifdef PLAT_WEB
+    return -1;
+#elif defined(PLAT_HOST)
+    return host_usb_off?-1:host_usb_link;
+#else
+    return plat_screen_link();
+#endif
+}
+static RTD_UI int mosaic_usb_host(void) {return mosaic_usb_link()>=0;}
 
 static const uint8_t mosaic_white[]=PLAT_WHITE_KEYS;
 static const uint8_t mosaic_sampler_pages[]={PG_SYNTH,PG_GRAIN,PG_STRETCH};
@@ -206,7 +223,7 @@ static RTD_UI void mosaic_stage_init(void)
     radio_memory->arp_key_slot=RADIO_TRACKS;
     radio_memory->live_genre=radio_memory->live_country=0;
     mosaic_focus[SOURCE_WORLD]=mosaic_focus[SOURCE_DEMO]=mosaic_focus[SOURCE_FAVORITES]=0;
-    mosaic_focus[SOURCE_APOREE]=0;
+    mosaic_focus[SOURCE_APOREE]=mosaic_focus[SOURCE_USB]=0;
     mosaic_focus[SOURCE_MICS]=live_count();
     mosaic_tuned_source=SOURCE_COUNT;mosaic_tuned_item=0;
     mosaic_bookmarked=mosaic_fav_live=mosaic_bank=mosaic_clip_shift=mosaic_shift_down=mosaic_usb_view=0;
@@ -219,6 +236,7 @@ static RTD_UI void mosaic_stage_init(void)
         mosaic.live_favs=prefs.favorites;mosaic.autoplay=prefs.autoplay;
     }
     radio_memory->home_save_at=radio_memory->home_resume=0;
+    radio_memory->home_started=plat_ms();
     radio_want=ap_pending=0;
     if(n!=sizeof prefs || prefs.playing>1u) return;
     unsigned source=prefs.source&~HOME_LIVE_URL_KEY;
@@ -240,7 +258,7 @@ static RTD_UI void mosaic_stage_init(void)
     } else if(prefs.source==SOURCE_FAVORITES && prefs.item<256u) {
         mosaic_fav_focus((int)prefs.item);
         if(!mosaic_fav_count) return;
-    } else return;
+    } else if(prefs.source!=SOURCE_USB) return;
     mosaic_source=source;
     radio_memory->home_resume=prefs.playing;
 }
@@ -366,6 +384,8 @@ static RTD_UI void mosaic_station(unsigned source,unsigned item,RadioStation *s)
         if(station<live_count()) live_station_display(station,s);
         else if(station<mosaic_browse_limit(source)) mosaic_field_display(station,s);
         else {s->name="NO SOURCES";s->place="";}
+    } else if(source==SOURCE_USB) {
+        s->name="USB INPUT";s->place=!mosaic_usb_host()?"CONNECT USB":sam_usb_ready?"COMPUTER AUDIO":"PLAY ON COMPUTER";
     } else if(source==SOURCE_DEMO) {
         s->name=mosaic_demos[item];s->place=mosaic_places[item];
         s->lat=mosaic_coords[item][0];s->lon=mosaic_coords[item][1];s->located=s->center=1;
@@ -450,6 +470,7 @@ static RTD_UI void mosaic_tune(int action)
     unsigned source=mosaic_source,item=mosaic_focus[source];
     unsigned station=live_count();
     uint32_t began=0;
+    if(source==SOURCE_USB && !mosaic_usb_host()) {mosaic_notice("CONNECT USB");return;}
     if(mosaic_browse_source(source)) station=item;
     if(source==SOURCE_FAVORITES) {
         if(!mosaic_fav_count) {mosaic_notice("NO FAVORITES");return;}
@@ -479,9 +500,9 @@ static RTD_UI void mosaic_tune(int action)
             mosaic_mic_track(&ap_now,item-live_count());
             mosaic_set_station(ap_now.url,live_count()+1u);
         } else if(!mosaic_catalog_play(item-live_count()-LIVE_MIC_COUNT)) return;
-    } else if(source==SOURCE_DEMO) {
+    } else if(source==SOURCE_DEMO || source==SOURCE_USB) {
         radio_stop();radio_want=ap_pending=0;quality->catalog_item=0;
-        radio_demo=(uint8_t)(item+1u);demo_frame=0;radio_demo_on=1;
+        radio_demo=(uint8_t)(source==SOURCE_USB?DEMO_USB:item+1u);demo_frame=0;radio_demo_on=1;
     } else if(source==SOURCE_FAVORITES) {
         ap_now=mosaic_bookmark;
         mosaic_set_station(ap_now.url,!strcmp(ap_now.artist,"LIVE RADIO") || live_is_field_stream(ap_now.url)?
@@ -517,9 +538,25 @@ static RTD_UI void mosaic_soundscape_end(void)
     mosaic_home_changed();
     ui_dirty=1;
 }
+/* Plugging in the cable selects USB IN and leaves the sound alone. The computer
+ * waking up keeps its connection number. Starting with the cable in keeps the
+ * saved source. DIAL, captures and menus finish first. */
+static RTD_UI void mosaic_usb_plugged(void)
+{
+    RadioMemory *m=radio_memory;
+    int link=mosaic_usb_link(),started=plat_ms()-m->home_started>10000u;
+    if(link<0 || link==m->usb_link ||
+       (started && (ui_page==PG_DIAL || radio_recording || mosaic_bank || m->usb_receiving))) return;
+    m->usb_link=link;
+    if(!started) return;
+    mosaic_source=SOURCE_USB;
+    m->home_knob_until=0;
+    ui_dirty=1;
+}
 static RTD_UI void mosaic_home_service(void)
 {
     if(!radio_memory) return;
+    mosaic_usb_plugged();
     if(radio_memory->home_resume && wifi_st==WS_CONNECTED) {
         radio_memory->home_resume=0;
         mosaic_tune(TUNE_RESUME);
@@ -591,7 +628,8 @@ static RTD_UI int mosaic_auto_db(unsigned frames)
         while(power<38097.f && original>floor) {
             floor*=1.2589254f;power*=1.2589254f;db++;
         }
-        while(db> -12 && power>47962.f) {power*=.7943282f;db--;}
+        /* Never below -6 dB: the live radio takes the same cut at LEVEL 100. */
+        while(db> -6 && power>47962.f) {power*=.7943282f;db--;}
     }
     while(db> -12 && peak*fm_exp2f(db*.1660964f)>16422.f) db--;
     return db;
@@ -633,7 +671,7 @@ static RTD_UI void mosaic_capture_event(void)
     }
     RadioLayer *l=&mosaic.layer[slot];
     if(!(mosaic.manual_gain&(1u<<slot))) {
-        int db=resampled || radio_usb || radio_demo_on?0:mosaic_auto_db(frames);
+        int db=resampled || radio_usb || (radio_demo_on && !radio_usb_live)?0:mosaic_auto_db(frames);
         l->clip_trim=db?db+13:0;
     }
     mosaic_publish_capture(slot,audio,frames,sam_rate_shift,mosaic_capture_name);
@@ -655,7 +693,8 @@ static RTD_UI void mosaic_capture_button(uint32_t now)
     int choosing_mix=mosaic_bank==RESAMPLE_MENU;
     int confirmed=choosing_mix || mosaic_bank==REPLACE_MENU || mosaic_bank==RADIO_REPLACE_MENU;
     int editing=mosaic_sampler_page(ui_page);
-    if(!confirmed) radio_usb=(now&MOSAIC_SHIFT)!=0 || mosaic_usb_view;
+    /* USB IN already plays the computer through the RADIO channel. */
+    if(!confirmed) radio_usb=!radio_usb_live && ((now&MOSAIC_SHIFT)!=0 || mosaic_usb_view);
     unsigned active=0;
     while(active<RADIO_TRACKS && (!radio_voices[active].kind || mosaic.layer[active].mute ||
           mosaic_solo_excludes(active))) active++;
@@ -766,7 +805,7 @@ static RTD_UI void mosaic_edit_orbit(const int32_t *k,int32_t turn,int shifted,u
 static RTD_UI int mosaic_auto_gain_test(void)
 {
     static const int levels[]={0,9,19,52,207,4096,-32768};
-    static const int expected[]={0,0,3,12,0,-12,-12};
+    static const int expected[]={0,0,3,12,0,-6,-7};
     uint8_t blocks[64*SAM_BLOCK]={0}, *previous=sam_data;
     int ok=1;
     sam_data=blocks;
@@ -1154,6 +1193,29 @@ static RTD_UI uint32_t mosaic_section_led(void)
     return RB(HOME);
 }
 
+static int stretch_radio_running(void) { return (radio_want && radio_mode==0) || radio_usb_live; }
+
+/* The buttons that act on the page in view. Those that only lead to another page stay dark. */
+static RTD_UI uint32_t mosaic_page_buttons(void)
+{
+    uint32_t b=mosaic_section_led()|mosaic_shift_led()|RB(SEL)|RB(PLAY);
+    int track=mosaic_surface_channel()!=RADIO_INPUT;
+    if(ui_page==PG_HOME || ui_page==PG_REGION || ui_page==PG_DIAL || mosaic_sampler_page(ui_page)) b|=RB(REC);
+    if(mosaic_fine_trim_available()) b|=RB(OCTUP);
+    if(ui_page==PG_STRETCH) b&=~RB(SEL);
+    if(ui_page==PG_FILTER) {
+        if(!track) b&=~RB(PLAY);
+        if(!(mosaic_fxpage==FX_PLATE?plate_pcm!=0:
+             mosaic_fxpage==FX_FILTER && track && radio_voices[mosaic.slot].kind==RADIO_DIRECT)) b&=~RB(SEL);
+    }
+    if(ui_page==PG_PATTERN) {
+        if(mosaic_patpage==PAT_MIX) b|=RB(REC)|RB(OCTUP);      /* OCT+ REC: LIVE in the resample */
+        if(mosaic_patpage==PAT_MORPH) b&=~RB(PLAY);
+        if(mosaic_patpage==PAT_ENV) b&=~RB(SEL);
+    }
+    return b;
+}
+
 static RTD_UI int mosaic_play_led(void)
 {
     if(!mosaic_page(ui_page) || radio_recording) return 0;
@@ -1508,7 +1570,10 @@ static RTD_UI void mosaic_home_source(int algo)
     unsigned current=0;
     while(current+1u<sizeof mosaic_home_sources && mosaic_home_sources[current]!=mosaic_source) current++;
     if(mosaic_source==SOURCE_DEMO) current=0;
-    mosaic_source=mosaic_home_sources[mosaic_wrap((int)current+algo,sizeof mosaic_home_sources)];
+    current=mosaic_wrap((int)current+algo,sizeof mosaic_home_sources);
+    if(mosaic_home_sources[current]==SOURCE_USB && !mosaic_usb_host())
+        current=mosaic_wrap((int)current+(algo<0?-1:1),sizeof mosaic_home_sources);
+    mosaic_source=mosaic_home_sources[current];
     if(mosaic_source==SOURCE_FAVORITES) mosaic_fav_focus(0);
 }
 static RTD_UI void mosaic_home_play(void)

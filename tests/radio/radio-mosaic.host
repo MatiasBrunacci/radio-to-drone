@@ -28,6 +28,8 @@ expect radio_source 3
 turn ALGO 1
 expect radio_source 5
 turn ALGO 1
+expect radio_source 6
+turn ALGO 1
 expect radio_source 0
 demo_source
 expect radio_source 2

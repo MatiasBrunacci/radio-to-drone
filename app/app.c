@@ -714,6 +714,7 @@ int app_host_cmd(const char *cmd,const char *a,const char *b,const char *c,const
         mosaic_usb_command(request,sizeof request);
         return 1;
     }
+    if(!strcmp(cmd,"usb_host")) {int on=atoi(a)!=0;if(on && host_usb_off) host_usb_link++;host_usb_off=!on;return 1;}
     if(!strcmp(cmd,"usb_audio")) {host_usb_audio=atoi(a)!=0;return 1;}
     if(!strcmp(cmd,"splash")) {
         if(*a) intro_host(atoi(a));
@@ -758,6 +759,16 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"play_led")) *got=(lit_btn&RB(PLAY))!=0;
     else if(!strcmp(what,"rec_led")) *got=(lit_btn&RB(REC))!=0;
     else if(!strcmp(what,"save_led")) *got=(lit_btn&RB(SAVE))!=0;
+    else if(!strncmp(what,"lit:",4) || !strncmp(what,"dim:",4)) {       /* exactly these buttons, in panel order */
+        static const char *const names[NB]={"FX","SEL","ENV","LFO","EDIT","GLO","HOME","SAVE","ARP","SEQ","PLAY","REC","OCT-","OCT+"};
+        char now[80]="";
+        for(unsigned b=0;b<NB;b++) if((*what=='l'?lit_btn:dim_btn)>>b&1u) {
+            if(*now) strcat(now,",");
+            strcat(now,names[b]);
+        }
+        *got=!strcmp(what+4,now);
+        if(!*got) printf("  now %.4s%s\n",what,now);
+    }
     else if(!strcmp(what,"home_knobs")) *got=mosaic_home_knobs_visible();
     else if(!strcmp(what,"transport_glow")) *got=(dim_btn&(RB(PLAY)|RB(REC)))!=0;
     else if(!strcmp(what,"slot")) *got=mosaic.slot;
@@ -787,6 +798,10 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
     else if(!strcmp(what,"home_cache_hits")) *got=(int)globe_cache_hits;
     else if(!strcmp(what,"home_draw_state")) *got=(int)home_drawn_state;
     else if(!strcmp(what,"home_coastlines")) *got=(int)globe_cache_segments;
+    else if(!strcmp(what,"home_dots")) {
+        *got=0;
+        for(unsigned i=0;i<LAND_GRID*LAND_ROW_BYTES;i++) *got+=__builtin_popcount(globe_dots[i]);
+    }
     else if(!strcmp(what,"stretch_tune_state")) *got=stretch_auto.tune;
     else if(!strcmp(what,"play_first")) *got=(int)mosaic_transport(mosaic.slot).first;
     else if(!strcmp(what,"play_last")) *got=(int)mosaic_transport(mosaic.slot).last;
@@ -1076,19 +1091,20 @@ int app_expect(const char *what, int *got)       /* the host simulator's checks 
 /* light what does something here: the page's buttons, and the keys while they type */
 static void lights(void)
 {
-    uint32_t lb=RB(HOME),lk=0;
+    uint32_t lb=RB(HOME),lk=0,glow=0;            /* glow: PLAY and REC at rest, where they act */
     unsigned i;
-    if(radio_memory && mosaic_bank) {
+    if(radio_memory && (radio_memory->live_scan || radio_memory->usb_receiving)) {
+        /* only HOME answers: it cancels */
+    } else if(radio_memory && mosaic_bank) {
         lb=RB(HOME)|RB(SEL);
         if(mosaic_bank>=RESAMPLE_MENU && !(plat_ms()&512u)) lb|=RB(REC);
     } else if(radio_memory && mosaic_page(ui_page)) {
-        lb=mosaic_section_led()|mosaic_shift_led()|(mosaic_fine_trim_available()?RB(OCTUP):0u);
         if(radio_recording) lb=RB(REC);
         else {
-            lb|=RB(SEL);
-            if(mosaic_sampler_page(ui_page) || (ui_page==PG_PATTERN && mosaic_patpage==PAT_MIX))
-                lb|=RB(REC);
-            if(mosaic_play_led()) lb|=LED_PLAY_GREEN;
+            uint32_t acts=mosaic_page_buttons();
+            lb=acts&~(RB(PLAY)|RB(REC));
+            glow=acts&RB(REC);
+            if(acts&RB(PLAY)) *(mosaic_play_led()?&lb:&glow)|=LED_PLAY_GREEN;
             if(ui_page==PG_PATTERN && mosaic_patpage==PAT_STEPS) {
                 for(i=0;i<RADIO_STEPS;i++) if(mosaic_fx_layer(mosaic_surface_channel())->hits[i]) lk|=1u<<mosaic_white[i];
                 if(radio_pattern && !radio_memory->pattern_orbit) lk|=1u<<mosaic_white[radio_tick];
@@ -1102,9 +1118,11 @@ static void lights(void)
         }
     } else {
         lb=RB(SEL)|RB(HOME);
+        glow=LED_PLAY_GREEN;
         if(ui_page==PG_PASS) lb|=RB(OCTDN);
+        if(ui_page==PG_NETS && scan_n>0 && ui_sel<scan_n) lb|=RB(SAVE);
     }
-    plat_lights(lb,lk,((1u<<NB)-1u)&~(lb|RB(PLAY)|RB(REC)|RB(SAVE)|MOSAIC_SHIFT),0,2);
+    plat_lights(lb,lk,glow,0,1);
 }
 
 void app_frame(void)

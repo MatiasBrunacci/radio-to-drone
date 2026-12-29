@@ -9,7 +9,7 @@ turn ALGO -1
 expect live_count >480
 expect play_led 0
 expect rec_led 0
-expect transport_glow 0
+expect transport_glow 1
 expect radio_source 0
 expect slot 0
 turn PRESET 1
@@ -112,8 +112,9 @@ tap REC
 expect rec_led 1
 expect play_led 0
 wait 2200
-expect rec_led 1
+expect rec_led 0
+expect transport_glow 1
 expect play_led 1
 tap PLAY
 expect play_led 0
-expect transport_glow 0
+expect transport_glow 1

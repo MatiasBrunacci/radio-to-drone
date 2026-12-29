@@ -1,0 +1,101 @@
+# AUTO keeps three Stretch tracks at 16/8/8 or below over the radio or USB IN, and reaches 16/16/16 without them.
+wait 500
+turn ALGO -1
+tap SEL
+wait 6000
+expect ap_playing 1
+tap REC
+wait 2200
+expect take_frames 32000
+turn PRESET 1
+tap REC
+wait 2200
+expect take_frames 32000
+turn PRESET 1
+tap REC
+wait 2200
+expect take_frames 32000
+turn PRESET -2
+expect slot 0
+spin K3 -99
+spin K3 1
+expect loop_mode 1
+turn PRESET 1
+spin K3 -99
+spin K3 1
+turn PRESET 1
+spin K3 -99
+spin K3 1
+expect loop_mode 1
+tap EDIT
+tap EDIT
+expect edit_page 2
+stretch_usb_mode 0
+tap PLAY
+expect play_kind 6
+turn PRESET -1
+tap EDIT
+tap EDIT
+expect edit_page 2
+tap PLAY
+expect play_kind 6
+turn PRESET -1
+tap EDIT
+tap EDIT
+expect edit_page 2
+tap PLAY
+wait 2500
+expect active_voices 3
+expect play_kind 6
+expect stretch_auto_step 2
+expect stretch_auto_rates 160808
+wait 40000
+expect ap_playing 1
+expect stretch_auto_step 2
+expect stretch_auto_down 0
+expect stretch_auto_up 0
+# Without the radio the limit goes, one step at a time.
+tap HOME
+tap PLAY
+expect monitor 1
+tap PLAY
+wait 500
+expect ap_playing 0
+wait 13000
+expect stretch_auto_step 1
+wait 13000
+expect stretch_auto_step 0
+expect stretch_auto_rates 161616
+expect stretch_auto_up 2
+expect stretch_underruns 0
+# USB IN has the same limit.
+turn ALGO -1
+expect radio_source 6
+usb_audio 1
+tap SEL
+wait 1500
+expect ap_playing 0
+expect stretch_auto_step 2
+expect stretch_auto_rates 160808
+wait 30000
+expect stretch_auto_step 2
+expect stretch_underruns 0
+tap PLAY
+wait 13500
+expect stretch_auto_step 1
+turn ALGO 1
+expect radio_source 0
+# The radio comes back over the playing tracks.
+tap PLAY
+wait 6000
+expect ap_playing 1
+expect stretch_auto_step 2
+wait 1500
+expect stretch_auto_rates 160808
+expect stretch_underruns 0
+# Two tracks keep the whole range.
+tap GLO
+tap PLAY
+wait 30000
+expect active_voices 2
+expect stretch_auto_step 0

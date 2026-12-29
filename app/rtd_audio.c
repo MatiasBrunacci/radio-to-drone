@@ -393,7 +393,9 @@ typedef struct {
     uint8_t state_mosaic_fav_live;
     unsigned state_mosaic_fav_count;
     unsigned state_mosaic_source;
-    unsigned state_mosaic_focus[6];
+    unsigned state_mosaic_focus[7];
+    int usb_link;                       /* the last USB connection seen by HOME */
+    uint32_t home_started;
     const void *live_catalog;
     uint32_t catalog_write_base, catalog_write_until, live_scan_until;
     uint32_t live_scan_header[8];
@@ -463,6 +465,8 @@ static void mosaic_punch_reset(void)
 #define radio_monitor (radio_memory->state_radio_monitor)
 #define radio_demo (radio_memory->state_radio_demo)
 #define radio_demo_on (radio_memory->state_radio_demo_on)
+#define DEMO_USB 4u                    /* radio_demo: the computer in place of a demo */
+#define radio_usb_live (radio_demo_on && radio_demo==DEMO_USB)
 #define radio_usb (radio_memory->state_radio_usb)
 #define pattern_pos (radio_memory->state_pattern_pos)
 #define pattern_step (radio_memory->state_pattern_step)

@@ -22,7 +22,8 @@ expect live_station 0
 wait 6000
 expect ap_playing 1
 tap EDIT
-expect rec_led 1
+expect rec_led 0
+expect transport_glow 1
 tap REC
 expect capture 0
 expect take_frames 32000
@@ -45,7 +46,8 @@ tap PLAY
 expect monitor 1
 expect slot 0
 tap GLO
-expect rec_led 1
+expect rec_led 0
+expect transport_glow 1
 tap REC
 expect slot 1
 expect resample 1

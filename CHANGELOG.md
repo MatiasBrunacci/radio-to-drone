@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0
+
+- Added USB IN, a new source in HOME. It plays the sound of a computer through the radio channel, with LEVEL, PAN, filter, Delay, Reverb, DIAL, and **REC**. It appears only while a computer is connected over USB, and HOME moves to it when you connect the cable.
+- The globe marks with white dots the sources you can browse. The land is darker, so the text over it is easier to read.
+- Only the buttons that act on the current page are lit. **PLAY** and **REC** glow dimly and brighten while the FM-1 plays or records.
+- AUTO GAIN no longer lowers takes from loud sources more than the radio. With the same LEVEL, the take and the radio now sound alike. Gains saved in scenes do not change.
+- With STRETCH on all three tracks while the radio or USB IN plays, AUTO keeps one track at 16 kHz and two at 8 kHz to avoid gaps. Two of the tracks sound darker than before.
+- Fixed USB screen captures of HOME, which came out empty in 1.3.0.
+
 ## 1.3.0
 
 - Added MIDI input over USB and the MIDI IN jack. Notes play the tracks with their CLIP, GRAIN, or STRETCH engine, and CC messages move level, pan, filter, sends, and the GRAIN controls. **SAVE → MIDI IN** chooses between every channel on the selected track and one channel per track.
