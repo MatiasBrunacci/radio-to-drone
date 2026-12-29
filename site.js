@@ -62,7 +62,7 @@ if (location.protocol === "file:") {
   emulatorFrame.append(panel);
 }
 
-const { githubUrl, demoVideoUrl, installerUrl, firmwareUrl, releaseStatus } = window.radioToDroneSite;
+const { githubUrl, installerUrl, firmwareUrl, releaseStatus } = window.radioToDroneSite;
 for (const [id, url] of [["release-install", installerUrl], ["release-download", firmwareUrl]]) {
   if (!url) continue;
   const link = document.getElementById(id);
@@ -81,18 +81,6 @@ if (githubUrl) {
     link.textContent = "GitHub";
     placeholder.replaceWith(link);
   }
-}
-if (demoVideoUrl) {
-  const figure = document.querySelector("#demo-media");
-  const poster = figure.querySelector("img");
-  const video = document.createElement("video");
-  video.src = demoVideoUrl;
-  video.poster = poster.src;
-  video.preload = "metadata";
-  video.controls = true;
-  video.playsInline = true;
-  video.setAttribute("aria-label", document.documentElement.lang === "es" ? "Tráiler de Radio To Drone" : "Radio To Drone trailer");
-  poster.replaceWith(video);
 }
 
 // Keep the reader at the same section when changing languages.

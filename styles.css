@@ -219,7 +219,7 @@ kbd { font: 700 .83em/1.35 var(--mono); background: #1f1f1f; border: 1px solid #
 .creator a { color: var(--text); }
 .creator a:hover { color: var(--accent); }
 .demo-section { padding-block: clamp(32px, 5vw, 64px); border-bottom: 1px solid var(--grid); background: #131313; }
-.demo-media img, .demo-media video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.demo-media iframe { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; background: #000; }
 .creator-section { border-top: 1px solid var(--grid); }
 .creator-section h2 a { text-decoration: none; }
 .creator-section .release-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 36px; }
