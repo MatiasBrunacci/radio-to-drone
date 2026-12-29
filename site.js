@@ -91,10 +91,8 @@ if (demoVideoUrl) {
   video.preload = "metadata";
   video.controls = true;
   video.playsInline = true;
-  video.setAttribute("aria-label", document.documentElement.lang === "es" ? "Demostración de Radio To Drone en el dispositivo" : "Radio To Drone 1.0 launch trailer");
+  video.setAttribute("aria-label", document.documentElement.lang === "es" ? "Tráiler de Radio To Drone" : "Radio To Drone trailer");
   poster.replaceWith(video);
-  figure.querySelector("figcaption").textContent = document.documentElement.lang === "es" ? "Demostración de Radio To Drone en el dispositivo" : "Radio To Drone 1.0 launch trailer";
-  document.querySelector("#demo-availability").hidden = true;
 }
 
 // Keep the reader at the same section when changing languages.
