@@ -13,7 +13,7 @@ Before downgrading, switch Delay to FREE or CLOCK and save the scene. Versions b
 
 [User manual](manual.md) · [Component licenses](../LICENSE.md)
 
-The corresponding source and license notices are included with the release tree. Firmware Hub uses `fmhub.json` and the Wi-Fi Soundscape Machine artwork at `docs/hub-wifi-soundscape.webp` for its listing. The website has a separate browser demo asset.
+The corresponding source and license notices are included with the release tree. Firmware Hub uses `fmhub.json` and the cover at `docs/hub-cover.webp` for its listing. The website has a separate browser demo asset.
 
 ## Restore the stock firmware
 

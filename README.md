@@ -1,6 +1,6 @@
 # Radio To Drone
 
-[![Radio To Drone — Wi-Fi Soundscape Machine. A glowing globe tuned to Berlin.](https://matiasbrunacci.github.io/radio-to-drone/assets/share-wifi-soundscape.jpg)](https://matiasbrunacci.github.io/radio-to-drone/)
+[![Radio To Drone, Wi-Fi Soundscape Machine. A radio wave reaches a point in Europe on a dark globe dotted with stations.](https://matiasbrunacci.github.io/radio-to-drone/assets/cover.webp)](https://matiasbrunacci.github.io/radio-to-drone/)
 
 **A Wi-Fi soundscape machine for the M-VAVE FM-1.** Tune in to live internet radio, field recordings from radio aporee, and live field microphones from Locustream directly on the FM-1 over Wi-Fi. Capture a fragment, turn it into a loop, a cloud of grains, or a stretched drone, and keep the original stream playing underneath.
 
