@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0
+     Radio To Drone's screen viewer. Based on FM1 Field's mirror page, by its authors. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen · Radio To Drone</title>
+<meta name="theme-color" content="#101010">
+<link rel="icon" href="../assets/mark.png" type="image/png">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="mirror.css">
+</head>
+<body>
+<a class="skip" href="#mirror">Skip to content</a>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Radio To Drone</a>
+  </div>
+</header>
+<main class="mirror" id="mirror">
+  <div class="mirror-display" id="display"><canvas id="screen" width="240" height="240" aria-label="FM-1 screen"></canvas></div>
+  <div class="mirror-side">
+    <h1>FM-1 screen</h1>
+    <p id="status" role="status">Connect the FM-1 with a USB data cable.</p>
+    <div class="mirror-actions">
+      <button type="button" id="connect" class="primary">Connect</button>
+      <button type="button" id="full">Full screen</button>
+      <button type="button" id="save" disabled>Save PNG</button>
+    </div>
+    <p class="mirror-note">Works in Chrome or Edge on a computer. The browser asks once to allow MIDI. Play on the FM-1 as usual. This page only shows its screen.</p>
+  </div>
+</main>
+<footer class="mirror-credits">Based on the screen mirror of <a href="https://github.com/AveyCole/FM1-Field">FM1 Field</a>, under <a href="https://www.mozilla.org/en-US/MPL/2.0/">MPL 2.0</a>.</footer>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

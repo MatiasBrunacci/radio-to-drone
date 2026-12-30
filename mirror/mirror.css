@@ -1,0 +1,41 @@
+.mirror {
+  width: min(var(--shell), calc(100% - var(--gutter) * 2));
+  margin-inline: auto;
+  padding-block: clamp(20px, 4vh, 44px);
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(230px, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+.mirror-display { display: grid; place-items: center; background: #000; border: 1px solid var(--edge); }
+.mirror-display canvas {
+  display: block;
+  width: min(calc(100vh - 180px), 62vw, 840px);
+  min-width: 240px;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+.mirror-display:fullscreen { border: 0; }
+.mirror-display:fullscreen canvas { width: min(100vw, 100vh); }
+.mirror h1 { font-size: clamp(2.2rem, 4vw, 3.4rem); letter-spacing: -.03em; }
+.mirror #status { margin-top: 1rem; min-height: 3.3em; }
+.live .mirror #status { color: var(--accent); }
+.mirror-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: .5rem; }
+.mirror-actions button {
+  min-height: 44px;
+  padding: .5em .95em;
+  border: 1px solid var(--edge);
+  background: none;
+  color: var(--text);
+  font: 700 1.05rem/1 var(--display);
+  cursor: pointer;
+}
+.mirror-actions button:hover:not(:disabled) { border-color: var(--accent); }
+.mirror-actions .primary { background: var(--accent); border-color: var(--accent); color: #101010; }
+.mirror-actions button:disabled { opacity: .48; cursor: default; }
+.mirror-note { margin-top: 1.6rem; color: var(--muted); font-size: .9rem; }
+.mirror-credits { width: min(var(--shell), calc(100% - var(--gutter) * 2)); margin-inline: auto; padding-bottom: 28px; color: var(--muted); font-size: .85rem; }
+@media (max-width: 720px) {
+  .mirror { grid-template-columns: minmax(0, 1fr); }
+  .mirror-display canvas { width: min(100%, 70vh); }
+}
