@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.0
+
+- STEPS, EUCLID, and ORBIT now play at the same time, one per track, on the same clock. **PLAY** starts or stops only the selected track with the sequencer on that page. **OCT−** + **PLAY** moves every track.
+- Added settings for each step. Hold a step's key in STEPS to set PROB, REPEAT, GATE, and RAND, for one step or several at once.
+- Each STEPS row has its own length (1 to 16) and ORDER: FWD, REV, BOUNCE, or RANDOM. STEPS has its own scale for RAND.
+- Added TUNE, from −100 to +100 cents per track in CLIP and GRAIN. Hold **OCT+** in CLIP and turn K4.
+- ENV LEN reaches FULL, so a sequencer hit plays the whole clip.
+- SAVE SCENE asks before it replaces the saved scene.
+- Added a [screen viewer](https://matiasbrunacci.github.io/radio-to-drone/mirror/) that shows the FM-1 screen in Chrome or Edge over USB.
+- In ORBIT, **SELECT** now changes the scale and **ALGORITHM** moves the cursor. In EUCLID, **SELECT** changes the scale. All four sequencers now choose the scale with the same knob.
+- STEPS and EUCLID highlight the selected track. EUCLID tells playing pulses, idle pulses, and empty steps apart, and its K1 is now called LEN.
+- Fixed ORBIT and GRAIN showing "d ST" instead of the transposition in semitones.
+- Fixed USB screen captures that kept showing another page after returning to HOME.
+- Scenes saved in earlier versions open with their tracks in STEPS or EUCLID. To hear ORBIT, press **PLAY** there once per track.
+- Earlier versions cannot open a scene that uses PROB, REPEAT, GATE, or RAND.
+
 ## 1.4.0
 
 - Added USB IN, a new source in HOME. It plays the sound of a computer through the radio channel, with LEVEL, PAN, filter, Delay, Reverb, DIAL, and **REC**. It appears only while a computer is connected over USB, and HOME moves to it when you connect the cable.

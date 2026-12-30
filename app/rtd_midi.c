@@ -17,7 +17,7 @@ static void mosaic_midi_start(unsigned slot,unsigned note,unsigned velocity)
     if(!grain && l->slices) slice=(note+l->slices*60u-60u)%l->slices+1u;
     mosaic_voice(slot,kind,grain?0:pitch,slice);
     if(v->kind!=kind || v->elapsed) return;           /* No take, or a trim too short to play. */
-    if(grain) v->grain_stride=(uint32_t)(mosaic_rate(&takes[slot])*(65536.0f/44100.0f)*fm_exp2f((float)pitch/12.0f));
+    if(grain) v->grain_stride=(uint32_t)(mosaic_tuned(slot,mosaic_rate(&takes[slot])*(65536.0f/44100.0f))*fm_exp2f((float)pitch/12.0f));
     if(outgoing) {v->trim_from=outgoing;v->trim_ramp=RADIO_TRIM_FADE;}
     v->velocity=(float)(velocity*velocity)*(1.0f/16129.0f);
     v->midi=mosaic_midi_key(note);
@@ -102,6 +102,7 @@ static void mosaic_sync_tick(void)
     if(!s->on) {
         s->on=1;s->count=0;s->first=s->now;s->clocks=s->at=s->frac=0;
         s->rate=(float)(SYNC_STEP*mosaic.bpm)*(1.0f/661500.0f);
+        mosaic_tempo_changed();
     } else {
         if(s->hold) s->clocks=s->at=s->frac=0;
         else s->clocks++;
@@ -152,7 +153,7 @@ static void mosaic_midi_transport(unsigned op)
     if(op==0xFBu && s->paused) {radio_pattern=1;s->paused=s->stopped=0;}
     else {
         mosaic_pattern_set(1);
-        pattern_pos=0;
+        pattern_pos=m->orbit_pos=0;
         for(unsigned i=0;i<RADIO_TRACKS;i++) m->arp[i].index=m->arp[i].wait=0;
     }
     s->hold=1;s->hold_at=s->now;
@@ -183,7 +184,7 @@ static void mosaic_midi_poll(unsigned frames)
     }
     if(radio_memory) {                               /* Half a second without a clock: back to the scene's tempo. */
         MidiSync *s=&radio_memory->sync;
-        if(s->on && s->now-s->last>22050u) {s->on=0;s->bpm=0;if(ui_page==PG_PATTERN) ui_dirty=1;}
+        if(s->on && s->now-s->last>22050u) {s->on=0;s->bpm=0;mosaic_tempo_changed();if(ui_page==PG_PATTERN) ui_dirty=1;}
         if(s->hold && s->now-s->hold_at>22050u) s->hold=0;
     }
 }

@@ -1,0 +1,64 @@
+# The USB mirror shows what the LCD shows, also when a page comes back unchanged.
+wait 200
+demo_source
+home_draw 0
+tap SEL
+wait 400
+screen on screen-plain-home.syx
+wait 2200
+screen ping
+wait 2200
+screen ping
+shot screen-plain-home.png
+screen off
+screen on screen-plain-steps.syx
+wait 2200
+screen ping
+wait 2200
+screen ping
+tap SEQ
+wait 2200
+screen ping
+wait 2200
+screen ping
+shot screen-plain-steps.png
+screen off
+tap HOME
+wait 200
+screen on screen-plain-back.syx
+wait 2200
+screen ping
+wait 2200
+screen ping
+tap SEQ
+wait 2200
+screen ping
+wait 2200
+screen ping
+tap HOME
+wait 2200
+screen ping
+wait 2200
+screen ping
+shot screen-plain-back.png
+screen off
+screen compact screen-compact-home.syx
+wait 800
+shot screen-compact-home.png
+screen off
+screen compact screen-compact-steps.syx
+wait 800
+tap SEQ
+wait 800
+shot screen-compact-steps.png
+screen off
+tap HOME
+wait 200
+screen compact screen-compact-back.syx
+wait 800
+tap SEQ
+wait 800
+tap HOME
+wait 800
+shot screen-compact-back.png
+screen off

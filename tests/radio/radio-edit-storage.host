@@ -67,6 +67,8 @@ expect radio_audible 0
 expect scene_takes 0
 tap SAVE
 tap SEL
+turn SELECT 1
+tap SEL
 reboot
 wait 250
 expect scene_takes 0

@@ -74,7 +74,9 @@ demo_source
 tap SEL
 tap SEQ
 tap SEQ
+press OCT-
 tap PLAY
+release OCT-
 wait 250
 expect seq_gate_gain 0
 tap HOME
@@ -83,7 +85,9 @@ tap REC
 wait 2200
 expect take_frames 32000
 tap SEQ
+press OCT-
 tap PLAY
+release OCT-
 tap HOME
 turn PRESET 1
 tap SEL

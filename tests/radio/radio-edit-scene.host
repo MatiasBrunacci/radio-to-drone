@@ -77,6 +77,10 @@ expect pattern_page 0
 tapkey w0
 turn PRESET 1
 tapkey w1
+tapkey w4
+tapkey w7
+tapkey w10
+tapkey w13
 turn PRESET 1
 tapkey w2
 turn PRESET 1
@@ -95,6 +99,8 @@ expect orbit_length 4
 expect scene_rows 31
 expect scene_takes 7
 tap SAVE
+tap SEL
+turn SELECT 1
 tap SEL
 
 # Explicit ORBIT target, cancel once and then confirm.
@@ -203,6 +209,8 @@ expect scene_level 100
 expect orbit_length 4
 tap SAVE
 tap SEL
+turn SELECT 1
+tap SEL
 reboot
 wait 200
 expect scene_takes 6
@@ -255,7 +263,9 @@ expect scene_rows 30
 # Running transport and the other tracks must survive a local clear.
 tap SEQ
 expect pattern_page 0
+press OCT-
 tap PLAY
+release OCT-
 wait 400
 expect pattern 1
 expect active_voices >0

@@ -1,4 +1,4 @@
-# Radio To Drone 1.4.0 user manual
+# Radio To Drone 1.5.0 user manual
 
 Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The live signal has its own mixer channel, and each of the three sampler tracks has its own clip and playback engine. You can also play a computer through the radio channel over USB.
 
@@ -10,7 +10,7 @@ Radio To Drone plays internet radio and field recordings on the M-VAVE FM-1. The
 > **The FM-1 needs 2.4 GHz Wi-Fi for streaming.** A 5 GHz-only network will not appear. A dual-band router can use the same name for both bands as long as 2.4 GHz is enabled. [Phone hotspot setup](#use-a-phone-hotspot).
 
 - **Connect to Wi-Fi.** In HOME, hold **OCT−** and press **GLO**. Press **SEL** to scan, turn **SELECT** to choose a network, then press **PLAY** to join. For the password, turn **K1** to pick a character and **K2** to change rows. Press **SEL** to add it, **OCT−** to delete (hold to keep deleting), and **PLAY** to join.
-- **Play the hardware example.** With empty tracks, press **SEQ** to open STEPS, press **SEL** to load the example, and press **PLAY**. Open **GLO** to hear and adjust the layers in MIX.
+- **Play the hardware example.** With empty tracks, press **SEQ** to open STEPS, press **SEL** to load the example, then hold **OCT−** and press **PLAY** to start all its tracks. Open **GLO** to hear and adjust the layers in MIX.
 - **Try the browser demo.** From a fresh emulator session, open **SAVE**, turn **SELECT** to LOAD SCENE, and press **SEL**. If a browser scene is already saved, LOAD SCENE opens that scene.
 
 ### Saved, hidden, and switched-off networks
@@ -89,7 +89,7 @@ In HOME, press **HOME** again to switch between the globe and DIAL, which treats
 
 Choose a track with **PRESETS** in EDIT. In HOME, press **REC** to capture up to two seconds from the radio. Press **REC** again to stop early. The capture uses the clean radio signal. Choose a free track before recording to keep an existing take.
 
-- **CLIP.** Use K1 IN and K2 OUT to trim. Hold **OCT+** for fine trim. Use K3 to choose ONE SHOT, FORWARD, REVERSE, or PING-PONG, and K4 for radio monitoring. **PLAY** starts the clip and the keys play pitched notes. **SEL** switches the clip's effects on or off. Hold **OCT−** for SLICES (K1, 2 to 8, played from the keys), AUTO PLAY (K2), FADE (K3), and clip GAIN (K4). Hold **OCT−** and press **SEL** to toggle AUTO GAIN for the current track. AUTO GAIN keeps a loud source at the volume of the radio when both have the same LEVEL, and raises quiet takes by up to 12 dB. Turning the gain control switches to manual gain. Scenes remember each track’s setting.
+- **CLIP.** Use K1 IN and K2 OUT to trim. Hold **OCT+** for fine trim and for TUNE on K4, which tunes the track from −100 to +100 cents, up to a semitone either way. TUNE applies to CLIP and GRAIN from the keys, the sequencers, ARP, and MIDI. Use K3 to choose ONE SHOT, FORWARD, REVERSE, or PING-PONG, and K4 for radio monitoring. **PLAY** starts the clip and the keys play pitched notes. **SEL** switches the clip's effects on or off. Hold **OCT−** for SLICES (K1, 2 to 8, played from the keys), AUTO PLAY (K2), FADE (K3), and clip GAIN (K4). Hold **OCT−** and press **SEL** to toggle AUTO GAIN for the current track. AUTO GAIN keeps a loud source at the volume of the radio when both have the same LEVEL, and raises quiet takes by up to 12 dB. Turning the gain control switches to manual gain. Scenes remember each track’s setting.
 - **GRAIN.** Adjust position, size, density, and spread with K1–K4. **SEL** freezes or releases the scan. **PLAY** starts the cloud and the keys set its pitch. Hold **OCT−** for SCAN speed, WET balance, grain INTERVAL, and QUALITY (22 kHz, AUTO, or 44 kHz, shared by all GRAIN tracks).
 - **STRETCH.** Choose 8×, 16×, or 32× with K1. K2 sets the quality profile. AUTO adapts to system load. With STRETCH on all three tracks while the radio or USB IN plays, AUTO keeps one track at higher quality and the other two sound darker, which avoids gaps. K3 transposes in semitones and K4 fine-tunes in cents. Holding **OCT−** shows performance readings.
 
@@ -97,13 +97,27 @@ Press **EDIT** or turn **SELECT** within EDIT to switch pages. Press **PLAY** on
 
 ## Make patterns and choose scales
 
-- **STEPS.** Press **SEQ** and use the white keys to toggle steps. Use K1 for tempo and K2 to choose a slice. Choose the RADIO row with **PRESETS** to gate the incoming signal on marked steps.
-- **EUCLID.** Press **SEQ** to cycle from STEPS. K1–K4 set steps, pulses, rotation, and chance. Turn **ALGORITHM** to choose a scale. Pitched modes move sampler hits through the scale as the pattern advances. Press **SEL** to cycle a track between MANUAL (the STEPS row), CONT (a continuous grain loop), and EUCLID. The outer radio ring controls the radio gate.
-- **ORBIT.** Continue cycling with **SEQ**. Play the keys to enter notes, use **SELECT** to move the cursor, and press **SEL** to clear a step. Three playheads share the phrase. K1–K4 set speed, direction, transpose, and enable. Hold **OCT−** for length, tempo, swing, and start position. Use **ALGORITHM** to choose the scale. Notes are adjusted to the scale after transposition.
-- **ARP.** Press **ARP**, choose a track with **PRESETS**, and hold notes. K1–K4 set rate, order, gate, and hold. Turn **SELECT** to choose the scale. **SEL** or **PLAY** clears the current arpeggio.
-- **ENV.** Press **ENV** and use K1–K3 to set attack, length, and release of the notes triggered by STEPS, EUCLID, and ORBIT.
+STEPS, EUCLID, and ORBIT play together on the same clock. Each track uses one of them. Press **SEQ** to cycle through the three pages and turn **PRESETS** to choose a track.
 
-ARP, ORBIT, and EUCLID each have their own scale. Options are Chromatic, Major, Minor, Major Pentatonic, Minor Pentatonic, and Dorian. Chromatic keeps the entered notes for ARP and ORBIT and uses the clip pitch for EUCLID. Scale selections are saved with the scene.
+- **Start and stop.** **PLAY** starts the selected track with the sequencer on that page, or stops it. The other tracks keep going, and a track that joins later falls in step. Press **PLAY** on another sequencer's page to move the track there. **OCT−** + **PLAY** starts or stops every track.
+- **STEPS.** Use the white keys to toggle steps on the selected row. K1 sets the tempo, K3 STEPS sets how many steps the row plays (1 to 16), and K4 ORDER chooses FWD, REV, BOUNCE, or RANDOM. On a sliced clip, K2 SLICE picks the slice new steps play. Turn **SELECT** to choose the scale RAND uses. Choose the RADIO row to gate the incoming signal on marked steps. An empty row lets the radio through.
+- **Edit a step.** In STEPS, hold a step's key on a track to edit it, or hold several to edit them together. A mark in the cell shows a step with its own settings, and removing the step clears them.
+
+  | Knob | Setting | Range |
+  | --- | --- | --- |
+  | K1 | PROB: how likely the step is to play | 10 to 100% |
+  | K2 | REPEAT: hits inside the step | 1 to 8 |
+  | K3 | GATE: how long the hit lasts | LEN from ENV, 25, 50, or 75% of a step, 1 to 16 steps, or FULL |
+  | K4 | RAND: how likely each hit is to jump to another note of the scale, up to an octave away, or to another slice on a sliced clip | 0 to 100% |
+
+- **EUCLID.** K1–K4 set length, pulses, rotation, and chance. Turn **SELECT** to choose a scale. Pitched scales move the hits through their notes as the pattern advances. The selected ring is red. Filled pulses play, hollow pulses belong to a track that is using something else, and dots are empty steps. Press **SEL** to cycle a track between MANUAL (the STEPS row), CONT (a continuous grain loop), and EUCLID. The outer radio ring controls the radio gate, and **SEL** switches the radio between that ring and the STEPS row.
+- **ORBIT.** Play the keys to enter notes, use **ALGORITHM** to move the cursor, and press **SEL** to clear a step. Three playheads share the phrase. K1–K4 set speed, direction, transpose, and enable. Hold **OCT−** for length, tempo, swing, and start position. Use **SELECT** to choose the scale. Notes are adjusted to the scale after transposition.
+- **ARP.** Press **ARP**, choose a track with **PRESETS**, and hold notes. K1–K4 set rate, order, gate, and hold. Turn **SELECT** to choose the scale. **SEL** or **PLAY** clears the current arpeggio.
+- **ENV.** Press **ENV** and use K1–K3 to set attack, length, and release of the notes triggered by STEPS, EUCLID, and ORBIT. Turn K2 past 800 ms to set LEN to FULL. Each hit then plays the whole clip once, from IN to OUT.
+
+STEPS, EUCLID, ORBIT, and ARP each have their own scale. Options are Chromatic, Major, Minor, Major Pentatonic, Minor Pentatonic, and Dorian. Chromatic keeps the entered notes for ARP and ORBIT, uses the clip pitch for EUCLID, and lets RAND reach any semitone in STEPS. Scale selections are saved with the scene.
+
+In a scene saved before 1.5.0, the tracks open in STEPS or EUCLID. To hear ORBIT, open it, choose each track with **PRESETS**, and press **PLAY** once.
 
 ## Mix, effects, and Morph
 
@@ -127,7 +141,7 @@ Press **LFO** to open MORPH. Pick a channel with **PRESETS** and a destination w
 
 ## Save, resample, and use USB audio
 
-- **Save or load.** Press **SAVE**, turn **SELECT** to SAVE SCENE or LOAD SCENE, and press **SEL**. The saved scene loads when the FM-1 starts. Recordings and settings you have not saved are lost when you switch it off.
+- **Save or load.** Press **SAVE**, turn **SELECT** to SAVE SCENE or LOAD SCENE, and press **SEL**. The FM-1 keeps one scene. If you already saved one, SAVE SCENE asks before replacing it and starts on CANCEL. The saved scene loads when the FM-1 starts. Recordings and settings you have not saved are lost when you switch it off.
 - **Edit the active scene.** Press **SAVE**, turn **SELECT** to EDIT SCENE, and press **SEL**. Choose an action and a destination where prompted. The dialog starts on CANCEL. Turn **SELECT** to CONFIRM and press **SEL** to apply, or press **HOME** to go back.
   - **CLEAR SAMPLE** removes the recording from track 1, 2, or 3 and keeps that track’s settings and steps.
   - **CLEAR SEQUENCE** clears one STEPS row (1, 2, 3, or RADIO) or the ORBIT phrase shared by all three tracks. Clearing the RADIO row lets incoming audio through when using STEPS.
@@ -153,6 +167,10 @@ The FM-1 works as a USB audio input, so you can record it with just the USB cabl
 3. Record and play.
 
 The recording is the master output, so **MASTER** also sets the recording level. If the app records silence on Windows or macOS, allow it to use the microphone.
+
+## See the screen on a computer
+
+Connect the FM-1 with a USB data cable and open the [screen viewer](https://matiasbrunacci.github.io/radio-to-drone/mirror/) in Chrome or Edge on a computer. Press **Connect** and allow MIDI. It has a full screen view and saves PNG captures. The page only shows the screen. Play on the FM-1 as usual.
 
 ## Play it with MIDI
 

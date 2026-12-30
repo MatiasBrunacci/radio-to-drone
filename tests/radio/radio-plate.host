@@ -99,6 +99,8 @@ expect plate_send 0
 expect plate_delay_send 60
 tap SAVE
 tap SEL
+turn SELECT 1
+tap SEL
 reboot
 wait 250
 expect plate_level 0

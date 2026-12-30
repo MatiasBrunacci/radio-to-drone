@@ -1,0 +1,108 @@
+# Fine tuning for CLIP and GRAIN: OCT+ and K4 on the CLIP page, kept with the scene.
+wait 500
+tap PLAY
+wait 6000
+expect ap_playing 1
+tap REC
+wait 2200
+expect take_frames 32000
+expect monitor 0
+tap PLAY
+expect play_kind 0
+expect edit_page 0
+expect orbit_clip_tune 0
+spin K3 1
+tap PLAY
+wait 100
+expect play_kind 1
+expect orbit_stride 23777
+wav clip-tune-flat.wav
+wait 1500
+wavstop
+# The knob retunes the sounding loop and leaves the monitor alone.
+press OCT+
+spin K4 37
+wait 200
+expect orbit_clip_tune 37
+expect monitor 0
+shot clip-tune.png
+release OCT+
+expect play_kind 1
+expect orbit_stride >24288
+expect orbit_stride <24293
+wav clip-tune-37.wav
+wait 1500
+wavstop
+# Without OCT+ the same knob is still the monitor.
+spin K4 1
+expect monitor 1
+expect orbit_clip_tune 37
+spin K4 -1
+expect monitor 0
+# A new note, a MIDI note and an octave start tuned.
+tap PLAY
+tap PLAY
+wait 20
+expect orbit_stride 24290
+midi 90 3C 7F
+wait 12
+expect orbit_stride 24290
+midi 90 48 7F
+wait 12
+expect orbit_stride 48581
+midi B0 7B 00
+wait 40
+# Slices keep the track's tuning.
+press OCT-
+spin K1 2
+release OCT-
+expect clip_slices >1
+midi 90 3D 7F
+wait 12
+expect orbit_stride 24290
+midi B0 7B 00
+wait 40
+press OCT-
+spin K1 -7
+release OCT-
+expect clip_slices 0
+# GRAIN: from PLAY and from MIDI, and it follows the knob from the CLIP page.
+tap EDIT
+expect edit_page 1
+tap PLAY
+wait 100
+expect play_kind 2
+expect grain_stride 24290
+midi 90 48 7F
+wait 12
+expect grain_stride 48581
+midi B0 7B 00
+wait 40
+tap PLAY
+wait 20
+expect play_kind 2
+turn SELECT -1
+expect edit_page 0
+press OCT+
+spin K4 -100
+spin K4 -100
+release OCT+
+expect orbit_clip_tune -100
+expect play_kind 2
+expect grain_stride >22440
+expect grain_stride <22445
+# Other tracks and STRETCH stay where they were.
+expect stretch_cents 0
+turn PRESET 1
+expect orbit_clip_tune 0
+turn PRESET -1
+expect orbit_clip_tune -100
+# The scene keeps it.
+tap PLAY
+tap SAVE
+tap SEL
+reboot
+wait 200
+tap EDIT
+expect orbit_clip_tune -100
+expect stretch_cents 0

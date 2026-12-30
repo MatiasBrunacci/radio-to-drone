@@ -1,0 +1,266 @@
+# STEPS: PLAY runs the row in view, and each row has its own STEPS and ORDER.
+wait 500
+tap PLAY
+wait 6000
+expect ap_playing 1
+tap REC
+wait 2200
+expect take_frames 32000
+turn PRESET 1
+tap REC
+wait 2200
+expect take_frames 32000
+tap HOME
+tap PLAY
+wait 200
+tap SEQ
+turn K1 -60
+expect bpm 40
+turn PRESET -1
+tapkey w0
+tapkey w1
+tapkey w2
+tapkey w3
+turn PRESET 1
+tapkey w0
+tapkey w1
+tapkey w2
+tapkey w3
+wait 110
+shot rows-focus.png
+# Track 2 alone.
+expect orbit_step_running 0
+tap PLAY
+expect orbit_step_running 2
+wait 100
+expect play_kind 3
+turn PRESET -1
+expect play_kind 0
+wait 110
+shot rows-other.png
+# Track 1 joins on the same step, then track 2 leaves.
+wait 300
+tap PLAY
+expect orbit_step_running 3
+turn PRESET 1
+tap PLAY
+expect play_kind 0
+expect orbit_step_running 1
+turn PRESET -1
+tap PLAY
+expect orbit_step_running 0
+expect play_kind 0
+# OCT- PLAY moves every row at once.
+press OCT-
+wait 110
+shot rows-all.png
+tap PLAY
+release OCT-
+expect orbit_step_running 15
+press OCT-
+tap PLAY
+release OCT-
+expect orbit_step_running 0
+# The radio row runs on its own.
+turn PRESET -1
+expect seq_channel 3
+tap PLAY
+expect orbit_step_running 8
+tap PLAY
+expect orbit_step_running 0
+turn PRESET 1
+# STEPS 3: 1 2 3 1. Steps last 375 ms.
+expect orbit_step_length 16
+turn K3 -13
+expect orbit_step_length 3
+wait 110
+shot rows-length.png
+tap PLAY
+wait 100
+expect orbit_step_at 1
+wait 375
+expect orbit_step_at 2
+wait 375
+expect orbit_step_at 3
+wait 375
+expect orbit_step_at 1
+tap PLAY
+# REV and BOUNCE.
+turn K4 1
+tap PLAY
+wait 100
+expect orbit_step_at 3
+wait 375
+expect orbit_step_at 2
+tap PLAY
+turn K4 1
+expect orbit_step_order 2
+tap PLAY
+wait 100
+expect orbit_step_at 1
+wait 750
+expect orbit_step_at 3
+wait 375
+expect orbit_step_at 2
+wait 375
+expect orbit_step_at 1
+# RANDOM stays inside STEPS.
+turn K4 1
+expect orbit_step_order 3
+wait 750
+expect orbit_step_at >0
+expect orbit_step_at <4
+wait 375
+expect orbit_step_at <4
+wait 375
+expect orbit_step_at <4
+tap PLAY
+# Each row has its own, and the scene keeps them without growing.
+turn PRESET 1
+expect orbit_step_length 16
+expect orbit_step_order 0
+turn PRESET -2
+expect seq_channel 3
+turn K3 -5
+turn K4 2
+turn PRESET 1
+tap SAVE
+tap SEL
+expect orbit_scene_bytes 0
+reboot
+wait 200
+tap SEQ
+expect seq_channel 0
+expect orbit_step_length 3
+expect orbit_step_order 3
+turn PRESET -1
+expect orbit_step_length 11
+expect orbit_step_order 2
+# EUCLID, ENV and ORBIT follow the track in view too.
+turn PRESET 1
+tap SEQ
+expect pattern_page 1
+tap PLAY
+expect orbit_rows 1
+turn PRESET 1
+tap PLAY
+expect orbit_rows 3
+wait 110
+shot rows-euclid.png
+tap ENV
+tap PLAY
+expect orbit_rows 1
+wait 110
+shot rows-env.png
+turn PRESET -1
+tap PLAY
+expect orbit_rows 0
+expect pattern 0
+tap SEQ
+tap SEQ
+tap SEQ
+expect pattern_page 5
+tap PLAY
+expect orbit_running 1
+expect orbit_rows 1
+turn PRESET 1
+tap PLAY
+expect orbit_rows 3
+wait 110
+shot rows-orbit.png
+press OCT-
+wait 110
+shot rows-orbit-all.png
+release OCT-
+# PLAY in STEPS brings track 2 over. Track 1 goes on in ORBIT, and both share the beat.
+tap HOME
+tap SEQ
+expect pattern_page 0
+expect slot 1
+expect play_led 0
+wait 110
+shot rows-elsewhere.png
+tap PLAY
+expect play_led 1
+expect orbit_sequencer 0
+expect orbit_rows 3
+expect orbit_running 1
+turn PRESET -1
+expect orbit_sequencer 3
+# At 1 X the next events fall on the same sample, also after the tempo moves.
+wait 700
+expect orbit_drift 0
+tap SEQ
+tap SEQ
+expect pattern_page 5
+turn K1 2
+wait 20000
+expect orbit_drift 0
+tap SEQ
+expect pattern_page 0
+turn K1 37
+wait 130
+turn K1 -11
+wait 90
+turn K1 9
+expect orbit_drift <40
+wait 1500
+expect orbit_drift <40
+turn K1 -128
+# EUCLID takes track 3: the three sequencers at once.
+turn PRESET 2
+expect slot 2
+tap SEQ
+tap PLAY
+expect orbit_sequencer 2
+expect orbit_rows 7
+wait 110
+shot rows-three.png
+tap SEQ
+wait 110
+shot rows-three-orbit.png
+# Turning a knob here does not take a track that plays elsewhere.
+turn K1 1
+expect orbit_sequencer 2
+turn PRESET -1
+# The scene keeps who plays what, without growing.
+tap SAVE
+tap SEL
+turn SELECT 1
+tap SEL
+expect orbit_scene_bytes 0
+reboot
+wait 200
+tap SEQ
+expect pattern_page 0
+expect slot 1
+expect orbit_sequencer 0
+turn PRESET -1
+expect slot 0
+expect orbit_sequencer 3
+turn PRESET 2
+expect orbit_sequencer 2
+# OCT- PLAY starts each track where it belongs. The clock stops with the last one.
+press OCT-
+tap PLAY
+release OCT-
+expect orbit_rows 15
+expect orbit_running 1
+press OCT-
+tap PLAY
+release OCT-
+expect orbit_rows 0
+turn PRESET -2
+expect slot 0
+# MIX still plays the clip of a track without steps.
+expect pattern_page 0
+tap PLAY
+expect orbit_sequencer 0
+expect orbit_step_running 1
+tapkey w0
+tapkey w1
+tapkey w2
+tapkey w3
+tap GLO
+tap PLAY
+expect play_kind 1

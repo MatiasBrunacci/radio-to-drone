@@ -1,0 +1,79 @@
+# SAVE SCENE keeps a single scene. The first save goes straight in; the next ones ask first.
+wait 200
+tap SEQ
+expect pattern_page 0
+tapkey w0
+expect scene_rows 1
+tap SAVE
+shot save-first.png
+tap SEL
+expect save_option -1
+reboot
+wait 200
+expect scene_rows 1
+
+# Asks on CANCEL. SEL there goes back to the menu and saves nothing.
+tap SEQ
+turn PRESET 1
+tapkey w4
+expect scene_rows 3
+tap SAVE
+tap SEL
+expect save_option 0
+wait 100
+shot save-replace.png
+tap SEL
+expect save_option 0
+wait 100
+shot save-back.png
+tap HOME
+expect save_option -1
+reboot
+wait 200
+expect scene_rows 1
+
+# HOME and SAVE leave the question without saving. A SEL that is still held does not confirm.
+tap SEQ
+turn PRESET 1
+tapkey w4
+tap SAVE
+tap SEL
+turn SELECT 1
+tap HOME
+expect save_option 0
+press SEL
+turn SELECT 1
+expect save_option 0
+release SEL
+tap SAVE
+tap HOME
+expect save_option -1
+reboot
+wait 200
+expect scene_rows 1
+
+# CONFIRM replaces it.
+tap SEQ
+turn PRESET 1
+tapkey w4
+tap SAVE
+tap SEL
+turn SELECT 1
+expect save_option 1
+tap SEL
+expect save_option -1
+reboot
+wait 200
+expect scene_rows 3
+
+# EDIT SCENE still opens on its own list after the question.
+tap SAVE
+tap SEL
+tap SEL
+turn SELECT 2
+tap SEL
+expect save_option 0
+turn SELECT 4
+expect save_option 4
+turn SELECT 1
+expect save_option 0

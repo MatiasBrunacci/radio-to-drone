@@ -1,0 +1,118 @@
+# ENV > LEN > FULL: a sequencer hit plays the whole clip instead of up to 800 ms.
+wait 500
+tap PLAY
+wait 6000
+expect ap_playing 1
+tap REC
+wait 2200
+expect take_frames 32000
+tap PLAY
+expect play_kind 0
+tap SEQ
+expect pattern_page 0
+tapkey w0
+turn K1 -60
+expect bpm 40
+tap ENV
+# A long LEN still ends at 800 ms.
+spin K2 100
+expect orbit_env_length 800
+expect orbit_full 0
+tap PLAY
+wait 600
+expect play_kind 3
+expect orbit_life 35280
+wait 400
+expect play_kind 0
+tap PLAY
+# One more turn is FULL: two seconds from IN to OUT.
+turn K2 1
+expect orbit_full 1
+expect orbit_env_length 800
+shot env-full.png
+tap PLAY
+wait 1000
+expect play_kind 3
+expect orbit_life >88190
+expect orbit_life <88210
+wait 850
+expect play_kind 3
+wait 300
+expect play_kind 0
+tap PLAY
+# LOOP does not repeat it.
+tap EDIT
+spin K3 1
+tap ENV
+tap PLAY
+wait 1850
+expect play_kind 3
+wait 300
+expect play_kind 0
+tap PLAY
+# A shorter trim ends sooner, and a new step restarts a sounding hit.
+tap EDIT
+spin K3 -1
+spin K2 -21
+tap ENV
+tap PLAY
+wait 700
+expect play_kind 3
+wait 600
+expect play_kind 0
+tap PLAY
+tap EDIT
+spin K2 30
+tap SEQ
+expect pattern_page 0
+tapkey w4
+wav full-retrigger.wav
+tap PLAY
+wait 1800
+expect play_kind 3
+wait 1200
+expect play_kind 3
+wavstop
+tap PLAY
+expect play_kind 0
+# Per track, back with one turn, and kept with the scene.
+tap ENV
+turn PRESET 1
+expect orbit_full 0
+turn PRESET -1
+expect orbit_full 1
+turn K2 -1
+expect orbit_full 0
+expect orbit_env_length 800
+turn K2 1
+expect orbit_full 1
+tap SAVE
+tap SEL
+reboot
+wait 200
+tap ENV
+expect orbit_full 1
+turn PRESET 1
+expect orbit_full 0
+# EUCLID and ORBIT follow the same setting. An octave up lasts half as long.
+turn PRESET -1
+tap SEQ
+tap SEQ
+expect pattern_page 1
+turn K2 1
+tap PLAY
+wait 300
+expect play_kind 5
+expect orbit_life >88190
+expect orbit_life <88210
+tap PLAY
+tap SEQ
+expect pattern_page 5
+tapkey 19
+tap PLAY
+wait 100
+expect play_kind 7
+expect orbit_life >44090
+expect orbit_life <44110
+tap PLAY
+expect play_kind 0

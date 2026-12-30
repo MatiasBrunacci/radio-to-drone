@@ -156,7 +156,15 @@ typedef struct {
     MorphTiming timing;
 } RadioFxSettings;
 
-enum { SCALE_ARP, SCALE_ORBIT, SCALE_EUCLID, SCALE_PAGES };
+/* What a STEPS key edits while it is held. All zero is a plain hit. */
+typedef struct { uint8_t skip:4, repeat:4, gate:4, random:4; } StepParam;
+_Static_assert(sizeof(StepParam)==2,"step scene layout");
+enum { STEP_SKIP_MAX=9, STEP_REPEAT_MAX=7, STEP_GATE_FULL=12, STEP_RANDOM_MAX=10 };
+static const uint8_t step_gates[STEP_GATE_FULL]={0,1,2,3,4,8,12,16,24,32,48,64};   /* Quarters of a step. 0: ENV LEN */
+enum { HIT_SLICE=15, HIT_FULL=16, HIT_SOFT=32 };
+typedef struct { uint32_t wait, every, life, first, last, stride; uint8_t left, hit, random; } StepRepeat;
+
+enum { SCALE_ARP, SCALE_ORBIT, SCALE_EUCLID, SCALE_STEPS, SCALE_PAGES };
 enum { SCALE_COUNT=6 };
 static const uint16_t scale_intervals[SCALE_COUNT]={0xfffu,0xab5u,0x5adu,0x295u,0x4a9u,0x6adu};
 
@@ -190,6 +198,7 @@ typedef struct {
 typedef struct {
     uint32_t wait, rng;
     uint8_t next, played, reverse, long_step;
+    uint32_t rest;                                   /* What the wait lost to rounding, in 1/400 of a sample */
 } OrbitMotion;
 static const OrbitPhrase orbit_defaults={
     .length=16,
@@ -204,9 +213,9 @@ typedef struct {
     uint32_t seq[RADIO_SLOTS];
     RadioLayer layer[RADIO_SLOTS];
     EchoSettings echo;
-    uint8_t reserved;
+    uint8_t step_order;                              /* STEPS: two bits per channel */
     RadioInputMix input;
-    uint8_t input_reserved;
+    uint8_t full_length;                             /* A bit per track: hits play the whole clip. From bit 4: ORBIT plays it */
     PlateShift plate_shift;
     uint8_t retired_effects[24];
     uint8_t fx_send[RADIO_TRACKS+1];
@@ -219,13 +228,16 @@ typedef struct {
     uint8_t morph_timing_reserved[2];
     RadioFxSettings radio_fx;
     _Alignas(4) OrbitPhrase orbit;
-    _Alignas(4) struct { int16_t cents; int8_t notes; uint8_t reserved; } stretch_pitch[RADIO_TRACKS];
+    _Alignas(4) struct { int16_t cents; int8_t notes, tune; } stretch_pitch[RADIO_TRACKS]; /* tune: CLIP and GRAIN cents */
     _Alignas(4) struct { int16_t point[2]; uint8_t seconds, curve; } fine_morph[RADIO_TRACKS];
     uint8_t scale[SCALE_PAGES];
+    uint8_t step_short[(RADIO_TRACKS+1)/2];          /* STEPS: a nibble per channel, steps missing from 16 */
+    _Alignas(4) StepParam step[RADIO_TRACKS][RADIO_STEPS];   /* Saved only when a step uses it */
 } RadioScene;
 static RadioScene *radio_scene;
-enum { SCALE_SCENE_BYTES=(offsetof(RadioScene,scale)+3u)&~3u };
-_Static_assert(sizeof(RadioScene)>SCALE_SCENE_BYTES,"scale scene layout");
+enum { CLIP_TUNE_LIMIT=100 };
+enum { SCALE_SCENE_BYTES=(offsetof(RadioScene,scale)+3u)&~3u, STEP_SCENE_BYTES=offsetof(RadioScene,step) };
+_Static_assert(STEP_SCENE_BYTES==SCALE_SCENE_BYTES+4,"scale scene layout");
 
 enum { LEGACY_SCENE_BYTES=276, DELAY_SCENE_BYTES=284, MIX_SCENE_BYTES=288, REVERB_SCENE_BYTES=292, DRIVE_SCENE_BYTES=304, LOFI_SCENE_BYTES=316, FX_SEND_SCENE_BYTES=320, RADIO_SEND_SCENE_BYTES=324, MOD_SCENE_BYTES=336, ROUTED_SCENE_BYTES=340, SHARED_MORPH_SCENE_BYTES=376, INDEPENDENT_SCENE_BYTES=432 };
 _Static_assert(offsetof(RadioScene,seq)==12 && offsetof(RadioScene,echo)==LEGACY_SCENE_BYTES,"scene layout");
@@ -360,7 +372,6 @@ typedef struct {
     uint8_t state_radio_ram_slot;
     uint8_t state_radio_recording;
     uint8_t state_radio_pattern;
-    uint8_t state_radio_tick;
     uint8_t state_radio_monitor;
     uint8_t state_radio_demo;
     uint8_t state_radio_demo_on;
@@ -368,8 +379,14 @@ typedef struct {
     uint32_t state_pattern_pos;
     uint32_t state_pattern_step;
     OrbitMotion orbit_motion[RADIO_TRACKS];
-    uint8_t pattern_orbit, orbit_cursor, sequence_radio_focus, radio_gate_closed;
-    uint8_t solo_mask, pattern_paused;
+    uint32_t orbit_pos, step_unit;                   /* step_unit: the step length the waits were set for */
+    uint8_t orbit_cursor, sequence_radio_focus, radio_gate_closed;
+    uint8_t solo_mask, pattern_paused;               /* paused: tracks, and the radio gate */
+    StepRepeat step_repeat[RADIO_TRACKS];
+    uint32_t step_at;
+    uint16_t step_held, step_keep;
+    uint8_t step_repeats, step_slot, step_edit, step_show;
+    uint8_t step_tick[RADIO_TRACKS+1];               /* Where each STEPS row is */
     MosaicArp arp[RADIO_TRACKS];
     uint32_t arp_ignored;
     MidiNote midi_next[RADIO_TRACKS];
@@ -461,7 +478,6 @@ static void mosaic_punch_reset(void)
 #define radio_ram_slot (radio_memory->state_radio_ram_slot)
 #define radio_recording (radio_memory->state_radio_recording)
 #define radio_pattern (radio_memory->state_radio_pattern)
-#define radio_tick (radio_memory->state_radio_tick)
 #define radio_monitor (radio_memory->state_radio_monitor)
 #define radio_demo (radio_memory->state_radio_demo)
 #define radio_demo_on (radio_memory->state_radio_demo_on)
@@ -606,6 +622,21 @@ static void mosaic_echo_publish(EchoSettings echo)
 }
 
 static unsigned mosaic_tempo(void) { return radio_memory->sync.bpm?radio_memory->sync.bpm:mosaic.bpm; }
+/* A new tempo or clock keeps STEPS, EUCLID and ORBIT together: what is left of each wait changes with it.
+ * Waits stay under three steps and a step under 16538 samples, so 32 bits hold the product. */
+static void mosaic_tempo_changed(void)
+{
+    RadioMemory *m=radio_memory;
+    uint32_t key=plat_lock(),old=m->step_unit;
+    m->step_unit=m->sync.on?SYNC_STEP:661500u/mosaic.bpm;
+    if(radio_pattern && old && m->step_unit!=old) {
+        pattern_pos=pattern_pos*m->step_unit/old;
+        m->orbit_pos=m->orbit_pos*m->step_unit/old;
+        for(unsigned i=0;i<RADIO_TRACKS;i++)
+            m->orbit_motion[i].wait=m->orbit_motion[i].wait*m->step_unit/old;
+    }
+    plat_unlock(key);
+}
 static unsigned mosaic_echo_ms(void)
 {
     return ef_echo_time_ms(mosaic.echo.time,mosaic_tempo(),mosaic.echo.sync);
@@ -763,6 +794,7 @@ static void mosaic_track_defaults(unsigned i)
 {
     mosaic_layer_default(&mosaic.layer[i]);
     mosaic.fx_send[i]=100;
+    mosaic.full_length&=(uint8_t)~(17u<<i);
     mosaic.morph_routes[i]=mosaic_morph_defaults(&mosaic.layer[i]);
     memset(&mosaic.stretch_pitch[i],0,sizeof mosaic.stretch_pitch[i]);
     memset(&mosaic.fine_morph[i],0,sizeof mosaic.fine_morph[i]);
@@ -1036,7 +1068,7 @@ static void mosaic_reset_scene(const RadioScene *saved,int boot)
 {
     unsigned i;
     radio_pattern=0;
-    radio_memory->orbit_cursor=radio_memory->pattern_orbit=0;
+    radio_memory->orbit_cursor=0;
     radio_memory->sequence_radio_focus=radio_memory->solo_mask=radio_memory->radio_gate_closed=radio_memory->pattern_paused=0;
     for(unsigned i=0;i<RADIO_TRACKS;i++) radio_memory->arp[i].notes=0;
     radio_memory->arp_key_slot=RADIO_TRACKS;
@@ -1077,7 +1109,7 @@ static int mosaic_scene_load(int boot)
     const RadioTake *samples[RADIO_SLOTS];
     unsigned i;
     int n=plat_store_load(OBJ_SCENE,&saved,sizeof saved);
-    if((n!=(int)sizeof saved && n!=SCALE_SCENE_BYTES && n!=PITCH_SCENE_BYTES && n!=ORBIT_SCENE_BYTES && n!=RADIO_FX_SCENE_BYTES && n!=LEGACY_SCENE_BYTES && n!=DELAY_SCENE_BYTES &&
+    if((n!=(int)sizeof saved && n!=STEP_SCENE_BYTES && n!=SCALE_SCENE_BYTES && n!=PITCH_SCENE_BYTES && n!=ORBIT_SCENE_BYTES && n!=RADIO_FX_SCENE_BYTES && n!=LEGACY_SCENE_BYTES && n!=DELAY_SCENE_BYTES &&
         n!=MIX_SCENE_BYTES && n!=REVERB_SCENE_BYTES && n!=DRIVE_SCENE_BYTES && n!=LOFI_SCENE_BYTES &&
         n!=FX_SEND_SCENE_BYTES && n!=RADIO_SEND_SCENE_BYTES && n!=MOD_SCENE_BYTES && n!=ROUTED_SCENE_BYTES && n!=SHARED_MORPH_SCENE_BYTES && n!=INDEPENDENT_SCENE_BYTES) ||
        saved.magic!=SCENE_MAGIC || saved.bpm<40 || saved.bpm>240 ||
@@ -1121,7 +1153,8 @@ static int mosaic_scene_load(int boot)
         if(saved.stretch_pitch[i].notes < -ST_NOTE_LIMIT || saved.stretch_pitch[i].notes > ST_NOTE_LIMIT ||
            saved.stretch_pitch[i].cents < -ST_CENT_LIMIT || saved.stretch_pitch[i].cents > ST_CENT_LIMIT)
             return -1;
-        saved.stretch_pitch[i].reserved=0;
+        if(saved.stretch_pitch[i].tune < -CLIP_TUNE_LIMIT || saved.stretch_pitch[i].tune > CLIP_TUNE_LIMIT)
+            saved.stretch_pitch[i].tune=0;
         if(n<=PITCH_SCENE_BYTES) saved.fine_morph[i].seconds=saved.layer[i].seconds;
         if(saved.fine_morph[i].seconds<2 || saved.fine_morph[i].seconds>120 ||
            saved.fine_morph[i].curve>=MORPH_CURVES) return -1;
@@ -1131,7 +1164,16 @@ static int mosaic_scene_load(int boot)
     }
     for(i=0;i<SCALE_PAGES;i++)
         if(n<=SCALE_SCENE_BYTES || saved.scale[i]>=SCALE_COUNT) saved.scale[i]=0;
-    saved.reserved=saved.input_reserved=0;
+    for(i=0;i<RADIO_TRACKS*RADIO_STEPS;i++) {
+        StepParam *p=&saved.step[0][0]+i;
+        if(p->skip>STEP_SKIP_MAX || p->repeat>STEP_REPEAT_MAX || p->gate>STEP_GATE_FULL || p->random>STEP_RANDOM_MAX)
+            *p=(StepParam){0};
+    }
+    if(n<STEP_SCENE_BYTES) {
+        saved.step_order=0;
+        memset(saved.step_short,0,sizeof saved.step_short);
+    }
+    saved.full_length&=17u*((1u<<RADIO_TRACKS)-1u);
     memset(saved.retired_effects,0,sizeof saved.retired_effects);
     memset(saved.radio_fx.retired_effects,0,sizeof saved.radio_fx.retired_effects);
     /* The former padding byte is zero in old scenes. Keep their explicit trims. */
@@ -1153,6 +1195,7 @@ static int mosaic_scene_load(int boot)
     }
     return 0;
 }
+static int mosaic_step_edited(const StepParam *p) { return p->skip || p->repeat || p->gate || p->random; }
 static int mosaic_scene_save(void)
 {
     unsigned i;
@@ -1163,7 +1206,14 @@ static int mosaic_scene_save(void)
     saved=mosaic;
     saved.manual_gain|=128u;
     for(i=0;i<RADIO_SLOTS;i++) saved.seq[i]=takes[i].frames?takes[i].serial:0;
-    if(plat_store_save(OBJ_SCENE,&saved,sizeof saved)) return -1;
+    /* Without step parameters the scene keeps the size that earlier versions load. */
+    unsigned size=STEP_SCENE_BYTES;
+    for(i=0;i<RADIO_TRACKS*RADIO_STEPS;i++) {
+        StepParam *p=&saved.step[0][0]+i;
+        if(!saved.layer[i/RADIO_STEPS].hits[i%RADIO_STEPS]) *p=(StepParam){0};   /* Left behind by a removed step */
+        if(mosaic_step_edited(p)) size=sizeof saved;
+    }
+    if(plat_store_save(OBJ_SCENE,&saved,size)) return -1;
     memcpy(mosaic.seq,saved.seq,sizeof saved.seq);
     return 0;
 }
@@ -1193,7 +1243,7 @@ static void mosaic_init(void)
     memset(morph_offsets,0,sizeof morph_offsets);
     radio_ram_slot=RADIO_SLOTS;radio_recording=radio_capture_done=radio_demo_on=radio_demo=radio_pattern=radio_usb=0;
     radio_resampling=0;
-    radio_tick=0;radio_monitor=1;monitor_amp=.50f;monitor_pan=0;
+    radio_monitor=1;monitor_amp=.50f;monitor_pan=0;
     radio_memory->radio_gate_gain=1;
     radio_memory->monitor_fx=radio_memory->monitor_fx_target=(mosaic.fx_bypass&(1u<<RADIO_INPUT))?0:mosaic.fx_send[RADIO_INPUT]*.01f;
     delay_tick=0;radio_capture_serial=0x80000000u;
@@ -1372,6 +1422,11 @@ static int mosaic_note_fold(int note)
     while(note<-ST_NOTE_LIMIT) note+=12;
     return note;
 }
+static float mosaic_tuned(unsigned slot,float stride)
+{
+    int cents=mosaic.stretch_pitch[slot].tune;
+    return cents?stride*fm_exp2f((float)cents/1200.0f):stride;
+}
 static void mosaic_voice(unsigned slot,unsigned kind,int note,unsigned slice)
 {
     if(slot>=RADIO_TRACKS) return;
@@ -1379,6 +1434,9 @@ static void mosaic_voice(unsigned slot,unsigned kind,int note,unsigned slice)
     const RadioLayer *layer=&mosaic.layer[slot];
     RadioVoice *v=&radio_voices[slot];
     unsigned first,last,i,span;
+    int hit=kind==RADIO_PULSE || kind==RADIO_EUCLID || kind==RADIO_ORBIT;
+    int full=hit && ((mosaic.full_length>>slot&1u) || (slice&HIT_FULL)),soft=full || (hit && (slice&HIT_SOFT));
+    if(hit) slice&=HIT_SLICE;
     int sliced=layer->slices && slice;
     if(!clip->frames) return;
     first=mosaic_bound(clip->frames,layer->in);
@@ -1393,7 +1451,7 @@ static void mosaic_voice(unsigned slot,unsigned kind,int note,unsigned slice)
     /* A new key can restart a one-shot mid-wave. Carry the last sample
      * through the same short handoff used by sequenced notes. */
     int retrigger=kind==RADIO_DIRECT && v->kind==RADIO_DIRECT;
-    float outgoing=(retrigger || kind==RADIO_ORBIT || kind==RADIO_ARP) && v->kind?v->last_sample:0;
+    float outgoing=(retrigger || soft || kind==RADIO_ORBIT || kind==RADIO_ARP) && v->kind?v->last_sample:0;
     v->delay_send=(uint8_t)mosaic_echo_send(layer);
     v->reverb_send=layer->room;
     v->kind=0;v->first=first;v->last=last;v->sliced=(uint8_t)sliced;
@@ -1407,19 +1465,20 @@ static void mosaic_voice(unsigned slot,unsigned kind,int note,unsigned slice)
     v->fx_send=v->fx_send_target=(mosaic.fx_bypass&(1u<<slot))?0:mosaic.fx_send[slot]*.01f;
     v->insert.active=layer->filter!=0;
     v->loop=sliced || (kind!=RADIO_DIRECT && kind!=RADIO_CLOUD && kind!=RADIO_PULSE && kind!=RADIO_STRETCH)?0u:layer->loop;
+    if(full && v->loop!=2) v->loop=0;                /* One pass, whatever LOOP says */
     v->reverse=v->loop==2;
     v->phase=v->reverse?(last-first-1u)<<16:0;
     {
-        float stride=mosaic_rate(clip)*(65536.0f/44100.0f);
+        float stride=mosaic_tuned(slot,mosaic_rate(clip)*(65536.0f/44100.0f));
         v->dry_stride=(uint32_t)stride;
         int pitch=note+(mosaic_sequenced_cloud(kind)?layer->pitch:0);
         if(kind==RADIO_ARP) pitch=mosaic_scale_note(pitch,mosaic.scale[SCALE_ARP]);
         else if(kind==RADIO_ORBIT) pitch=mosaic_scale_note(pitch,mosaic.scale[SCALE_ORBIT]);
         v->stride=(uint32_t)(stride*fm_exp2f((float)(sliced?0:pitch)/12.0f));
-        if(kind==RADIO_ORBIT || (kind==RADIO_EUCLID && mosaic.scale[SCALE_EUCLID])) v->dry_stride=v->stride;
+        if(kind==RADIO_ORBIT || kind==RADIO_PULSE || (kind==RADIO_EUCLID && mosaic.scale[SCALE_EUCLID])) v->dry_stride=v->stride;
         v->grain_stride=(uint32_t)(stride*fm_exp2f((float)layer->pitch/12.0f));
     }
-    v->life=(kind==RADIO_PULSE || kind==RADIO_EUCLID || kind==RADIO_ORBIT)?layer->length*441u/10u:0;
+    v->life=full?(span=last-first,(span<<16)/v->dry_stride):hit?layer->length*441u/10u:0;
     v->elapsed=0;v->gate=1;v->serial=clip->serial;
     for(i=0;i<FM1_GRAIN_VOICES;i++) v->cache[i].block=UINT16_MAX;
     v->dry_cache.block=v->fade_cache.block=UINT16_MAX;
@@ -1972,6 +2031,17 @@ static unsigned mosaic_orbit_particle(OrbitMotion *motion,unsigned length)
     return notes[rng%count];
 }
 
+/* Each track follows one sequencer. All of them count from the same start. */
+enum { SEQ_STEPS, SEQ_CONT, SEQ_EUCLID, SEQ_ORBIT };
+static unsigned mosaic_sequencer(unsigned channel)
+{
+    return channel<RADIO_TRACKS && (mosaic.full_length>>(channel+4u)&1u)?(unsigned)SEQ_ORBIT:mosaic_fx_layer(channel)->mode;
+}
+static int mosaic_channel_running(unsigned channel)
+{
+    return radio_pattern && !(radio_memory->pattern_paused>>channel&1u);
+}
+
 static void mosaic_orbit_clock(void)
 {
     const OrbitPhrase *phrase=&mosaic.orbit;
@@ -1995,16 +2065,17 @@ static void mosaic_orbit_clock(void)
             motion->next=(uint8_t)((step+(motion->reverse?length-1u:1u))%length);
             unsigned swing=motion->long_step?100u-phrase->swing:100u+phrase->swing;
             motion->long_step^=1u;
-            motion->wait=radio_memory->sync.on?SYNC_STEP/400u*orbit_periods[head->rate]*swing:
-                (661500u*orbit_periods[head->rate]*swing)/(400u*mosaic.bpm);
-            if(note && head->enabled && !(radio_memory->pattern_paused&(1u<<slot)) &&
+            /* From the same step as the grids, carrying the rest, so they never drift apart. */
+            uint32_t wait=radio_memory->step_unit*orbit_periods[head->rate]*swing+motion->rest;
+            motion->wait=wait/400u;motion->rest=wait%400u;
+            if(note && head->enabled && mosaic_sequencer(slot)==SEQ_ORBIT && mosaic_channel_running(slot) &&
                !radio_memory->arp[slot].notes && radio_voices[slot].kind!=RADIO_STRETCH)
                 mosaic_voice(slot,RADIO_ORBIT,(int)note-8+head->transpose,0);
         }
         if(motion->wait<next) next=motion->wait;
     }
     for(unsigned slot=0;slot<RADIO_TRACKS;slot++) radio_memory->orbit_motion[slot].wait-=next;
-    pattern_pos=next-1u;
+    radio_memory->orbit_pos=next-1u;
 }
 
 static int mosaic_euclid_pulse(const RadioLayer *layer,unsigned step)
@@ -2013,8 +2084,30 @@ static int mosaic_euclid_pulse(const RadioLayer *layer,unsigned step)
     return layer->pulses && (phase*layer->pulses)%layer->steps<layer->pulses;
 }
 
+enum { STEP_FORWARD, STEP_REVERSE, STEP_BOUNCE, STEP_RANDOM, STEP_ORDERS };
+static unsigned mosaic_step_length(unsigned channel) { return RADIO_STEPS-(mosaic.step_short[channel/2u]>>(channel%2u*4u)&15u); }
+static unsigned mosaic_step_order(unsigned channel) { return mosaic.step_order>>(channel*2u)&3u; }
+static int mosaic_steps_running(unsigned channel)
+{
+    return mosaic_channel_running(channel) && mosaic_sequencer(channel)==SEQ_STEPS;
+}
+/* Every row counts from the same clock, so one that starts later falls in place. */
+static void mosaic_step_advance(unsigned channel)
+{
+    unsigned length=mosaic_step_length(channel),order=mosaic_step_order(channel),step=pattern_step-1u;
+    if(order==STEP_RANDOM) step=(mosaic_rand()>>8)%length;
+    else if(order==STEP_BOUNCE && length>1u) {
+        step%=2u*length-2u;
+        if(step>=length) step=2u*length-2u-step;
+    } else {
+        step%=length;
+        if(order==STEP_REVERSE) step=length-1u-step;
+    }
+    radio_memory->step_tick[channel]=(uint8_t)step;
+}
 static void mosaic_clock_radio_gate(void)
 {
+    if(radio_memory->pattern_paused>>RADIO_INPUT&1u) {radio_memory->radio_gate_closed=0;return;}
     const RadioLayer *layer=&mosaic.radio_fx.layer;
     if(layer->mode==2) {
         unsigned step=(pattern_step-1u)%layer->steps;
@@ -2023,7 +2116,7 @@ static void mosaic_clock_radio_gate(void)
         /* An empty STEPS row passes the continuous radio through. */
         int programmed=0;
         for(unsigned i=0;i<RADIO_STEPS;i++) programmed|=layer->hits[i];
-        radio_memory->radio_gate_closed=programmed && !layer->hits[radio_tick];
+        radio_memory->radio_gate_closed=programmed && !layer->hits[radio_memory->step_tick[RADIO_INPUT]];
     }
 }
 
@@ -2053,18 +2146,104 @@ static void mosaic_arp_clock(unsigned slot)
     }
 }
 
+/* Any other note of the STEPS scale, up to an octave away. The clip is the root. */
+static int mosaic_step_note(void)
+{
+    unsigned scale=mosaic.scale[SCALE_STEPS];
+    int notes=__builtin_popcount(scale_intervals[scale]);
+    int degree=(int)((mosaic_rand()>>8)%(unsigned)(2*notes))-notes,octave=0;
+    if(degree>=0) degree++;
+    if(degree<0) {degree+=notes;octave=-12;}
+    else if(degree==notes) {degree=0;octave=12;}
+    return octave+(scale?mosaic_scale_degree((unsigned)degree,scale):degree);
+}
+/* RAND moves a hit to another slice, or to another note of the scale.
+ * A repeat only rewinds the voice its step prepared: building it again costs the radio its share of the CPU. */
+static void mosaic_step_hit(unsigned slot,StepRepeat *r,int repeat)
+{
+    const RadioLayer *l=&mosaic.layer[slot];
+    RadioVoice *v=&radio_voices[slot];
+    unsigned slice=l->slices && r->hit<=8u?r->hit:0;
+    float jump=1;
+    if(r->random && mosaic_rand()%10u<r->random) {
+        if(slice) slice=1u+(mosaic_rand()>>8)%l->slices;
+        else jump=fm_exp2f((float)mosaic_step_note()/12.0f);
+    }
+    int full=r->life==UINT32_MAX;
+    if(repeat && !(slice && r->random) && (!v->kind || v->kind==RADIO_PULSE) &&
+       v->serial==takes[slot].serial && v->first==r->first && v->last==r->last) {
+        v->trim_from=v->kind?v->last_sample:0;
+        v->trim_ramp=v->trim_from!=0?RADIO_TRIM_FADE:0;
+        v->reverse=v->loop==2;
+        v->phase=v->reverse?(v->last-v->first-1u)<<16:0;
+        v->elapsed=0;v->velocity=1;v->release=0;
+        v->stride=r->stride;
+        v->kind=RADIO_PULSE;
+    } else {
+        mosaic_voice(slot,RADIO_PULSE,0,slice|HIT_SOFT|(full?HIT_FULL:0u));
+        if(v->kind!=RADIO_PULSE) return;
+        r->first=v->first;r->last=v->last;r->stride=v->stride;
+    }
+    if(r->life && !full) v->life=r->life;
+    if(jump!=1) {
+        v->stride=(uint32_t)((float)v->stride*jump);
+        if(full) v->life=(uint32_t)((float)v->life/jump);
+    }
+}
+static void mosaic_step_play(unsigned slot)
+{
+    const RadioLayer *l=&mosaic.layer[slot];
+    unsigned tick=radio_memory->step_tick[slot],hit=l->hits[tick];
+    const StepParam *p=&mosaic.step[slot][tick];
+    if(!mosaic_step_edited(p)) {
+        mosaic_voice(slot,RADIO_PULSE,0,l->slices && hit<=8u?hit:0);
+        return;
+    }
+    if(p->skip && mosaic_rand()%10u<p->skip) return;
+    unsigned count=p->repeat+1u,every=(pattern_pos+1u)/count,gate=p->gate;
+    uint32_t span=661500u/mosaic_tempo()/count,life=0;
+    if(gate==STEP_GATE_FULL) life=UINT32_MAX;
+    else if(gate) life=span*step_gates[gate]/4u;
+    /* A repeat never outlasts its share of the step. */
+    if(count>1u) {
+        uint32_t limit=l->length*441u/10u;
+        if(!gate) life=limit;
+        if(life>span) life=span;
+    }
+    StepRepeat *r=&radio_memory->step_repeat[slot];
+    *r=(StepRepeat){.wait=every,.every=every,.life=life,.left=(uint8_t)(count-1u),.hit=(uint8_t)hit,.random=p->random};
+    mosaic_step_hit(slot,r,0);
+    if(count>1u) radio_memory->step_repeats|=(uint8_t)(1u<<slot);
+}
+static void mosaic_step_repeat_clock(void)
+{
+    for(unsigned slot=0;slot<RADIO_TRACKS;slot++) {
+        StepRepeat *r=&radio_memory->step_repeat[slot];
+        if(!(radio_memory->step_repeats&(1u<<slot)) || --r->wait) continue;
+        r->wait=r->every;
+        if(!--r->left) radio_memory->step_repeats&=(uint8_t)~(1u<<slot);
+        if((radio_memory->pattern_paused&(1u<<slot)) || radio_memory->arp[slot].notes ||
+           !takes[slot].frames || mosaic_sequencer(slot)!=SEQ_STEPS || radio_voices[slot].kind==RADIO_STRETCH) continue;
+        mosaic_step_hit(slot,r,1);
+    }
+}
 static void mosaic_pattern_clock(void)
 {
     unsigned slot;
     if(!radio_pattern) return;
-    if(pattern_pos) {pattern_pos--;return;}
-    if(radio_memory->pattern_orbit) {mosaic_orbit_clock();return;}
-    if(pattern_step) radio_tick=(uint8_t)((radio_tick+1u)%RADIO_STEPS);
+    if(radio_memory->orbit_pos) radio_memory->orbit_pos--;
+    else mosaic_orbit_clock();
+    if(pattern_pos) {
+        if(radio_memory->step_repeats) mosaic_step_repeat_clock();
+        pattern_pos--;return;
+    }
+    radio_memory->step_repeats=0;
     pattern_pos=(radio_memory->sync.on?SYNC_STEP:661500u/mosaic.bpm)-1u;pattern_step++;
+    for(slot=0;slot<=RADIO_INPUT;slot++) mosaic_step_advance(slot);
     for(slot=0;slot<RADIO_TRACKS;slot++) {
         RadioLayer *l=&mosaic.layer[slot];
         unsigned step=(pattern_step-1u)%l->steps;
-        if((radio_memory->pattern_paused&(1u<<slot)) ||
+        if((radio_memory->pattern_paused&(1u<<slot)) || mosaic_sequencer(slot)==SEQ_ORBIT ||
            radio_memory->arp[slot].notes || !takes[slot].frames ||
            radio_voices[slot].kind==RADIO_STRETCH) continue;
         if(l->mode==1) {
@@ -2074,7 +2253,7 @@ static void mosaic_pattern_clock(void)
             if(radio_voices[slot].kind==RADIO_LOOP_CLOUD) radio_voices[slot].kind=0;
             if(pulse && mosaic_rand()%100u<l->chance)
                 mosaic_voice(slot,RADIO_EUCLID,mosaic_scale_degree(step,mosaic.scale[SCALE_EUCLID]),0);
-            if(l->mode==0 && l->hits[radio_tick]) mosaic_voice(slot,RADIO_PULSE,0,l->slices && l->hits[radio_tick]<=8u?l->hits[radio_tick]:0);
+            if(l->mode==0 && l->hits[radio_memory->step_tick[slot]]) mosaic_step_play(slot);
         }
     }
     mosaic_clock_radio_gate();
@@ -2240,13 +2419,16 @@ static float mosaic_pcm(unsigned slot)
     }
     if(v->life) {
         unsigned attack=l->attack*441u/10u, release=l->release*441u/10u;
+        if(attack+release>v->life) {                 /* A hit shorter than its envelope keeps the shape */
+            attack=v->life*attack/(attack+release)+1u;
+            release=v->life+1u-attack;
+            if(!release) release=1;
+        }
         env=fm_minf(1,fm_minf((float)v->elapsed/(float)attack,(float)(v->life-v->elapsed)/(float)release));
     } else if(v->elapsed<192u) env=(float)v->elapsed/192.0f;
     if(v->elapsed<UINT32_MAX) v->elapsed++;
     value*=env;
-    if(v->kind==RADIO_DIRECT || v->kind==RADIO_CLOUD || v->kind==RADIO_ORBIT || v->kind==RADIO_ARP)
-        return mosaic_handoff_sample(v,value);
-    return value;
+    return mosaic_handoff_sample(v,value);
 }
 static inline float mosaic_insert_mix(MosaicInsert *v,unsigned filter,float x)
 {

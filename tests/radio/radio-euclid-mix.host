@@ -2,10 +2,10 @@ wait 200
 tap SEQ
 tap SEL
 expect pattern_page 1
-turn ALGO 3
+turn SELECT 3
 expect euclid_scale 3
 expect orbit_scale 0
-turn ALGO -3
+turn SELECT -3
 expect euclid_scale 0
 turn K2 1
 turn PRESET 1
@@ -13,11 +13,20 @@ turn K2 1
 turn PRESET 1
 turn K2 1
 turn K3 -2
+press OCT-
 tap PLAY
+release OCT-
 wait 120
 expect active_voices 3
 expect play_kind 5
 shot euclid-concentric.png
+turn PRESET -1
+tap SEL
+wait 110
+shot euclid-modes.png
+tap SEL
+tap SEL
+turn PRESET 1
 tap GLO
 tap PLAY
 expect play_kind 0

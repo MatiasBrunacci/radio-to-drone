@@ -179,6 +179,8 @@ expect take_has_signal 1
 tap HOME
 tap SAVE
 tap SEL
+turn SELECT 1
+tap SEL
 reboot
 wait 200
 expect slot 2

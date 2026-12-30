@@ -88,6 +88,8 @@ tap GLO
 expect mix_page 0
 tap SAVE
 tap SEL
+turn SELECT 1
+tap SEL
 reboot
 wait 200
 expect track_fx_send 60

@@ -8,6 +8,7 @@
 #define HUD_DIM RGB(120,120,120)
 #define HUD_WHITE RGB(240,240,240)
 #define HUD_RED RGB(224,88,64)
+#define HUD_FOCUS RGB(40,20,16)
 #define HUD_DARK_RED RGB(152,56,40)
 
 typedef struct {int origin, x;} Hud;
@@ -942,11 +943,13 @@ static RTD_UI void hud_edit(Hud h,int shifted)
             hud_choice(h,1,"OUT","-");
         }
         hud_choice(h,2,"LOOP",mosaic_loops[l->loop]);
-        hud_choice(h,3,"MON",radio_monitor?"ON":"OFF");
+        if(mosaic_fine_trim(plat_buttons()))
+            hud_number(h,3,"TUNE",mosaic.stretch_pitch[mosaic.slot].tune," CT",-CLIP_TUNE_LIMIT,CLIP_TUNE_LIMIT);
+        else hud_choice(h,3,"MON",radio_monitor?"ON":"OFF");
     }
     int fine=mosaic_fine_trim_available();
     hud_footer(h,shifted?(mosaic.manual_gain&(1u<<mosaic.slot)?"SEL:AUTO GAIN OFF":"SEL:AUTO GAIN ON"):"SELECT:PAGE|SEL:DRY/FX",
-        shifted?"REC:USB":fine?"OCT+:FINE TRIM":"OCT-:EDIT");
+        shifted?"REC:USB":fine?"OCT+:TRIM/TUNE":"OCT-:EDIT");
 }
 
 static RTD_UI float hud_response_height(float power)
@@ -1177,8 +1180,8 @@ static RTD_UI void hud_sampler(Hud h)
             }
             if(page==0u) right=mosaic.fx_bypass&(1u<<slot)?"DRY":"FX";
             else if(page==1u) {
-                snprintf(secondary,sizeof secondary,"%s  %+d ST",!mosaic_grain_wet(l)?"DRY":
-                    l->grain_scan&1u?"FREEZE":"SCAN",(int)l->pitch);
+                snprintf(secondary,sizeof secondary,"%s  %s%d ST",!mosaic_grain_wet(l)?"DRY":   /* The device has no %+d */
+                    l->grain_scan&1u?"FREEZE":"SCAN",l->pitch>0?"+":"",(int)l->pitch);
                 right=secondary;
             }
             else {
@@ -1291,19 +1294,34 @@ static RTD_UI void hud_steps(Hud h)
         int y=TOP+(int)slot*ROW_STRIDE;
         int label_y=y+(CELL_HEIGHT-FONT_T.h)/2;
         int width=text_w(&FONT_T,labels[slot]);
-        hud_text(h,14-width/2,label_y,&FONT_T,labels[slot],20,slot==selected?HUD_RED:HUD_DIM);
+        int focus=slot==selected,here=mosaic_sequencer(slot)==SEQ_STEPS;
+        unsigned length=mosaic_step_length(slot);
+        if(focus) {
+            hud_rect(h,2,y-4,236,CELL_HEIGHT+8,HUD_FOCUS);
+            hud_rect(h,2,y-4,23,CELL_HEIGHT+8,HUD_RED);
+        }
+        hud_text(h,14-width/2,label_y,&FONT_T,labels[slot],20,focus?HUD_BLACK:HUD_DIM);
         for(unsigned step=0;step<RADIO_STEPS;step++) {
             int x=LEFT+(int)step*STEP_STRIDE+(int)(step/4u)*GROUP_GAP;
             uint8_t hit=layer->hits[step];
-            uint16_t color=hit?(slot==selected?HUD_RED:HUD_WHITE):HUD_GRID;
-            hud_frame(h,x,y,10,CELL_HEIGHT,0,color);
+            uint16_t color=hit?(focus?HUD_RED:HUD_WHITE):focus?HUD_DIM:HUD_GRID;
+            if(step>=length) {                       /* Past the row's STEPS: a mark, no cell */
+                hud_rect(h,x+4,y+(CELL_HEIGHT-2)/2,2,2,hit || focus?HUD_DIM:HUD_GRID);
+                continue;
+            }
+            int held=focus && radio_memory->step_show && (radio_memory->step_held>>step&1u);
+            hud_frame(h,x,y,10,CELL_HEIGHT,0,held?HUD_WHITE:color);
+            if(hit && slot!=RADIO_INPUT && mosaic_step_edited(&mosaic.step[slot][step])) hud_rect(h,x+2,y+CELL_HEIGHT-4,6,2,color);
             if(hit) {
                 if(slot!=RADIO_INPUT && takes[slot].frames && layer->slices && hit<9) {
                     char number[2]={(char)('0'+hit),0};
                     hud_text(h,x+2,label_y,&FONT_T,number,7,color);
-                } else hud_rect(h,x+2,y+(CELL_HEIGHT-6)/2,6,6,color);
+                } else {                             /* Hollow while the track is on another sequencer */
+                    hud_rect(h,x+2,y+(CELL_HEIGHT-6)/2,6,6,color);
+                    if(!here) hud_rect(h,x+3,y+(CELL_HEIGHT-6)/2+1,4,4,focus?HUD_FOCUS:HUD_BLACK);
+                }
             }
-            if(radio_pattern && !radio_memory->pattern_orbit && radio_tick==step) hud_rect(h,x,y-3,10,1,HUD_WHITE);
+            if(mosaic_steps_running(slot) && pattern_step && radio_memory->step_tick[slot]==step) hud_rect(h,x,y-3,10,1,HUD_WHITE);
         }
     }
 }
@@ -1315,22 +1333,27 @@ static RTD_UI void hud_euclid(Hud h)
         for(unsigned slot=0;slot<=RADIO_INPUT;slot++) {
             const RadioLayer *layer=mosaic_fx_layer(slot);
             int center=CENTER_X, radius=18+(int)slot*17;
-            uint16_t accent=slot==selected?HUD_RED:HUD_WHITE;
-            for(unsigned i=0;i<32;i++) {
+            int focus=slot==selected,here=mosaic_sequencer(slot)==SEQ_EUCLID;
+            /* Red is only for the track in view: a thick ring with larger pulses. */
+            for(int r=radius-focus;r<=radius+focus;r++) for(unsigned i=0;i<32;i++) {
                 float a=(float)i*FM_TWO_PI/32;
                 float b=(float)(i+1u)*FM_TWO_PI/32;
-                hud_line(h,center+(int)(fm_cosf(a)*radius),CENTER_Y+(int)(fm_sinf(a)*radius),
-                    center+(int)(fm_cosf(b)*radius),CENTER_Y+(int)(fm_sinf(b)*radius),HUD_GRID);
+                hud_line(h,center+(int)(fm_cosf(a)*r),CENTER_Y+(int)(fm_sinf(a)*r),
+                    center+(int)(fm_cosf(b)*r),CENTER_Y+(int)(fm_sinf(b)*r),focus?HUD_RED:HUD_GRID);
             }
             for(unsigned i=0;i<layer->steps;i++) {
                 float angle=(float)i*FM_TWO_PI/layer->steps-FM_PI*.5f;
                 int x=center+(int)(fm_cosf(angle)*radius),y=CENTER_Y+(int)(fm_sinf(angle)*radius);
-                if(mosaic_euclid_pulse(layer,i))
-                    hud_rect(h,x-2,y-2,5,5,layer->mode==2?accent:HUD_DIM);
-                else hud_frame(h,x-2,y-2,5,5,0,HUD_DIM);
-                if(radio_pattern && !radio_memory->pattern_orbit && pattern_step &&
+                int size=focus?3:2;
+                /* A pulse is solid when it plays and hollow while the track is on another sequencer. */
+                if(!mosaic_euclid_pulse(layer,i)) hud_rect(h,x-1,y-1,focus?3:2,focus?3:2,focus?HUD_BLACK:HUD_DIM);
+                else {
+                    hud_rect(h,x-size,y-size,2*size+1,2*size+1,HUD_WHITE);
+                    if(!here) hud_rect(h,x-size+1,y-size+1,2*size-1,2*size-1,HUD_BLACK);
+                }
+                if(here && mosaic_channel_running(slot) && pattern_step &&
                     (pattern_step-1u)%layer->steps==i)
-                    hud_frame(h,x-3,y-3,7,7,0,HUD_RED);
+                    hud_frame(h,x-size-2,y-size-2,2*size+5,2*size+5,0,HUD_WHITE);
             }
         }
     }
@@ -1339,11 +1362,13 @@ static RTD_UI void hud_euclid(Hud h)
         const RadioLayer *layer=mosaic_fx_layer(slot);
         int y=(slot&1u)?130:45;
         int right=slot>=2;
-        const char *mode=slot==RADIO_INPUT?(layer->mode==2?"GATE":"STEPS"):mosaic_modes[layer->mode];
+        const char *mode=slot==RADIO_INPUT?(layer->mode==2?"GATE":"STEPS"):mosaic_sequencers[mosaic_sequencer(slot)];
         int label_x=right?232-text_w(&FONT_S,labels[slot]):8;
         int mode_x=right?232-text_w(&FONT_T,mode):8;
-        hud_text(h,label_x,y,&FONT_S,labels[slot],50,slot==selected?HUD_RED:HUD_WHITE);
-        hud_text(h,mode_x,y+17,&FONT_T,mode,50,HUD_DIM);
+        int focus=slot==selected;
+        if(focus) hud_rect(h,label_x-4,y-1,text_w(&FONT_S,labels[slot])+8,FONT_S.h+2,HUD_RED);
+        hud_text(h,label_x,y,&FONT_S,labels[slot],50,focus?HUD_BLACK:HUD_WHITE);
+        hud_text(h,mode_x,y+17,&FONT_T,mode,50,mosaic_sequencer(slot)==SEQ_EUCLID?HUD_WHITE:HUD_DIM);
     }
 }
 static const char *hud_orbit(Hud h,int shifted)
@@ -1356,7 +1381,7 @@ static const char *hud_orbit(Hud h,int shifted)
     unsigned cursor=radio_memory->orbit_cursor%phrase->length;
     char step[32];
     unsigned note=phrase->notes[cursor];
-    if(note) snprintf(step,sizeof step,"STEP %u/%u   %+d ST",cursor+1u,phrase->length,(int)note-8);
+    if(note) snprintf(step,sizeof step,"STEP %u/%u   %s%d ST",cursor+1u,phrase->length,note>8u?"+":"",(int)note-8);
     else snprintf(step,sizeof step,"STEP %u/%u   REST",cursor+1u,phrase->length);
     hud_text(h,8,21,&FONT_S,step,152,HUD_WHITE);
     const int pitch_height=(ROLL_BOTTOM-ROLL_TOP)/NKEYS;
@@ -1385,9 +1410,14 @@ static const char *hud_orbit(Hud h,int shifted)
         int enabled=phrase->head[slot].enabled;
         uint16_t color=slot==mosaic.slot?HUD_RED:HUD_WHITE;
         char number[2]={(char)('1'+slot),0};
-        hud_text(h,8,y-2,&FONT_T,number,9,enabled?color:HUD_DIM);
-        hud_rect(h,ROLL_LEFT,y+3,(int)phrase->length*STEP_STRIDE-1,1,HUD_GRID);
-        if(radio_pattern && radio_memory->pattern_orbit && enabled && played<phrase->length)
+        if(slot==mosaic.slot) hud_rect(h,4,y-1,13,12,HUD_RED);
+        hud_text(h,8,y-2,&FONT_T,number,9,slot==mosaic.slot?HUD_BLACK:enabled?HUD_WHITE:HUD_DIM);
+        if(mosaic_sequencer(slot)!=SEQ_ORBIT) {      /* PLAY brings it here */
+            hud_text(h,ROLL_LEFT+4,y-2,&FONT_T,mosaic_sequencers[mosaic_sequencer(slot)],60,HUD_DIM);
+            continue;
+        }
+        hud_rect(h,ROLL_LEFT,y+3,(int)phrase->length*STEP_STRIDE-1,1,slot==mosaic.slot?HUD_RED:HUD_GRID);
+        if(mosaic_channel_running(slot) && enabled && played<phrase->length)
             hud_rect(h,ROLL_LEFT+1+(int)played*STEP_STRIDE,y+1,10,5,color);
     }
     if(shifted) {
@@ -1395,13 +1425,13 @@ static const char *hud_orbit(Hud h,int shifted)
         hud_number(h,1,radio_memory->sync.bpm?"MIDI":"BPM",mosaic_tempo(),"",40,240);
         hud_number(h,2,"SWING",phrase->swing,"%",0,ORBIT_MAX_SWING);
         hud_number(h,3,"OFFSET",head->start%phrase->length,"",0,RADIO_STEPS-1);
-        return "OCT-:HEAD|ALGO:SCALE";
+        return "SELECT:SCALE";
     }
     hud_choice(h,0,"RATE",rates[head->rate]);
     hud_choice(h,1,"DIR",directions[head->direction]);
     hud_number(h,2,"TRANS",head->transpose," ST",-ORBIT_TRANSPOSE,ORBIT_TRANSPOSE);
     hud_choice(h,3,"HEAD",head->enabled?"ON":"OFF");
-    return "SELECT:STEP|ALGO:SCALE";
+    return "SELECT:SCALE|ALGO:STEP";
 }
 static const char *const hud_mix_pages[]={"LEVEL","PAN","FX SEND"};
 
@@ -1431,7 +1461,7 @@ static RTD_UI void hud_mix(Hud h,int shifted)
             const RadioLayer *l=&mosaic.layer[i];
             muted=l->mute;
             state=muted?"MUTED":!takes[i].frames?"EMPTY":
-                (radio_memory->pattern_paused&(1u<<i))?"STOP":mosaic_track_playing(i)?"PLAY":"STOP";
+                mosaic_track_playing(i)?"PLAY":"STOP";
             memcpy(title,"TRK 1",sizeof "TRK 1");
             title[4]=(char)('1'+i);
             name=takes[i].frames?takes[i].name:"";
@@ -1670,12 +1700,15 @@ static RTD_UI void hud_pattern(Hud h)
     }
     hud_head(h,mosaic_patterns[mosaic_patpage],page,count);
     if(mosaic_patpage!=PAT_MORPH && mosaic_patpage!=PAT_ENV && mosaic_patpage!=PAT_EUCLID && mosaic_patpage!=PAT_ARP) {
+        char title[10]="";
+        if(mosaic_patpage==PAT_STEPS && radio_memory->step_show) snprintf(title,sizeof title,"STEP %u",radio_memory->step_edit+1u);
         if(mosaic_patpage!=PAT_ORBIT)
             hud_text(h,8,21,&FONT_S,mosaic_patpage==PAT_MIX?
-                (mix_shift?"MUTE / SOLO":hud_mix_pages[mosaic_mix_page]):"PATTERN",127,HUD_WHITE);
-        const char *status=!radio_pattern?"STOPPED":radio_memory->pattern_orbit?"ORBIT":
-            mosaic_patpage==PAT_ORBIT?"STEPS/EUC":"RUNNING";
-        if(mosaic_patpage!=PAT_ORBIT) hud_text(h,171,22,&FONT_T,status,60,radio_pattern?HUD_RED:HUD_DIM);
+                (mix_shift?"MUTE / SOLO":hud_mix_pages[mosaic_mix_page]):title,127,HUD_WHITE);
+        int running=mosaic_patpage==PAT_STEPS?mosaic_channel_running(channel):radio_pattern;
+        const char *status=!running?"STOPPED":mosaic_patpage==PAT_STEPS && !mosaic_row_running(channel)?
+            mosaic_sequencers[mosaic_sequencer(channel)]:"RUNNING";
+        if(mosaic_patpage!=PAT_ORBIT) hud_text(h,mosaic_patpage!=PAT_STEPS?171:title[0]?16+text_w(&FONT_S,title):8,22,&FONT_T,status,60,running?HUD_RED:HUD_DIM);
     }
     unsigned scale_page=mosaic_scale_page();
     if(scale_page<SCALE_PAGES) {
@@ -1686,16 +1719,33 @@ static RTD_UI void hud_pattern(Hud h)
     switch(mosaic_patpage) {
     case PAT_STEPS:
         hud_steps(h);
+        if(radio_memory->step_show) {
+            static const char *const gates[]={"LEN","25%","50%","75%","1 STEP","2 STEPS","3 STEPS","4 STEPS",
+                "6 STEPS","8 STEPS","12 STEPS","16 STEPS","FULL"};
+            const StepParam *p=&mosaic.step[mosaic.slot][radio_memory->step_edit];
+            hud_number(h,0,"PROB",100-10*p->skip,"%",10,100);
+            hud_number(h,1,"REPEAT",p->repeat+1,"X",1,STEP_REPEAT_MAX+1);
+            hud_choice(h,2,"GATE",gates[p->gate]);
+            hud_number(h,3,"RAND",10*p->random,"%",0,100);
+            footer="SELECT:SCALE";break;
+        }
         hud_number(h,0,radio_memory->sync.bpm?"MIDI":"BPM",mosaic_tempo(),"",40,240);
         if(channel==RADIO_INPUT) hud_column(h,1,"RADIO","GATE",0);
-        else hud_number(h,1,"HIT",mosaic_hit,"",0,l->slices?l->slices:1);
-        footer="PRESET:LAYER|KEYS:STEPS";break;
+        else if(l->slices) {                             /* The slice that new steps play */
+            char slice[4]="ALL";
+            if(mosaic_hit) snprintf(slice,sizeof slice,"%u",mosaic_hit);
+            hud_choice(h,1,"SLICE",slice);
+        }
+        static const char *const orders[STEP_ORDERS]={"FWD","REV","BOUNCE","RANDOM"};
+        hud_number(h,2,"STEPS",(int)mosaic_step_length(channel),"",1,RADIO_STEPS);
+        hud_choice(h,3,"ORDER",orders[mosaic_step_order(channel)]);
+        footer=mix_shift?"":channel==RADIO_INPUT?"PRESET:LAYER|KEYS:STEPS":"SELECT:SCALE|HOLD KEY:EDIT";break;
     case PAT_EUCLID:
         hud_euclid(h);
-        hud_number(h,0,"STEPS",l->steps,"",1,16);
+        hud_number(h,0,"LEN",l->steps,"",1,16);
         hud_number(h,1,"PULSES",l->pulses,"",0,l->steps);
         hud_number(h,2,"ROT",l->rotation,"",0,l->steps>1?l->steps-1:1);
-        hud_number(h,3,"CHANCE",l->chance,"%",0,100);footer="SEL:MODE|ALGO:SCALE";break;
+        hud_number(h,3,"CHANCE",l->chance,"%",0,100);footer=mix_shift?"":"SEL:MODE|SELECT:SCALE";break;
     case PAT_ARP:
         hud_arp(h);footer="PRESET:TRACK|SELECT:SCALE|SEL:CLEAR";break;
     case PAT_ORBIT:
@@ -1742,12 +1792,14 @@ static RTD_UI void hud_pattern(Hud h)
     default:
         hud_envelope(h,l);
         hud_number(h,0,"ATK",l->attack," MS",5,795);
-        hud_number(h,1,"LEN",l->length," MS",80,800);
+        if(mosaic.full_length>>mosaic.slot&1u) hud_choice(h,1,"LEN","FULL");
+        else hud_number(h,1,"LEN",l->length," MS",80,800);
         hud_number(h,2,"REL",l->release," MS",5,795);
         hud_none(h,3);footer="PRESET:TRACK";
         break;
     }
-    const char *transport=radio_pattern?"PLAY:STOP":"PLAY:START";
+    const char *transport=mix_shift?(radio_pattern?"PLAY:STOP ALL":"PLAY:START ALL"):
+        mosaic_row_running(channel)?"PLAY:STOP":"PLAY:START";
     if(mosaic_patpage==PAT_MIX) transport=channel==RADIO_INPUT && (radio_want || radio_demo_on)?
         "PLAY:MONITOR":mosaic_play_led()?"PLAY:STOP":"PLAY:START";
     else if(mosaic_patpage==PAT_ARP) transport="";
@@ -1805,7 +1857,10 @@ static RTD_UI void hud_overlay(Hud h)
         }
         if(page==EDIT_CONFIRM) {
             hud_text(h,51,68,&FONT_S,edit_actions[radio_memory->edit_action],140,HUD_WHITE);
-            if(radio_memory->edit_action==NEW_SCENE) {
+            if(radio_memory->edit_action==REPLACE_SCENE) {
+                hud_text(h,51,88,&FONT_T,"REPLACE SAVED SCENE",140,HUD_WHITE);
+                hud_text(h,51,106,&FONT_T,"ONLY ONE IS KEPT",140,HUD_DIM);
+            } else if(radio_memory->edit_action==NEW_SCENE) {
                 hud_text(h,51,88,&FONT_T,"LOSE UNSAVED EDITS",140,HUD_WHITE);
                 hud_text(h,51,106,&FONT_T,"ALL TAKES / MIX RESET",140,HUD_DIM);
             } else if(radio_memory->edit_action==RESET_SOUND) {

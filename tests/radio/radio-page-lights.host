@@ -65,7 +65,7 @@ expect lit:SEL,LFO,OCT- 1
 expect dim: 1
 tap ENV
 wait 100
-expect lit:ENV 1
+expect lit:ENV,OCT- 1
 expect dim:PLAY 1
 tap ARP
 wait 100
@@ -73,7 +73,7 @@ expect lit:SEL,ARP 1
 expect dim:PLAY 1
 tap SEQ
 wait 100
-expect lit:SEL,SEQ 1
+expect lit:SEL,SEQ,OCT- 1
 tap PLAY
 wait 80
 expect play_led 1

@@ -724,6 +724,7 @@ int app_host_cmd(const char *cmd,const char *a,const char *b,const char *c,const
     if(!strcmp(cmd,"screen_mem")) {host_screen_available=(uint32_t)atoi(a);return 1;}
     if(!strcmp(cmd,"screen")) {
         if(!strcmp(a,"on")) {char path[512];snprintf(path,sizeof path,"%s/%s",plat_host_dir,b);host_screen_file(path);screen_command(2);}
+        else if(!strcmp(a,"compact")) {char path[512];snprintf(path,sizeof path,"%s/%s",plat_host_dir,b);host_screen_file(path);screen_command(4);}
         else if(!strcmp(a,"snapshot")) {char path[512];snprintf(path,sizeof path,"%s/%s",plat_host_dir,b);host_screen_file(path);screen_command(3);}
         else if(!strcmp(a,"off")) {screen_command(0);host_screen_file(0);}
         else if(!strcmp(a,"refresh")) screen_command(2);
@@ -1107,7 +1108,7 @@ static void lights(void)
             if(acts&RB(PLAY)) *(mosaic_play_led()?&lb:&glow)|=LED_PLAY_GREEN;
             if(ui_page==PG_PATTERN && mosaic_patpage==PAT_STEPS) {
                 for(i=0;i<RADIO_STEPS;i++) if(mosaic_fx_layer(mosaic_surface_channel())->hits[i]) lk|=1u<<mosaic_white[i];
-                if(radio_pattern && !radio_memory->pattern_orbit) lk|=1u<<mosaic_white[radio_tick];
+                if(mosaic_steps_running(mosaic_surface_channel())) lk|=1u<<mosaic_white[radio_memory->step_tick[mosaic_surface_channel()]];
             } else if(ui_page==PG_PATTERN && mosaic_patpage==PAT_ORBIT && !mosaic_bank) {
                 unsigned cursor=radio_memory->orbit_cursor;
                 unsigned note=mosaic.orbit.notes[cursor];

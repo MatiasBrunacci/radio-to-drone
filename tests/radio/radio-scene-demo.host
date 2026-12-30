@@ -4,14 +4,18 @@ tap SEQ
 tap SEL
 expect pattern_page 1
 expect take_frames 16000
+press OCT-
 tap PLAY
+release OCT-
 wait 500
 expect active_voices >1
 tap GLO
 shot demo-three-tracks.png
 wait 1900
 tap SEQ
+press OCT-
 tap PLAY
+release OCT-
 expect pattern 0
 tap SAVE
 tap SEL
@@ -41,6 +45,8 @@ release OCT-
 turn PRESET -1
 expect auto_gain 1
 tap SAVE
+tap SEL
+turn SELECT 1
 tap SEL
 reboot
 wait 200

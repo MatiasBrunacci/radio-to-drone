@@ -1,0 +1,182 @@
+# STEPS: a tap toggles a step, holding its key edits PROB, REPEAT, GATE and RAND.
+wait 500
+tap PLAY
+wait 6000
+expect ap_playing 1
+tap REC
+wait 2200
+expect take_frames 32000
+tap PLAY
+expect play_kind 0
+# Sharp hits.
+tap ENV
+spin K1 -100
+spin K3 -100
+spin K2 -100
+expect orbit_env_length 80
+tap SEQ
+expect pattern_page 0
+turn K1 -60
+expect bpm 40
+# Taps still toggle, and a held key leaves its step on.
+tapkey w0
+expect orbit_step_mask 1
+tapkey w4
+expect orbit_step_mask 17
+tapkey w4
+expect orbit_step_mask 1
+key w0 down
+wait 100
+expect orbit_step_show 0
+wait 400
+expect orbit_step_show 1
+expect orbit_step_chance 100
+expect orbit_step_repeat 1
+key w0 up
+wait 50
+expect orbit_step_show 0
+expect orbit_step_mask 1
+# Four repeats, two of the steps edited together. The tempo does not move.
+key w0 down
+key w8 down
+wait 50
+turn K2 3
+expect orbit_step_show 1
+expect orbit_step_repeat 4
+turn K3 2
+expect orbit_step_gate 2
+shot steps-hold.png
+key w8 up
+wait 50
+key w0 up
+wait 50
+expect bpm 40
+expect orbit_step_mask 257
+key w0 down
+wait 400
+expect orbit_step_repeat 4
+expect orbit_step_gate 2
+key w0 up
+wait 50
+wav step-repeat.wav
+tap PLAY
+wait 5900
+wavstop
+tap PLAY
+expect play_kind 0
+shot steps-marks.png
+# A gate of four steps outlasts LEN: 1.5 s at 40 BPM.
+key w8 down
+key w0 down
+wait 50
+turn K2 -7
+turn K3 5
+expect orbit_step_gate 7
+key w8 up
+key w0 up
+wait 50
+tap PLAY
+wait 1400
+expect play_kind 3
+expect orbit_life 66148
+wait 300
+expect play_kind 0
+tap PLAY
+# FULL from one step.
+key w0 down
+wait 50
+turn K3 9
+expect orbit_step_gate 12
+key w0 up
+wait 50
+tap PLAY
+wait 1900
+expect play_kind 3
+expect orbit_life >88190
+expect orbit_life <88210
+wait 300
+expect play_kind 0
+tap PLAY
+# RAND always jumps at 100 %.
+key w0 down
+wait 50
+turn K4 10
+turn K1 -3
+expect orbit_step_random 100
+expect orbit_step_chance 70
+key w0 up
+wait 50
+# SELECT picks the scale those notes come from. The other pages keep theirs.
+expect orbit_step_scale 0
+expect orbit_step_notes 33550335
+turn SELECT 3
+expect orbit_step_scale 3
+expect orbit_step_notes 19481237
+expect orbit_scale 0
+expect euclid_scale 0
+expect arp_scale 0
+shot steps-scale.png
+turn SELECT 1
+expect orbit_step_notes 21660841
+# The other tracks have their own. The scene keeps them, and only then grows.
+turn PRESET 1
+key w0 down
+wait 400
+expect orbit_step_random 0
+key w0 up
+wait 50
+tapkey w0
+turn PRESET -1
+tap SAVE
+tap SEL
+expect orbit_scene_bytes 96
+reboot
+wait 200
+tap SEQ
+expect orbit_step_scale 4
+key w0 down
+wait 400
+expect orbit_step_random 100
+expect orbit_step_chance 70
+expect orbit_step_gate 12
+key w0 up
+wait 50
+# Removing a step forgets its parameters.
+tapkey w0
+tapkey w8
+expect orbit_step_mask 0
+tapkey w0
+key w0 down
+wait 400
+expect orbit_step_random 0
+expect orbit_step_chance 100
+key w0 up
+wait 50
+tapkey w8
+tap SAVE
+tap SEL
+turn SELECT 1
+tap SEL
+expect orbit_scene_bytes 0
+# Removing an edited step takes its settings out of the scene.
+tapkey w3
+key w3 down
+wait 300
+turn K2 2
+expect orbit_step_repeat 3
+key w3 up
+wait 50
+tap SAVE
+tap SEL
+turn SELECT 1
+tap SEL
+expect orbit_scene_bytes 96
+tapkey w3
+tap SAVE
+tap SEL
+turn SELECT 1
+tap SEL
+expect orbit_scene_bytes 0
+reboot
+wait 200
+expect orbit_step_scale 4
