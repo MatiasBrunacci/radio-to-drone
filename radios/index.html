@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Add your own radio stations to the M-VAVE FM-1 from Chrome or Edge, over USB.">
+<link rel="alternate" hreflang="es" href="es.html">
+<title>Your radios · Radio To Drone</title>
+<meta name="theme-color" content="#101010">
+<link rel="icon" href="../assets/mark.png" type="image/png">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="radios.css">
+</head>
+<body>
+<a class="skip" href="#radios">Skip to content</a>
+<header class="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"></span>Radio To Drone</a>
+    <a class="language-switch" href="es.html" lang="es" aria-label="Cambiar a español">ES <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main class="radios" id="radios">
+  <section class="radios-device" aria-label="FM-1">
+    <h1>Your radios</h1>
+    <p>Add stations to the FM-1, or take out the ones you do not use.</p>
+    <p id="status" role="status">Connect the FM-1 with a USB data cable.</p>
+    <div class="radios-actions">
+      <button type="button" id="connect" class="primary">Connect</button>
+      <button type="button" id="load" disabled>Load to FM-1</button>
+    </div>
+    <progress id="progress" max="1" value="0" aria-label="Loading stations" hidden></progress>
+    <div class="radios-space">
+      <p><span id="count"></span><span id="free"></span></p>
+      <meter id="space" min="0" max="1" value="0" aria-label="Space used"></meter>
+    </div>
+    <button type="button" id="official" class="quiet" disabled>Restore official stations</button>
+    <p class="radios-note">Works in Chrome or Edge on a computer. The browser asks once to allow MIDI. Your list is kept in this browser only.</p>
+    <p class="radios-note">You are responsible for the stations you add. Use streams you have the right to use. Radio To Drone does not review them.</p>
+  </section>
+  <div class="radios-lists">
+    <section aria-labelledby="add-title">
+      <h2 id="add-title">Add a station</h2>
+      <form id="add" novalidate>
+        <label class="wide">Name<input name="title" autocomplete="off" maxlength="120" required></label>
+        <label class="wide">Stream address<input name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://" required aria-describedby="url-help"></label>
+        <p class="wide help" id="url-help">The direct MP3 stream, not the station's web page.</p>
+        <label>Country<select name="country"></select></label>
+        <label>Genre<select name="genre"></select></label>
+        <label>Quality<select name="kbps"><option value="64">64 kbps</option><option value="96">96 kbps</option><option value="128" selected>128 kbps</option><option value="160">160 kbps</option><option value="192">192 kbps</option></select></label>
+        <details class="wide"><summary>Place it on the globe</summary>
+          <div><label>Latitude<input name="lat" inputmode="decimal" autocomplete="off" placeholder="-34.60"></label>
+          <label>Longitude<input name="lon" inputmode="decimal" autocomplete="off" placeholder="-58.38"></label></div>
+          <p class="help">Without these, it uses the country.</p>
+        </details>
+        <p class="wide error" id="error" role="alert"></p>
+        <div class="wide radios-actions"><button type="submit" class="primary">Add to list</button><button type="button" id="listen">Listen here</button></div>
+        <p class="wide help" id="heard" role="status"></p>
+      </form>
+    </section>
+    <section aria-labelledby="mine-title" id="mine" hidden>
+      <h2 id="mine-title">Added by you</h2>
+      <ul id="mine-list"></ul>
+    </section>
+    <section aria-labelledby="all-title">
+      <h2 id="all-title">Official stations</h2>
+      <div class="radios-filter">
+        <label>Search<input id="search" type="search" autocomplete="off"></label>
+        <label>Genre<select id="filter"></select></label>
+      </div>
+      <p class="help" id="shown" role="status"></p>
+      <ul id="all-list"></ul>
+    </section>
+  </div>
+</main>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-text"></p>
+  <form method="dialog" class="radios-actions"><button value="no" autofocus>Cancel</button><button value="yes" class="primary" id="confirm-yes"></button></form>
+</dialog>
+<script type="module" src="radios.js"></script>
+</body>
+</html>
