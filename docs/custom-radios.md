@@ -13,7 +13,7 @@ Custom stations are your responsibility. Only add streams you have the right to 
 
 ## Add a station
 
-1. Download the source code of the latest version and open a terminal in its `tools` folder.
+1. Download the [current source code](https://github.com/MatiasBrunacci/radio-to-drone/archive/refs/heads/main.zip), unzip it and open a terminal in its `tools` folder. The source packages of version 1.5.0 and earlier cannot upload.
 2. Copy `live_catalog.csv` as `my_radios.csv`. Leave the original untouched, so you can go back to it.
 3. Add one line per station to `my_radios.csv`:
 
