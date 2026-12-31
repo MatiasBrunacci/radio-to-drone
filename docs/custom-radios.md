@@ -1,5 +1,7 @@
 # Add your own radio stations
 
+The easiest way is [Your radios](https://matiasbrunacci.github.io/radio-to-drone/radios/), a page for Chrome or Edge. This guide covers the Python tool, which works with a spreadsheet and is handy for longer lists.
+
 `tools/live_catalog.py` builds a station catalog and uploads it to the FM-1 over USB. Uploading works on **Windows** and needs [Python 3](https://www.python.org/downloads/). It installs nothing else.
 
 Custom stations are your responsibility. Only add streams you have the right to use. Radio To Drone does not review or support them.

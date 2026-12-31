@@ -17,6 +17,7 @@
 - **Play it with MIDI.** Send notes, knobs, and clock over USB or the MIDI IN jack. Each track plays its own engine, and STEPS, EUCLID, ORBIT, ARP, and delay can follow an external clock.
 - **Play your computer.** Choose **USB IN** to bring any sound from a computer into the FM-1 over USB, then filter it, send it to the effects, and sample it.
 - **Play the radio itself.** Press **HOME** again to open **DIAL**, drift between stations through static, and record what you hear.
+- **Add your own stations.** Open [Your radios](https://matiasbrunacci.github.io/radio-to-drone/radios/) in Chrome or Edge with the FM-1 connected over USB.
 - **See the screen on a computer.** Open the [screen viewer](https://matiasbrunacci.github.io/radio-to-drone/mirror/) in Chrome or Edge with the FM-1 connected over USB.
 - **Shape the resonance.** On DELAY, hold **OCT−** and turn **K2** to [COMB](https://matiasbrunacci.github.io/radio-to-drone/#comb). Each track and the radio can send audio to the shared 1–11 ms delay.
 

@@ -52,6 +52,14 @@ LENGTH and REGION apply to the next Soundscape selection. END can loop the curre
 
 HOME remembers your last source and selection. If the radio was playing, it starts again after Wi-Fi connects.
 
+## Add your own stations
+
+Connect the FM-1 with a USB data cable and open [Your radios](https://matiasbrunacci.github.io/radio-to-drone/radios/) in Chrome or Edge on a computer. Stop the radio, every track, and the sequencers. Press **Connect**, allow MIDI, add the station, and press **Load to FM-1**. It needs a direct MP3 stream of up to 192 kbps, and appears in LIVE RADIOS and WORLD.
+
+The play button next to each station plays it on the computer. Some play only on the FM-1.
+
+There is room for about 20 more stations. Take out official ones to fit more. If your list ends up shorter than the official one, SCAN RADIOS appears in the SAVE menu, and running it brings the official list back. **Restore official stations** does the same. You are responsible for the stations you add. To work with a spreadsheet and Python instead, see [Add your own radio stations](custom-radios.md).
+
 ## Play your computer with USB IN
 
 USB IN brings the sound of a computer into the FM-1, on the same channel as the radio.
